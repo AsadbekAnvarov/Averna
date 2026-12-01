@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
-import { ArrowRight, BarChart3, CalendarCheck, MessagesSquare, MonitorCheck } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarCheck, Check, Gift, MessagesSquare, MonitorCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang } from "@/components/landing/copy";
 import { LangSwitch } from "@/components/landing/lang-switch";
-import { TrialForm } from "@/components/landing/trial-form";
 import { getLandingStats } from "@/lib/landing-stats";
 
 /**
  * Public home page (Averna 2.0).
  *
- * One clear goal — book a free trial lesson — with sign-in for existing
- * students one tap away. Uzbek by default, Russian and English on the switch
+ * One clear message — the first lesson is free — with sign-in for existing
+ * students one tap away. (The trial request form, components/landing/trial-form.tsx,
+ * is switched off for now; drop it back into the #trial card to re-enable.) Uzbek by default, Russian and English on the switch
  * (cookie, else the browser's language). Numbers come from the database and
  * are only shown when they are real (lib/landing-stats.ts). Calm single-hue
  * design on the shared app canvas; semantic colours keep both themes right.
@@ -114,7 +114,7 @@ export default async function HomePage() {
           </ul>
         </section>
 
-        {/* How it starts + trial form */}
+        {/* How it starts + free first lesson */}
         <section id="trial" className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-20 sm:px-6" aria-labelledby="steps-title">
           <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
             <div>
@@ -137,11 +137,26 @@ export default async function HomePage() {
             </div>
 
             <div className="glass relative rounded-2xl border border-line p-6 sm:p-8">
-              <h2 className="text-xl font-bold text-ink sm:text-2xl">{t.form.title}</h2>
-              <p className="mt-1.5 text-sm text-ink-muted">{t.form.subtitle}</p>
-              <div className="mt-6">
-                <TrialForm key={lang} copy={t.form} />
-              </div>
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand-ink">
+                <Gift className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-xl font-bold text-ink sm:text-2xl">{t.free.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t.free.body}</p>
+              <ul className="mt-5 space-y-3">
+                {t.free.points.map((p) => (
+                  <li key={p} className="flex items-start gap-3 text-sm text-ink">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/auth/signin"
+                className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 sm:w-auto"
+              >
+                {t.free.cta}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </section>

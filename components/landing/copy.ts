@@ -29,6 +29,8 @@ export interface LandingCopy {
   stats: { students: string; tests: string; skillsValue: string; skills: string };
   features: { title: string; items: { title: string; body: string }[] };
   steps: { title: string; items: { title: string; body: string }[] };
+  free: { title: string; body: string; points: string[]; cta: string };
+  /** Trial request form — kept for later, not shown on the page for now. */
   form: {
     title: string;
     subtitle: string;
@@ -59,7 +61,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       titleTail: "tayyorlaning",
       subtitle:
         "Haqiqiy imtihon formatidagi mashqlar, Writing va Speaking boʻyicha tezkor fikr-mulohaza, oʻqituvchi nazorati va har kuni aniq reja — barchasi bitta platformada.",
-      ctaPrimary: "Bepul sinov darsiga yozilish",
+      ctaPrimary: "Birinchi dars — bepul",
       ctaSecondary: "Platformaga kirish",
     },
     stats: { students: "oʻquvchi platformada", tests: "topshirilgan mashq testi", skillsValue: "4", skills: "koʻnikma: Reading, Listening, Writing, Speaking" },
@@ -75,10 +77,16 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     steps: {
       title: "Qanday boshlanadi?",
       items: [
-        { title: "Ariza qoldiring", body: "Ismingiz va telefon raqamingizni yozing — administrator siz bilan bogʻlanadi." },
+        { title: "Markazga keling", body: "Averna oʻquv markaziga tashrif buyuring — administrator sizni bepul birinchi darsga yozib qoʻyadi." },
         { title: "Darajangizni aniqlang", body: "Kirish testi orqali hozirgi darajangiz va maqsadingizni belgilaymiz." },
         { title: "Guruh va shaxsiy reja", body: "Darajangizga mos guruhga qoʻshilasiz va platformada har kuni oʻqiysiz." },
       ],
+    },
+    free: {
+      title: "Birinchi dars — bepul",
+      body: "Averna bilan tanishish hech narsaga majburlamaydi: birinchi darsda oʻqituvchi bilan tanishasiz, platformani sinab koʻrasiz va oʻz darajangizni bilib olasiz.",
+      points: ["Oʻqituvchi bilan jonli dars", "Darajangizni aniqlovchi kirish testi", "Platformadan foydalanishni koʻrsatib beramiz", "Hech qanday toʻlov va majburiyat yoʻq"],
+      cta: "Platformaga kirish",
     },
     form: {
       title: "Bepul sinov darsiga yoziling",
@@ -113,7 +121,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       titleTail: "",
       subtitle:
         "Задания в формате настоящего экзамена, быстрая обратная связь по Writing и Speaking, контроль преподавателя и понятный план на каждый день — всё на одной платформе.",
-      ctaPrimary: "Записаться на бесплатный урок",
+      ctaPrimary: "Первый урок — бесплатно",
       ctaSecondary: "Войти на платформу",
     },
     stats: { students: "учеников на платформе", tests: "пройденных тренировочных тестов", skillsValue: "4", skills: "навыка: Reading, Listening, Writing, Speaking" },
@@ -129,10 +137,16 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     steps: {
       title: "Как начать?",
       items: [
-        { title: "Оставьте заявку", body: "Укажите имя и номер телефона — администратор свяжется с вами." },
+        { title: "Приходите в центр", body: "Загляните в учебный центр Averna — администратор запишет вас на бесплатный первый урок." },
         { title: "Определите уровень", body: "Вступительный тест покажет ваш текущий уровень, и мы вместе поставим цель." },
         { title: "Группа и личный план", body: "Вы попадёте в группу своего уровня и будете заниматься на платформе каждый день." },
       ],
+    },
+    free: {
+      title: "Первый урок — бесплатно",
+      body: "Знакомство с Averna ни к чему не обязывает: на первом уроке вы познакомитесь с преподавателем, попробуете платформу и узнаете свой уровень.",
+      points: ["Живой урок с преподавателем", "Вступительный тест на уровень", "Покажем, как пользоваться платформой", "Никакой оплаты и обязательств"],
+      cta: "Войти на платформу",
     },
     form: {
       title: "Запишитесь на бесплатный пробный урок",
@@ -167,7 +181,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       titleTail: "",
       subtitle:
         "Practice in the real exam format, fast feedback on Writing and Speaking, teacher review and a clear plan for every day — all on one platform.",
-      ctaPrimary: "Book a free trial lesson",
+      ctaPrimary: "Your first lesson is free",
       ctaSecondary: "Sign in to the platform",
     },
     stats: { students: "students on the platform", tests: "practice tests completed", skillsValue: "4", skills: "skills: Reading, Listening, Writing, Speaking" },
@@ -183,10 +197,16 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     steps: {
       title: "How it starts",
       items: [
-        { title: "Leave a request", body: "Enter your name and phone number — an administrator will contact you." },
+        { title: "Visit the centre", body: "Drop by the Averna learning centre — an administrator will book your free first lesson." },
         { title: "Find your level", body: "A placement test shows where you are now, and we set your goal together." },
         { title: "Group and personal plan", body: "Join a group at your level and study on the platform every day." },
       ],
+    },
+    free: {
+      title: "Your first lesson is free",
+      body: "Getting to know Averna costs nothing: in the first lesson you meet your teacher, try the platform and find out your level.",
+      points: ["A live lesson with a teacher", "A placement test to find your level", "A walkthrough of the platform", "No payment, no commitment"],
+      cta: "Sign in to the platform",
     },
     form: {
       title: "Book a free trial lesson",

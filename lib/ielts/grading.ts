@@ -7,6 +7,9 @@
  *  - case, surrounding punctuation, a leading article, hyphen-vs-space,
  *    thousands separators and 9.30/9:30 style times don't matter;
  *  - optional words in the key are written in brackets: "(the) river bank";
+ *  - a date is the same date however it is written: "15th of October",
+ *    "15 October", "October 15th", "Oct 15" (the year, if any, must match),
+ *    and a bare ordinal equals its number ("13 th" == "13th" == "13");
  *  - "choose TWO letters" questions give one mark per correct letter, in any order.
  */
 
@@ -59,6 +62,52 @@ export function countLimitedWords(answer: string, allowNumber?: boolean): number
   return tokens.filter((t) => !(allowNumber && NUMERIC_TOKEN.test(t))).length;
 }
 
+const MONTHS = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+] as const;
+
+/** "oct", "sept", "october" → 0-based month index; anything else → -1. */
+function monthIndex(word: string): number {
+  const w = word === "sept" ? "sep" : word;
+  if (w.length < 3) return -1;
+  return MONTHS.findIndex((m) => m === w || (w.length === 3 && m.startsWith(w)));
+}
+
+const DAY_FIRST = /^(?:the )?(\d{1,2})(?:\s*(?:st|nd|rd|th))?(?: of)? ([a-z]+)(?: (\d{4}))?$/;
+const MONTH_FIRST = /^([a-z]+)(?: the)? (\d{1,2})(?:\s*(?:st|nd|rd|th))?(?: (\d{4}))?$/;
+
+/**
+ * A day-and-month answer in one canonical shape, "15 october" / "15 october 1998",
+ * or null when the answer isn't such a date. Accepts day-first or month-first,
+ * ordinal suffixes (also detached: "15 th"), "of"/"the", commas and short month
+ * names. Spelling of the month still counts; numeric dates are left to the key.
+ */
+export function canonicalDate(raw: unknown): string | null {
+  const s = normalizeAnswer(raw).replace(/[,.]/g, " ").replace(/\s+/g, " ").trim();
+  let day: string | undefined, month: string | undefined, year: string | undefined;
+  const a = DAY_FIRST.exec(s);
+  if (a) [, day, month, year] = a;
+  else {
+    const b = MONTH_FIRST.exec(s);
+    if (b) [, month, day, year] = b;
+  }
+  if (!day || !month) return null;
+  const m = monthIndex(month);
+  const d = Number(day);
+  if (m < 0 || d < 1 || d > 31) return null;
+  return `${d} ${MONTHS[m]}${year ? ` ${year}` : ""}`;
+}
+
+/** Comparison form for completion answers: dates and bare ordinals folded. */
+function comparable(raw: string): string {
+  const date = canonicalDate(raw);
+  if (date) return `date:${date}`;
+  const n = normalizeAnswer(raw);
+  const ord = /^(\d{1,2})\s*(?:st|nd|rd|th)$/.exec(n);
+  return ord ? String(Number(ord[1])) : n;
+}
+
 export function isGapCorrect(
   given: string,
   accepted: string[],
@@ -66,9 +115,12 @@ export function isGapCorrect(
 ): { correct: boolean; overLimit: boolean } {
   const g = normalizeAnswer(given);
   if (!g) return { correct: false, overLimit: false };
-  const overLimit = group.wordLimit != null && countLimitedWords(given, group.allowNumber) > group.wordLimit;
-  const variants = accepted.flatMap(expandOptional).map(normalizeAnswer).filter(Boolean);
-  const match = variants.includes(g);
+  // A date is counted in its plain form ("15th of October" → "15 october"), so the
+  // way it was written never pushes it over the limit.
+  const date = canonicalDate(given);
+  const overLimit = group.wordLimit != null && countLimitedWords(date ?? given, group.allowNumber) > group.wordLimit;
+  const target = comparable(given);
+  const match = accepted.flatMap(expandOptional).filter((v) => normalizeAnswer(v)).some((v) => comparable(v) === target);
   return { correct: match && !overLimit, overLimit };
 }
 
