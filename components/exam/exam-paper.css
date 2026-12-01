@@ -1,0 +1,297 @@
+/*
+ * "Paper" look of the computer-delivered IELTS test (Listening): a plain white
+ * sheet in Arial, a grey part banner, full-width answer rows with a radio dot,
+ * small bordered answer boxes and a slim player under the header.
+ *
+ * Opt-in: only <ExamShell paper> gets the .exam-paper class. The palette is
+ * expressed through the app's colour tokens (--c-*), so every existing
+ * text-white / text-gray-* / averna-* utility inside the exam follows it, and
+ * a handful of --p-* variables style the CD-test specific parts.
+ * Light by default; the dark sheet follows the app's dark theme.
+ */
+
+/* ---------- palette: light sheet (html.light) ---------- */
+html.light .exam-paper {
+  --p-bg: #ffffff;
+  --p-bar: #ffffff;
+  --p-text: #1a1a1a;
+  --p-muted: #555c66;
+  --p-border: #e0e0e0;
+  --p-strong: #333333;
+  --p-field: #9aa3ad;
+  --p-banner: #f1f2ec;
+  --p-hover: #f1f7ff;
+  --p-hover-border: #c6dcfb;
+  --p-selected: #cfe3f9;
+  --p-accent: #2563eb;
+  --p-answered: #e9ecef;
+  --p-button: #111827;
+  --p-button-text: #ffffff;
+
+  --c-exam-bg: 255 255 255;
+  --c-exam-bar: 255 255 255;
+  --c-exam-strip: 249 249 249;
+  --c-surface-raised: 255 255 255;
+  --c-surface-well: 255 255 255;
+  --c-white: 26 26 26;
+  --c-gray-50: 26 26 26;
+  --c-gray-100: 26 26 26;
+  --c-gray-200: 40 40 40;
+  --c-gray-300: 60 64 70;
+  --c-gray-400: 85 92 102;
+  --c-gray-500: 110 116 126;
+  --c-gray-600: 130 136 146;
+  --c-averna-neon: 37 99 235;
+  --c-averna-cyan: 37 99 235;
+  color-scheme: light;
+}
+
+/* ---------- palette: dark sheet (app dark theme) ---------- */
+html:not(.light) .exam-paper {
+  --p-bg: #1c1d21;
+  --p-bar: #26282d;
+  --p-text: #e5e7eb;
+  --p-muted: #a3a9b3;
+  --p-border: #3a3d43;
+  --p-strong: #8b919b;
+  --p-field: #4b5057;
+  --p-banner: #26282d;
+  --p-hover: #2f3239;
+  --p-hover-border: #4b5057;
+  --p-selected: #1e3a5f;
+  --p-accent: #60a5fa;
+  --p-answered: #3a3d43;
+  --p-button: #e5e7eb;
+  --p-button-text: #111827;
+
+  --c-exam-bg: 28 29 33;
+  --c-exam-bar: 38 40 45;
+  --c-exam-strip: 38 40 45;
+  --c-surface-raised: 38 40 45;
+  --c-surface-well: 38 40 45;
+  --c-white: 229 231 235;
+  --c-gray-50: 229 231 235;
+  --c-gray-100: 229 231 235;
+  --c-gray-200: 214 217 222;
+  --c-gray-300: 190 195 202;
+  --c-gray-400: 163 169 179;
+  --c-gray-500: 140 146 156;
+  --c-gray-600: 120 126 136;
+  --c-averna-neon: 96 165 250;
+  --c-averna-cyan: 96 165 250;
+  color-scheme: dark;
+}
+
+.exam-paper {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--p-bg);
+  color: var(--p-text);
+}
+.exam-paper .border-white\/10,
+.exam-paper .border-white\/15 {
+  border-color: var(--p-border);
+}
+
+/* ---------- chrome: header, player strip, navigator ---------- */
+.exam-paper > header,
+.exam-paper > nav,
+.exam-paper .exam-top-extra {
+  background: var(--p-bar);
+  backdrop-filter: none;
+  border-color: var(--p-border);
+}
+.exam-paper .glow-cta {
+  background: var(--p-button);
+  color: var(--p-button-text);
+  box-shadow: none;
+}
+.exam-paper .glow-cta:hover {
+  filter: brightness(1.15);
+}
+
+/* The player sits under the header as one slim, centred card. */
+.exam-paper .exam-top-extra {
+  padding: 6px 12px;
+}
+.exam-paper .exam-top-extra [role="region"][aria-label="Recording"] {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  border: 1px solid var(--p-border);
+  border-radius: 8px;
+  background: var(--p-banner);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+
+/* Bottom navigator: small square numbers, as on the CD test. */
+.exam-paper .qn-btn {
+  height: 34px;
+  min-width: 34px;
+  border-radius: 2px;
+  border-color: var(--p-field);
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-weight: 500;
+}
+.exam-paper .qn-btn[data-answered] {
+  background: var(--p-answered);
+  border-color: var(--p-field);
+}
+.exam-paper .qn-btn[aria-current="true"] {
+  background: var(--p-accent);
+  border-color: var(--p-accent);
+  color: #fff;
+  --tw-ring-color: transparent;
+}
+.exam-paper .qn-part {
+  color: var(--p-text);
+  background: transparent;
+}
+.exam-paper .qn-part[aria-current="true"] {
+  font-weight: 700;
+}
+
+/* ---------- sheet ---------- */
+.exam-paper .av-panel,
+.exam-paper .av-panel-hero {
+  background: var(--p-bg);
+  border: 1px solid var(--p-border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Part banner: "Part 2 / Listen and answer questions 11–20." */
+.exam-paper .paper-part-header {
+  background: var(--p-banner);
+  border: 1px solid var(--p-border);
+  border-radius: 5px;
+}
+
+/* Question groups: no cards, just text on the sheet. */
+.exam-paper .qg-notes {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.exam-paper .qg-row {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 0;
+  padding: 4px 0;
+}
+.exam-paper .qg-num {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--p-text);
+}
+.exam-paper .qg-row[class*="border-averna-neon"] .qg-num {
+  border-color: var(--p-accent);
+  color: var(--p-text);
+}
+
+/* Answer rows (multiple choice): full width, radio dot, blue when chosen. */
+.exam-paper .qg-option {
+  align-items: center;
+  min-height: 0;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--p-text);
+}
+.exam-paper .qg-option::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--p-field);
+  border-radius: 50%;
+  background: var(--p-bg);
+}
+.exam-paper input[type="checkbox"] + .qg-option::before {
+  border-radius: 3px;
+}
+.exam-paper .qg-option:hover {
+  background: var(--p-hover);
+  border-color: var(--p-hover-border);
+}
+.exam-paper input:checked + .qg-option {
+  background: var(--p-selected);
+  border-color: transparent;
+  color: var(--p-text);
+}
+.exam-paper input:checked + .qg-option::before {
+  border-color: var(--p-accent);
+  background: var(--p-accent);
+  box-shadow: inset 0 0 0 3px var(--p-bg);
+}
+.exam-paper input[type="checkbox"]:checked + .qg-option::before {
+  box-shadow: inset 0 0 0 2px var(--p-bg);
+}
+.exam-paper .qg-key {
+  margin-top: 0;
+  color: var(--p-text);
+}
+
+/* TRUE / FALSE / NOT GIVEN chips */
+.exam-paper .qg-chip {
+  border-radius: 4px;
+  border-color: var(--p-field);
+  background: var(--p-bg);
+  color: var(--p-text);
+}
+.exam-paper input:checked + .qg-chip {
+  background: var(--p-selected);
+  border-color: var(--p-accent);
+  color: var(--p-text);
+}
+
+/* Answer boxes */
+.exam-paper .qg-input {
+  border: 1px solid var(--p-field);
+  border-radius: 4px;
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-weight: 400;
+  box-shadow: none;
+}
+.exam-paper .qg-input::placeholder {
+  color: var(--p-muted);
+  font-weight: 700;
+}
+.exam-paper .qg-input:focus {
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 1px var(--p-accent);
+}
+
+/* Option list (matching / word box): a ruled table like the paper */
+.exam-paper .qg-box {
+  display: inline-block;
+  min-width: min(100%, 300px);
+  border: 1px solid var(--p-strong);
+  border-radius: 0;
+  background: var(--p-bg);
+}
+.exam-paper .qg-box .text-averna-neon {
+  color: var(--p-text);
+}
+.exam-paper table td,
+.exam-paper table th {
+  border-color: var(--p-strong);
+}
+.exam-paper table tr[class*="bg-white"] {
+  background: var(--p-banner);
+}
+.exam-paper .av-panel-hero {
+  background-image: none;
+}
+.exam-paper .av-panel-hero::before,
+.exam-paper .av-panel-hero::after {
+  display: none;
+}
+/* Note bullets are plain black dots on the paper. */
+.exam-paper .qg-notes .text-averna-neon {
+  color: var(--p-text);
+}

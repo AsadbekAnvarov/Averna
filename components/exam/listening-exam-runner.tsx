@@ -1467,7 +1467,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   /** Try again can't help a part without a recording in a browser without speech. */
   const retryUseless = supported === false && !playingEntry.part.audio;
 
-  const footer = finished ? null : (
+  const footer = finished || !submitError ? null : (
     <>
       {submitError && (
         <div role="alert" className="error-surface mx-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 sm:mx-5">
@@ -1489,41 +1489,45 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
           </button>
         </div>
       )}
-      <AudioBar
-        mode={mode}
-        status={barStatus}
-        partLabel={wholeRecording ? "Full recording · Parts 1–4" : `Part ${barEntry.no}`}
-        partPosition={wholeRecording ? 1 : (phase === "intro" ? startPos : playingPos) + 1}
-        partCount={wholeRecording ? 1 : scope.length}
-        line={barLine}
-        lines={barLines}
-        silenceEndsAt={barAudio ? null : snap.silenceEndsAt}
-        silenceLeftMs={barAudio ? fileGapLeftMs : snap.silenceLeftMs}
-        rate={rate}
-        rates={barAudio ? FILE_RATES : undefined}
-        onRateChange={practice ? changeRate : undefined}
-        onTogglePause={practice ? togglePause : undefined}
-        onReplay={practice ? (fileLive ? replayFile : () => startPart(playingPos, true)) : undefined}
-        onSkip={
-          practice && reading
-            ? fileLive
-              ? () => {
-                  if (fileInfo?.gap) seekFile(Math.max(0, fileInfo.gap.endMs - 200));
-                }
-              : () => playerRef.current?.skipSilence()
-            : undefined
-        }
-        onStart={submitting ? undefined : barStart}
-        startLabel={barStartLabel}
-        startDisabled={barAudio ? false : supported == null}
-        message={barStatus === "error" ? recordingsOnly ? "Recording unavailable. The clock continues." : audioError ?? (barAudio ? fileErrorText(fileSnap.error ?? "") : audioErrorText("")) : null}
-        timeMs={barAudio ? (phase === "intro" ? resumeAtMs ?? 0 : fileSnap.positionMs) : undefined}
-        durationMs={barAudio ? barAudio.durationMs : undefined}
-        bufferedMs={fileLive ? fileSnap.bufferedMs : undefined}
-        onSeek={practice && fileLive ? seekFile : undefined}
-        onSeekBy={practice && fileLive ? seekFileBy : undefined}
-      />
     </>
+  );
+
+  /** The player sits under the header, as on the computer-delivered test. */
+  const player = finished ? null : (
+    <AudioBar
+      mode={mode}
+      status={barStatus}
+      partLabel={wholeRecording ? "Full recording · Parts 1–4" : `Part ${barEntry.no}`}
+      partPosition={wholeRecording ? 1 : (phase === "intro" ? startPos : playingPos) + 1}
+      partCount={wholeRecording ? 1 : scope.length}
+      line={barLine}
+      lines={barLines}
+      silenceEndsAt={barAudio ? null : snap.silenceEndsAt}
+      silenceLeftMs={barAudio ? fileGapLeftMs : snap.silenceLeftMs}
+      rate={rate}
+      rates={barAudio ? FILE_RATES : undefined}
+      onRateChange={practice ? changeRate : undefined}
+      onTogglePause={practice ? togglePause : undefined}
+      onReplay={practice ? (fileLive ? replayFile : () => startPart(playingPos, true)) : undefined}
+      onSkip={
+        practice && reading
+          ? fileLive
+            ? () => {
+                if (fileInfo?.gap) seekFile(Math.max(0, fileInfo.gap.endMs - 200));
+              }
+            : () => playerRef.current?.skipSilence()
+          : undefined
+      }
+      onStart={submitting ? undefined : barStart}
+      startLabel={barStartLabel}
+      startDisabled={barAudio ? false : supported == null}
+      message={barStatus === "error" ? recordingsOnly ? "Recording unavailable. The clock continues." : audioError ?? (barAudio ? fileErrorText(fileSnap.error ?? "") : audioErrorText("")) : null}
+      timeMs={barAudio ? (phase === "intro" ? resumeAtMs ?? 0 : fileSnap.positionMs) : undefined}
+      durationMs={barAudio ? barAudio.durationMs : undefined}
+      bufferedMs={fileLive ? fileSnap.bufferedMs : undefined}
+      onSeek={practice && fileLive ? seekFile : undefined}
+      onSeekBy={practice && fileLive ? seekFileBy : undefined}
+    />
   );
 
   const partsWord = wholeRecording ? "one complete recording covering all four parts" :
@@ -1557,6 +1561,8 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
       fontScale={fontScale}
       onFontScale={setFontScale}
       footerExtra={footer}
+      topExtra={player}
+      paper
       onSubmit={() => submit(false)}
       submitting={submitting || finished}
       exitHref={exitHref}
@@ -1869,15 +1875,14 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
 
         {/* Questions of the part on screen */}
         <section aria-labelledby="listening-part-heading">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="paper-part-header mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-[0.75em] font-semibold uppercase tracking-[0.16em] text-averna-neon/80">Part {activeEntry.no}</p>
-              <h2 id="listening-part-heading" className="text-[1.2em] font-bold text-white">
-                {activeRange ? rangeLabel(activeRange.from, activeRange.to) : "Questions"}
+              <h2 id="listening-part-heading" className="font-bold text-white">
+                Part {activeEntry.no}
               </h2>
-              {activeRange && (
-                <p className="text-[0.9em] text-gray-400">Listen and answer {rangeLabel(activeRange.from, activeRange.to).toLowerCase()}.</p>
-              )}
+              <p className="text-gray-200">
+                {activeRange ? `Listen and answer ${rangeLabel(activeRange.from, activeRange.to).toLowerCase()}.` : "Listen and answer the questions."}
+              </p>
             </div>
             {phase === "playing" && playingPos === activePart && !audioError && (
               <span className="inline-flex items-center gap-2 rounded-full border border-averna-neon/30 bg-averna-neon/10 px-3 py-1 text-[0.8em] font-semibold text-averna-neon">

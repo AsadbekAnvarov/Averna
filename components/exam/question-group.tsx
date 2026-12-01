@@ -62,7 +62,7 @@ function NumberBadge({ n, active }: { n: number; active?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 min-w-[1.75rem] shrink-0 items-center justify-center rounded-md border px-1.5 text-[0.85em] font-bold",
+        "qg-num inline-flex h-7 min-w-[1.75rem] shrink-0 items-center justify-center rounded-md border px-1.5 text-[0.85em] font-bold",
         active ? "border-averna-neon/60 bg-averna-neon/15 text-averna-neon" : "border-white/15 bg-white/[0.04] text-gray-100"
       )}
     >
@@ -113,7 +113,7 @@ function GapInput({
         spellCheck={false}
         maxLength={80}
         className={cn(
-          "mx-1 my-0.5 h-[1.9em] w-[9.5em] max-w-[70vw] rounded-md border bg-surface-well/30 px-2 text-center font-semibold text-white outline-none transition placeholder:font-bold placeholder:text-gray-500",
+          "qg-input mx-1 my-0.5 h-[1.9em] w-[9.5em] max-w-[70vw] rounded-md border bg-surface-well/30 px-2 text-center font-semibold text-white outline-none transition placeholder:font-bold placeholder:text-gray-500",
           "focus:border-averna-neon/70 focus:ring-2 focus:ring-averna-neon/25",
           active ? "border-averna-neon/60" : value ? "border-averna-cyan/40" : "border-white/20"
         )}
@@ -149,7 +149,7 @@ function BoxSelect({
       disabled={disabled}
       aria-label={`Answer to question ${n}`}
       className={cn(
-        "h-[2.1em] rounded-md border bg-surface-raised px-2 font-semibold text-white outline-none transition",
+        "qg-input h-[2.1em] rounded-md border bg-surface-raised px-2 font-semibold text-white outline-none transition",
         "focus:border-averna-neon/70 focus:ring-2 focus:ring-averna-neon/25",
         compact ? "mx-1 w-[6.5em]" : "w-full max-w-[22em]",
         active ? "border-averna-neon/60" : value ? "border-averna-cyan/40" : "border-white/20"
@@ -184,7 +184,7 @@ function QuestionRow({
     <div
       id={`q-${q.n}`}
       className={cn(
-        "scroll-mt-24 rounded-xl border p-3 transition-colors",
+        "qg-row scroll-mt-24 rounded-xl border p-3 transition-colors",
         active ? "border-averna-neon/40 bg-averna-neon/[0.04]" : "border-transparent"
       )}
     >
@@ -202,7 +202,7 @@ function OptionBox({ group }: { group: ClientGroup }) {
   if (!opts.length) return null;
   const roman = opts.every((o) => ROMAN.includes(o.key));
   return (
-    <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+    <div className="qg-box mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
       <p className="mb-2 text-[0.8em] font-bold uppercase tracking-wider text-gray-400">
         {group.kind === "matching" && group.title ? group.title : optionBoxTitle(group)}
       </p>
@@ -278,7 +278,7 @@ function TemplateView({
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 leading-[2.1]">
+    <div className="qg-notes rounded-xl border border-white/10 bg-white/[0.02] p-4 leading-[2.1]">
       {group.title && group.kind !== "matching" && <p className="mb-2 text-center font-bold text-white">{group.title}</p>}
       {blocks.map((b, i) => {
         if (b.type === "table") {
@@ -360,7 +360,7 @@ function QuestionGroupViewImpl({
                       disabled={disabled}
                       className="peer sr-only"
                     />
-                    <span className="inline-flex min-h-[40px] items-center rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-[0.9em] font-semibold text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/15 peer-checked:text-averna-neon peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                    <span className="qg-chip inline-flex min-h-[40px] items-center rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-[0.9em] font-semibold text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/15 peer-checked:text-averna-neon peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
                       {c}
                     </span>
                   </label>
@@ -392,8 +392,8 @@ function QuestionGroupViewImpl({
                       disabled={disabled}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
-                      <span className="mt-0.5 font-bold text-averna-neon">{o.key}</span>
+                    <span className="qg-option flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                      <span className="qg-key mt-0.5 font-bold text-averna-neon">{o.key}</span>
                       <span>{o.text}</span>
                     </span>
                   </label>
@@ -450,8 +450,8 @@ function QuestionGroupViewImpl({
                   disabled={disabled || blocked}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
-                  <span className="mt-0.5 font-bold text-averna-neon">{o.key}</span>
+                <span className="qg-option flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                  <span className="qg-key mt-0.5 font-bold text-averna-neon">{o.key}</span>
                   <span>{o.text}</span>
                 </span>
               </label>
