@@ -1,6 +1,8 @@
 "use client";
 
+import { AMBIANCE_KEY, SEASONAL_KEY, decorOn } from "@/components/dashboard/decor-prefs";
 import { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { Settings, X, Eye, EyeOff, Type, Snowflake, Moon, ChevronRight, BookOpenText, Ruler, type LucideIcon } from "lucide-react";
 import { useComfortPrefs } from "@/components/comfort/use-comfort-prefs";
@@ -19,8 +21,8 @@ import { cn } from "@/lib/utils";
 export function DashboardPreferences() {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [seasonal, setSeasonal] = useState(true);
-  const [ambiance, setAmbiance] = useState(true);
+  const [seasonal, setSeasonal] = useState(false);
+  const [ambiance, setAmbiance] = useState(false);
   const { prefs, update } = useComfortPrefs();
   const comfort = prefs ?? DEFAULT_PREFS;
 
@@ -43,8 +45,8 @@ export function DashboardPreferences() {
 
   useEffect(() => {
     const f = localStorage.getItem("averna_focus_mode") === "1";
-    setSeasonal(localStorage.getItem("averna_seasonal") !== "0");
-    setAmbiance(localStorage.getItem("averna_ambiance") !== "0");
+    setSeasonal(decorOn(SEASONAL_KEY));
+    setAmbiance(decorOn(AMBIANCE_KEY));
     if (f) {
       setFocus(true);
       document.body.classList.add("focus-mode");
@@ -52,34 +54,32 @@ export function DashboardPreferences() {
   }, []);
 
   return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] lg:min-h-9 items-center gap-1.5 text-[11px] text-gray-400 hover:text-white transition-colors"
-        title="Comfort settings"
-      >
-        <Settings className="h-4 w-4" /> Customize
-      </button>
-
-      {open && (
-        <div className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-4" onClick={() => setOpen(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="comfort-panel-title"
-            className="av-modal-panel w-full max-w-sm glass-strong border border-averna-neon/30 rounded-2xl p-5 animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <h3 id="comfort-panel-title" className="font-bold text-white flex items-center gap-2"><Settings className="h-5 w-5 text-averna-neon" /> Comfort settings</h3>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          className="inline-flex min-h-[44px] lg:min-h-9 items-center gap-1.5 text-[11px] text-gray-400 hover:text-white transition-colors"
+          title="Comfort settings"
+        >
+          <Settings className="h-4 w-4" /> Customize
+        </button>
+      </Dialog.Trigger>
+      {/* Portalled above the app chrome (top bar, tab bar, sidebar); Radix handles focus, Esc and outside clicks. */}
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="av-modal-panel fixed z-[101] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 overflow-y-auto overscroll-contain rounded-2xl glass-strong border border-averna-neon/30 p-4 shadow-xl sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:p-5"
+          style={{ maxHeight: "calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))" }}
+        >
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <Dialog.Title className="font-bold text-white flex min-w-0 items-center gap-2"><Settings className="h-5 w-5 shrink-0 text-averna-neon" /> Comfort settings</Dialog.Title>
+              <Dialog.Close
                 aria-label="Close comfort settings"
-                className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-white"
+                className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </Dialog.Close>
             </div>
 
             {/* Focus mode */}
@@ -162,10 +162,9 @@ export function DashboardPreferences() {
             >
               Line spacing, contrast, sound &amp; all settings <ChevronRight className="h-4 w-4" />
             </Link>
-          </div>
-        </div>
-      )}
-    </>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

@@ -1,103 +1,167 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Sparkles, Trophy, Target, Users } from "lucide-react";
+import { cookies, headers } from "next/headers";
+import { ArrowRight, BarChart3, CalendarCheck, MessagesSquare, MonitorCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang } from "@/components/landing/copy";
+import { LangSwitch } from "@/components/landing/lang-switch";
+import { TrialForm } from "@/components/landing/trial-form";
+import { getLandingStats } from "@/lib/landing-stats";
 
-export default function HomePage() {
+/**
+ * Public home page (Averna 2.0).
+ *
+ * One clear goal — book a free trial lesson — with sign-in for existing
+ * students one tap away. Uzbek by default, Russian and English on the switch
+ * (cookie, else the browser's language). Numbers come from the database and
+ * are only shown when they are real (lib/landing-stats.ts). Calm single-hue
+ * design on the shared app canvas; semantic colours keep both themes right.
+ */
+// Prefer the configured primary domain rather than deployment aliases in search.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+export default async function HomePage() {
+  const [cookieStore, headerList, stats] = await Promise.all([cookies(), headers(), getLandingStats()]);
+  const lang = pickLandingLang(cookieStore.get(LANDING_LANG_COOKIE)?.value, headerList.get("accept-language"));
+  const t = LANDING_COPY[lang];
+  const year = new Date().getFullYear();
+
+  const featureIcons = [MonitorCheck, MessagesSquare, CalendarCheck, BarChart3];
+  const statItems = [
+    stats.students !== null ? { value: `${stats.students.toLocaleString("en-US")}+`, label: t.stats.students } : null,
+    stats.tests !== null ? { value: `${stats.tests.toLocaleString("en-US")}+`, label: t.stats.tests } : null,
+    { value: t.stats.skillsValue, label: t.stats.skills },
+  ].filter((s): s is { value: string; label: string } => s !== null);
+
   return (
-    <div className="min-h-screen premium-gradient relative overflow-hidden aurora-bg">
-      <div className="container mx-auto px-4 py-16">
-        {/* Hero Section */}
-        <div className="text-center mb-16 animate-fade-in">
-          <div className="flex justify-center mb-8">
-            <Logo size={96} showText={false} className="animate-float" />
-          </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4">
-            <span className="text-gradient-animate">Averna Learning Centre</span>
+    <div lang={lang} className="min-h-screen">
+      {/* Top bar */}
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/50" aria-label="Averna">
+          <Logo size={36} showText={false} />
+          <span className="text-lg font-semibold tracking-tight text-ink">Averna</span>
+        </Link>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LangSwitch current={lang} />
+          <Link
+            href="/auth/signin"
+            className="hidden min-h-10 items-center rounded-full border border-line-strong px-4 text-sm font-medium text-ink transition-colors hover:border-brand-ink/50 sm:inline-flex"
+          >
+            {t.nav.signIn}
+          </Link>
+        </div>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="mx-auto max-w-6xl px-4 pb-12 pt-14 text-center sm:px-6 sm:pb-16 sm:pt-20">
+          <p className="inline-flex items-center gap-2 rounded-full border border-brand-ink/25 bg-brand/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-ink" aria-hidden="true" />
+            {t.hero.eyebrow}
+          </p>
+          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+            {t.hero.titleLead} <span className="text-brand-ink">{t.hero.titleAccent}</span>
+            {t.hero.titleTail ? ` ${t.hero.titleTail}` : ""}
           </h1>
-          <p className="text-xl sm:text-2xl text-averna-neon mb-8">
-            Transform Your IELTS Journey
-          </p>
-          <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto mb-12">
-            Join the most advanced IELTS learning platform with AI-powered assessments,
-            gamification, real-time speaking sessions, and a competitive community.
-          </p>
-          
-          <div className="flex flex-wrap gap-4 justify-center">
-            <Link href="/auth/signin">
-              <Button className="neon-button bg-averna-primary hover:bg-averna-light text-white px-8 py-6 text-lg">
-                <Sparkles className="mr-2" />
-                Get Started
-              </Button>
-            </Link>
-            <Link href="/about">
-              <Button variant="outline" className="border-averna-neon text-averna-neon hover:bg-averna-primary/20 px-8 py-6 text-lg">
-                Learn More
-              </Button>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <a
+              href="#trial"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-[0_8px_24px_-10px_rgb(var(--c-averna-primary)/0.8)] transition-[filter,transform] hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              {t.hero.ctaPrimary}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link
+              href="/auth/signin"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-6 text-base font-medium text-ink transition-colors hover:border-brand-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/50"
+            >
+              {t.hero.ctaSecondary}
             </Link>
           </div>
-        </div>
+        </section>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-20">
-          <FeatureCard
-            icon={<Target className="w-12 h-12 text-averna-neon" />}
-            title="AI-Powered Learning"
-            description="Get instant feedback on your Writing and Speaking with advanced AI assessment"
-          />
-          <FeatureCard
-            icon={<Trophy className="w-12 h-12 text-averna-neon" />}
-            title="Gamification & Rewards"
-            description="Earn points, unlock achievements, and climb the leaderboards"
-          />
-          <FeatureCard
-            icon={<Users className="w-12 h-12 text-averna-neon" />}
-            title="Speaking Time"
-            description="Join daily voice sessions (19:00-21:00) with teachers and students"
-          />
-          <FeatureCard
-            icon={<Sparkles className="w-12 h-12 text-averna-neon" />}
-            title="Track Progress"
-            description="Monitor your improvement with detailed analytics and insights"
-          />
-        </div>
+        {/* Honest numbers */}
+        <section aria-label="Averna" className="mx-auto max-w-4xl px-4 sm:px-6">
+          <dl className={`grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line glass sm:divide-x sm:divide-y-0 ${statItems.length === 3 ? "sm:grid-cols-3" : statItems.length === 2 ? "sm:grid-cols-2" : ""}`}>
+            {statItems.map((s) => (
+              <div key={s.label} className="flex flex-col items-center px-5 py-5 text-center">
+                <dt className="order-2 mt-1 text-sm text-ink-muted">{s.label}</dt>
+                <dd className="order-1 text-3xl font-bold tabular-nums tracking-tight text-ink">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        {/* Stats Section */}
-        <div className="mt-20 glass rounded-3xl p-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            <StatCard number="500+" label="Active Students" />
-            <StatCard number="50+" label="Expert Teachers" />
-            <StatCard number="10,000+" label="Practice Tests Completed" />
+        {/* Features */}
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="features-title">
+          <h2 id="features-title" className="text-center text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            {t.features.title}
+          </h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {t.features.items.map((f, i) => {
+              const Icon = featureIcons[i % featureIcons.length];
+              return (
+                <li key={f.title} className="glass rounded-2xl border border-line p-6">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand-ink">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 text-lg font-semibold text-ink">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.body}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* How it starts + trial form */}
+        <section id="trial" className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-20 sm:px-6" aria-labelledby="steps-title">
+          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
+            <div>
+              <h2 id="steps-title" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                {t.steps.title}
+              </h2>
+              <ol className="mt-8 space-y-6">
+                {t.steps.items.map((s, i) => (
+                  <li key={s.title} className="flex gap-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-ink/40 text-sm font-bold text-brand-ink" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="font-semibold text-ink">{s.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="glass relative rounded-2xl border border-line p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-ink sm:text-2xl">{t.form.title}</h2>
+              <p className="mt-1.5 text-sm text-ink-muted">{t.form.subtitle}</p>
+              <div className="mt-6">
+                <TrialForm key={lang} copy={t.form} />
+              </div>
+            </div>
           </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-ink-subtle sm:flex-row sm:px-6">
+          <p>
+            © {year} Averna Learning Centre. {t.footer.rights}
+          </p>
+          <nav className="flex gap-5">
+            <Link href="/about" className="hover:text-ink">
+              {t.nav.about}
+            </Link>
+            <Link href="/auth/signin" className="hover:text-ink">
+              {t.nav.signIn}
+            </Link>
+          </nav>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="glass card-hover rounded-2xl p-6 hover:shadow-neon-green">
-      <div className="mb-4">{icon}</div>
-      <h3 className="text-xl font-semibold text-white mb-2">{title}</h3>
-      <p className="text-gray-400">{description}</p>
-    </div>
-  );
-}
-
-function StatCard({ number, label }: { number: string; label: string }) {
-  return (
-    <div>
-      <div className="text-5xl font-bold text-gradient mb-2">{number}</div>
-      <div className="text-gray-300 text-lg">{label}</div>
+      </footer>
     </div>
   );
 }

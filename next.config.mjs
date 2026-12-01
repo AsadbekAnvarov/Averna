@@ -20,6 +20,8 @@ const nextConfig = {
       { source: "/achievements", destination: "/progress/achievements", permanent: true },
       { source: "/leagues", destination: "/rankings/leagues", permanent: true },
       { source: "/team-challenge", destination: "/rankings/teams", permanent: true },
+      // Movie Time was a placeholder (no videos, a disabled "Coming soon" button): retired.
+      { source: "/movies", destination: "/studio", permanent: false },
     ];
   },
   async headers() {

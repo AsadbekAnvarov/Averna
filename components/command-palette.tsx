@@ -10,7 +10,7 @@ import {
   GraduationCap, ClipboardCheck, NotebookPen, PlusCircle, Megaphone, BarChart3,
   Activity, ScrollText, Users, Command as CommandIcon, Settings, LogOut,
   Sun, Moon, SpellCheck, Sparkles, CornerDownLeft, ArrowUpDown,
-  Library, FileText, Clapperboard, Award, Bot, Dna, Compass, ListChecks, Send, Dumbbell, AudioLines, HardDrive, Glasses, type LucideIcon,
+  Library, Newspaper, Award, Bot, Dna, Compass, ListChecks, Send, Dumbbell, AudioLines, HardDrive, Glasses, type LucideIcon,
 } from "lucide-react";
 import { STUDIO_TOOLS } from "@/components/studio/studio-tools";
 import { COACH_TOOLS } from "@/components/coach/coach-tools";
@@ -58,7 +58,7 @@ export const STUDENT_COMMANDS: Cmd[] = [
   { group: "Skills", label: "Grammar", href: "/grammar", icon: SpellCheck, keywords: "rules tenses language" },
   { group: "Skills", label: "Vocabulary", href: "/flashcards", icon: Layers, keywords: "vocab flashcards words deck language" },
   { group: "Skills", label: "Pronunciation", href: "/learning/pronunciation", icon: AudioLines, keywords: "record voice sounds accent language", searchOnly: true },
-  { group: "Skills", label: "Articles", href: "/article", icon: FileText, keywords: "reading news read lessons language", searchOnly: true },
+  { group: "Skills", label: "Articles", href: "/article", icon: Newspaper, keywords: "reading news read lessons language" },
   { group: "Skills", label: "Materials", href: "/materials", icon: Library, keywords: "resources guides bank study word lists", searchOnly: true },
 
   { group: "Practice", label: "Mock exams", href: "/learning/mock-exam", icon: Trophy, keywords: "mock exam test band full" },
@@ -73,11 +73,10 @@ export const STUDENT_COMMANDS: Cmd[] = [
     keywords: `${t.group === "games" ? "game games " : ""}studio ${STUDIO_EXTRA_KEYWORDS[t.slug] ?? ""} ${t.blurb.toLowerCase()}`,
     searchOnly: true,
   })),
-  { group: "Practice", label: "Movie Time", href: "/movies", icon: Clapperboard, keywords: "movies films watch subtitles", searchOnly: true },
   { group: "Practice", label: "Rewards", href: "/rewards", icon: Gift, keywords: "points store prizes shop", searchOnly: true },
 
   { group: "Coach", label: "AI Coach", href: "/coach", icon: Bot, keywords: "coach ai helpers assistant tools hub mentor examiner" },
-  ...COACH_TOOLS.map((t): Cmd => ({ group: "Coach", label: t.name, href: t.href, icon: t.icon, keywords: t.keywords, searchOnly: true })),
+  ...COACH_TOOLS.filter((t) => !t.onlyWhenAvailable).map((t): Cmd => ({ group: "Coach", label: t.name, href: t.href, icon: t.icon, keywords: t.keywords, searchOnly: true })),
 
   { group: "Me", label: "Progress", href: "/progress", icon: BarChart3, keywords: "my progress overview band analytics 30 days tests" },
   { group: "Me", label: "Skills deep-dive", href: "/progress/skills", icon: Sparkles, keywords: "skill radar predicted band memory writing growth", searchOnly: true },

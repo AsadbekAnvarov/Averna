@@ -26,6 +26,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { hasOpenAI } from "@/lib/ai";
+import { noteAiResponse } from "@/lib/ai-health";
 import { cachedAi, guardAi } from "@/lib/engine/ai-guard";
 import {
   MAX_SAVED_WORDS,
@@ -36,6 +37,7 @@ import {
   orderSensesForContext,
   parseAiEntry,
   parseFreeEntry,
+  parseWiktionaryEntry,
   polishTranslations,
   wordFromItemKey,
   wordItemKey,
@@ -49,6 +51,8 @@ const AI_MODEL = "gpt-4o-mini";
 const AI_TIMEOUT_MS = 12_000;
 const FREE_TIMEOUT_MS = 6_000;
 const FREE_API = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+const WIKTIONARY_API = "https://en.wiktionary.org/api/rest_v1/page/definition/";
+const WIKTIONARY_UA = "AvernaLearning/1.0 (https://averna.uz; dictionary lookup)";
 /** After an AI failure, skip AI upgrades of cached "free" entries for a while (no repeated slow timeouts). */
 const AI_BACKOFF_MS = 5 * 60_000;
 /** A cached "free" entry the model had nothing for is offered to it again after this long at the earliest. */
@@ -173,18 +177,57 @@ async function aiEntry(word: string, lang: DictLang) {
     },
     AI_TIMEOUT_MS
   );
-  if (!res.ok) throw new SourceError(`OpenAI ${res.status}`);
+  if (!res.ok) {
+    await noteAiResponse(res);
+    throw new SourceError(`OpenAI ${res.status}`);
+  }
   const json = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
   const parsed = parseAiEntry(json?.choices?.[0]?.message?.content, word);
   return parsed.ok ? { ...parsed, entry: polishTranslations(parsed.entry, lang) } : parsed;
 }
 
 /** dictionaryapi.dev: an entry, null when it has no such word, throws when unreachable. */
-async function freeEntry(word: string): Promise<DictEntry | null> {
+async function dictionaryApiEntry(word: string): Promise<DictEntry | null> {
   const res = await fetchWithTimeout(`${FREE_API}${encodeURIComponent(word)}`, { headers: { Accept: "application/json" } }, FREE_TIMEOUT_MS);
   if (res.status === 404) return null;
   if (!res.ok) throw new SourceError(`dictionaryapi.dev ${res.status}`);
   return parseFreeEntry(await res.json().catch(() => null), word);
+}
+
+/** Wiktionary: same contract. Wikimedia asks API clients to identify themselves. */
+async function wiktionaryEntry(word: string): Promise<DictEntry | null> {
+  const res = await fetchWithTimeout(
+    `${WIKTIONARY_API}${encodeURIComponent(word)}`,
+    { headers: { Accept: "application/json", "User-Agent": WIKTIONARY_UA } },
+    FREE_TIMEOUT_MS
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new SourceError(`wiktionary ${res.status}`);
+  return parseWiktionaryEntry(await res.json().catch(() => null), word);
+}
+
+/**
+ * The free (untranslated) entry: dictionaryapi.dev first, Wiktionary when it
+ * is unreachable or refuses the server (it answers 403 to some cloud IP
+ * ranges) — or has no usable entry. Throws only when both sources fail.
+ */
+async function freeEntry(word: string): Promise<DictEntry | null> {
+  let primaryError: unknown = null;
+  try {
+    const entry = await dictionaryApiEntry(word);
+    if (entry) return entry;
+  } catch (e) {
+    primaryError = e;
+  }
+  try {
+    return await wiktionaryEntry(word);
+  } catch (e) {
+    if (primaryError) {
+      const why = (x: unknown) => (x instanceof Error ? x.message : String(x));
+      throw new SourceError(`${why(primaryError)}; ${why(e)}`); // logged by the caller
+    }
+    return null; // primary said "no such word"; the backup being down doesn't change that
+  }
 }
 
 /**

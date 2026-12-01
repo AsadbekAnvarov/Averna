@@ -25,9 +25,11 @@
 import { db } from "@/lib/db";
 import { TTS_MODEL } from "@/lib/openai-audio";
 import { toClientListening } from "../sanitize";
-import type { ClientListeningTest, ExamListeningTest } from "../types";
-import { partAudioHash, wholeRecordingHash } from "./hash";
+import type { ClientListeningTest, ClientSegment, ExamListeningTest } from "../types";
+import type { StoredSegments } from "../segments";
+import { partAudioHash, wholeRecordingHash, suppliedPartRecordingHash } from "./hash";
 import { sanitizeTimeline } from "./timeline";
+import { privateMediaUrl } from "./private-media";
 
 export interface ReadyRow {
   testId?: string;
@@ -43,10 +45,23 @@ export function listeningAudioEnabled(): boolean {
   return String(process.env.LISTENING_AUDIO ?? "").trim().toLowerCase() !== "off";
 }
 
-export function listeningClientContent(test: ExamListeningTest): Promise<ClientListeningTest>;
+/** Practice of one part of a whole recording with verified boundaries. */
+export interface SegmentPartOption {
+  index: number;
+  segments: StoredSegments;
+}
+
+export function listeningClientContent(test: ExamListeningTest, options?: { segmentPart?: SegmentPartOption | null }): Promise<ClientListeningTest>;
 export function listeningClientContent(test: ExamListeningTest, options: { recordingsOnly: true; rows?: ReadyRow[] }): Promise<ClientListeningTest | null>;
-export async function listeningClientContent(test: ExamListeningTest, options?: { recordingsOnly: true; rows?: ReadyRow[] }): Promise<ClientListeningTest | null> {
-  const rawBase = toClientListening(test);
+export async function listeningClientContent(
+  test: ExamListeningTest,
+  options?: { recordingsOnly?: true; rows?: ReadyRow[]; segmentPart?: SegmentPartOption | null },
+): Promise<ClientListeningTest | null> {
+  const sanitized = toClientListening(test);
+  // Keep stored content and recording fingerprints intact; only browser media URLs change.
+  const rawBase = { ...sanitized, parts: sanitized.parts.map(p => ({ ...p, groups: p.groups.map(g => ({ ...g,
+    ...(g.images ? { images: g.images.map(image => ({ ...image, url: privateMediaUrl(image.url) })) } : {}),
+  })) })) };
   // Imported whole-file papers never substitute speech synthesis when missing.
   const base = test.recordingMode === "whole"
     ? { ...rawBase, parts: rawBase.parts.map(p => ({ ...p, script: [] })) }
@@ -66,10 +81,37 @@ export async function listeningClientContent(test: ExamListeningTest, options?: 
       if (!row || typeof row.url !== "string" || !row.url.startsWith("https://") ||
           !Number.isFinite(row.durationMs) || row.durationMs <= 0 ||
           row.scriptHash !== wholeRecordingHash(test)) return options?.recordingsOnly ? null : base;
+      const seg = options?.segmentPart;
+      const part = seg ? seg.segments.parts[seg.index] : undefined;
+      if (seg && part && !options?.recordingsOnly) {
+        // One verified part: only its byte range plays (no fullRecording, so the runner stays in part mode).
+        const segment: ClientSegment = {
+          startMs: part.startMs,
+          endMs: part.endMs,
+          frameStart: part.frameStart,
+          frameEnd: part.frameEnd,
+          byteStart: part.byteStart,
+          byteEnd: part.byteEnd,
+          sampleRate: seg.segments.sampleRate,
+          samplesPerFrame: seg.segments.samplesPerFrame,
+          sourceDurationMs: row.durationMs,
+        };
+        return {
+          ...base,
+          parts: base.parts.map((p, i) => i === seg.index
+            ? { ...p, script: [], audio: { url: privateMediaUrl(row.url!), durationMs: part.endMs - part.startMs, timeline: [], segment } }
+            : { ...p, script: [] }),
+        };
+      }
       return {
         ...base,
-        parts: base.parts.map(p => ({ ...p, script: [] })),
-        fullRecording: { url: row.url, durationMs: row.durationMs, timeline: [] },
+        parts: base.parts.map((p, i) => {
+          const hash = suppliedPartRecordingHash(test, i);
+          const clip = rows.find(r => r.partIndex === i);
+          const ready = hash && clip && clip.scriptHash === hash && typeof clip.url === "string" && clip.url.startsWith("https://") && Number.isFinite(clip.durationMs) && clip.durationMs > 0;
+          return { ...p, script: [], ...(ready ? { audio: {url: privateMediaUrl(clip.url!), durationMs: clip.durationMs, timeline: []} } : {}) };
+        }),
+        fullRecording: { url: privateMediaUrl(row.url), durationMs: row.durationMs, timeline: [] },
       };
     }
     const model = TTS_MODEL();
@@ -82,7 +124,7 @@ export async function listeningClientContent(test: ExamListeningTest, options?: 
         return {
           ...p,
           script: [],
-          audio: { url: row.url, durationMs: row.durationMs, timeline: sanitizeTimeline(row.timeline, row.durationMs) },
+          audio: { url: privateMediaUrl(row.url), durationMs: row.durationMs, timeline: sanitizeTimeline(row.timeline, row.durationMs) },
         };
       }),
     };

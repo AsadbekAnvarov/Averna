@@ -1,5 +1,6 @@
 "use client";
 
+import { SEASONAL_KEY, decorOn } from "@/components/dashboard/decor-prefs";
 import { useEffect, useRef, useState } from "react";
 
 type Season = "winter" | "spring" | "summer" | "autumn";
@@ -45,8 +46,8 @@ export function SeasonalDecor() {
   useEffect(() => {
     const compute = () => {
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      const pref = localStorage.getItem("averna_seasonal");
-      setOn(!reduce && pref !== "0");
+      const pref = decorOn(SEASONAL_KEY);
+      setOn(!reduce && pref);
     };
     compute();
     window.addEventListener("averna-seasonal", compute);

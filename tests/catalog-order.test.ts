@@ -28,7 +28,11 @@ describe("CDI natural library ordering", () => {
     const catalog = readFileSync("lib/ielts/catalog.ts", "utf8");
     expect(catalog).toContain("rank[a.source] - rank[b.source] || compareTestTitles(a, b)");
     expect(catalog).toContain("return generated.sort(compareTestTitles)");
-    for (const skill of ["reading", "listening", "speaking"]) expect(catalog).toContain(`exam-catalog-${skill}-cdi-v3-natural-order`);
+    expect(catalog).toContain("exam-catalog-reading-cdi-v6-merged-part-kinds");
+    expect(catalog).toContain("exam-catalog-listening-cdi-v6-merged-parts");
+    // Old orderings must never be served from cache again.
+    for (const old of ["v5-contiguous-display", "v3-natural-order-part-kinds"]) expect(catalog).not.toMatch(new RegExp(`exam-catalog-(reading|listening)-cdi-${old}"`));
+    expect(catalog).toContain("exam-catalog-speaking-cdi-v3-natural-order");
     for (const path of ["lib/writing-content.ts", "lib/speaking-content.ts", "app/teacher/mock/resources/page.tsx"]) {
       expect(readFileSync(path, "utf8")).toContain(".sort(compareTestTitles)");
     }

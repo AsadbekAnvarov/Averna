@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { hasOpenAI } from "@/lib/ai";
+import { probeOpenAI, type AiStatus } from "@/lib/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, Database, Bot, Users, GraduationCap, Layers, CheckCircle2, XCircle } from "lucide-react";
 import { AccountNotice } from "@/components/account-notice";
@@ -32,7 +32,16 @@ export default async function AdminSystemPage() {
     dbOk = false;
   }
 
-  const aiOn = hasOpenAI();
+  const aiStatus = await probeOpenAI();
+  const aiOn = aiStatus === "ok";
+  const AI_DETAIL: Record<AiStatus, string> = {
+    ok: "Faol",
+    unconfigured: "Kalit sozlanmagan — oflayn rejim",
+    quota: "OpenAI hisobida mablagʻ tugagan — oflayn rejim",
+    auth: "API kaliti notoʻgʻri — oflayn rejim",
+    rate: "Soʻrovlar chegarasi — biroz kuting",
+    error: "OpenAI javob bermayapti — oflayn rejim",
+  };
 
   const Row = ({ ok, label, detail }: { ok: boolean; label: string; detail: string }) => (
     <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10">
@@ -60,7 +69,7 @@ export default async function AdminSystemPage() {
           <CardHeader><CardTitle className="flex items-center gap-2 text-averna-neon"><Database className="h-5 w-5" /> Xizmatlar</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             <Row ok={dbOk} label="Maʼlumotlar bazasi (Neon PostgreSQL)" detail={dbOk ? "Ulangan" : "Xatolik"} />
-            <Row ok={aiOn} label="AI imkoniyatlari (OpenAI)" detail={aiOn ? "GPT-4 faol" : "Oflayn rejim (evristika)"} />
+            <Row ok={aiOn} label="AI imkoniyatlari (OpenAI)" detail={AI_DETAIL[aiStatus]} />
           </CardContent>
         </Card>
 
@@ -74,9 +83,14 @@ export default async function AdminSystemPage() {
               <Stat icon={<Bot className="h-4 w-4" />} label="Yechilgan testlar" value={counts.tests} />
               <Stat icon={<Activity className="h-4 w-4" />} label="Xabarlar" value={counts.messages} />
             </div>
-            {!aiOn && (
+            {aiStatus === "unconfigured" && (
               <p className="text-xs text-gray-500 mt-4">
                 Maslahat: toʻliq AI tahlilini yoqish uchun Vercelʼda <code className="text-averna-cyan">OPENAI_API_KEY</code> qoʻshing. Usiz ham hammasi aqlli evristika orqali ishlaydi.
+              </p>
+            )}
+            {aiStatus === "quota" && (
+              <p className="text-xs text-gray-500 mt-4">
+                Maslahat: platform.openai.com → Billing boʻlimida hisobni toʻldiring. Toʻldirilgach, AI 10 daqiqa ichida oʻzi qayta yoqiladi; shu vaqtgacha oʻquvchilar avtomatik baholash va oflayn maslahatlarni oladi.
               </p>
             )}
           </CardContent>
