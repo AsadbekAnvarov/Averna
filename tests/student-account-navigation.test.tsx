@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ role: "STUDENT", pathname: "/dashboard", auth: vi.fn(), redirect: vi.fn(), push: vi.fn() }));
+const m = vi.hoisted(() => ({ role: "STUDENT", pathname: "/dashboard", auth: vi.fn(), redirect: vi.fn(), push: vi.fn(), tutoring: true }));
+vi.mock("@/lib/tutoring-availability", () => ({ tutoringAvailableFor: async () => m.tutoring }));
 vi.mock("next/navigation", () => ({
   usePathname: () => m.pathname,
   useRouter: () => ({ push: m.push }),
@@ -10,6 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { id: "demo", role: m.role, name: "Demo user", email: "demo@example.test" } } }), signOut: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
+vi.mock("@/lib/db", () => ({ db: { student: { findUnique: async () => ({ id: "student-1" }) } } }));
 vi.mock("@/components/theme/theme-provider", () => ({ useTheme: () => ({ mode: "dark", toggleMode: vi.fn() }) }));
 vi.mock("@/components/settings/settings-panel", () => ({ SettingsPanel: ({ account }: { account?: ReactNode }) => <>{account}<p>Display settings</p></> }));
 vi.mock("@/components/settings/telegram-connect", () => ({ TelegramConnect: () => <p>Telegram settings</p> }));
@@ -114,6 +116,7 @@ describe("discoverable student Adventures", () => {
 
 describe("AI Coach hub (/coach)", () => {
   it("shows every coach tool as a card with its purpose and one primary link", async () => {
+    m.tutoring = true;
     render(await CoachPage());
     expect(screen.getByRole("heading", { level: 1, name: /AI\s*Coach/ })).toBeTruthy();
     for (const tool of COACH_TOOLS) {
@@ -123,6 +126,14 @@ describe("AI Coach hub (/coach)", () => {
       expect(links.map((a) => a.getAttribute("href"))).toEqual([tool.href]);
       expect(links[0].className).toContain("min-h-[44px]");
     }
+  });
+  it("hides 1-on-1 tutoring while no slot can be booked", async () => {
+    m.tutoring = false;
+    render(await CoachPage());
+    expect(screen.queryByRole("article", { name: /1-on-1 tutoring/ })).toBeNull();
+    expect(screen.getByRole("article", { name: /Speaking partner/ })).toBeTruthy();
+    expect(screen.getByText("Practise with a classmate")).toBeTruthy();
+    m.tutoring = true;
   });
   it("is linked from the student sidebar and the phone tab bar", () => {
     const { container } = render(<AppSidebar />);

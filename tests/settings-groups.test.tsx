@@ -67,7 +67,8 @@ describe("Settings groups on a phone", () => {
     render(<SettingsPanel student={{ level: null, nativeLanguage: null }} account={account} />);
     expect(line("Reading comfort")).toBe("Readable font · Loose spacing · Ruler on");
     expect(line("Native-language hints")).toBe("Hints off");
-    expect(line("Comfort & effects")).toBe("Focus off · Seasonal off · Ambiance on");
+    // Decorative effects are opt-in: off unless turned on.
+    expect(line("Comfort & effects")).toBe("Focus off · Seasonal off · Ambiance off");
     expect(line("Sound")).toBe("Sounds off");
     expect(line("Account")).toBe("student@example.test");
 

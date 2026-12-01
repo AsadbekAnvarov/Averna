@@ -92,7 +92,7 @@ export const STUDENT_NAV: PortalNavSection[] = [
     label: "Practice",
     items: [
       { name: "Mock exams", href: "/learning/mock-exam", icon: GraduationCap, also: ["/learning/placement"] },
-      { name: "Practice Studio", href: "/studio", icon: Dumbbell, also: ["/challenge", "/movies", "/rewards"] },
+      { name: "Practice Studio", href: "/studio", icon: Dumbbell, also: ["/challenge", "/rewards"] },
     ],
   },
   {
@@ -115,7 +115,7 @@ export const STUDENT_NAV: PortalNavSection[] = [
 export const STUDENT_TABS: PortalNavItem[] = [
   { name: "Home", href: "/dashboard", icon: LayoutDashboard, also: ["/homework", "/calendar", "/schedule", "/messages", "/notifications", "/study", "/checkin"] },
   { name: "Skills", href: "/learning", icon: LayoutGrid, also: ["/grammar", "/flashcards", "/article", "/materials"] },
-  { name: "Practice", href: "/studio", icon: Dumbbell, also: ["/learning/mock-exam", "/learning/placement", "/challenge", "/movies", "/rewards"] },
+  { name: "Practice", href: "/studio", icon: Dumbbell, also: ["/learning/mock-exam", "/learning/placement", "/challenge", "/rewards"] },
   { name: "Coach", href: "/coach", icon: Bot, also: ["/mentor", "/learning/examiner", "/studio/essay-xray", "/studio/roleplay", "/learning-dna", "/tutoring"] },
   { name: "Me", href: "/progress", icon: TrendingUp, also: ["/rankings", "/profile", "/settings", "/certificate", "/offline"] },
 ];

@@ -1,5 +1,6 @@
 "use client";
 
+import { AMBIANCE_KEY, SEASONAL_KEY, decorOn } from "@/components/dashboard/decor-prefs";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
@@ -20,8 +21,8 @@ import { cn } from "@/lib/utils";
 export function DashboardPreferences() {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [seasonal, setSeasonal] = useState(true);
-  const [ambiance, setAmbiance] = useState(true);
+  const [seasonal, setSeasonal] = useState(false);
+  const [ambiance, setAmbiance] = useState(false);
   const { prefs, update } = useComfortPrefs();
   const comfort = prefs ?? DEFAULT_PREFS;
 
@@ -44,8 +45,8 @@ export function DashboardPreferences() {
 
   useEffect(() => {
     const f = localStorage.getItem("averna_focus_mode") === "1";
-    setSeasonal(localStorage.getItem("averna_seasonal") !== "0");
-    setAmbiance(localStorage.getItem("averna_ambiance") !== "0");
+    setSeasonal(decorOn(SEASONAL_KEY));
+    setAmbiance(decorOn(AMBIANCE_KEY));
     if (f) {
       setFocus(true);
       document.body.classList.add("focus-mode");

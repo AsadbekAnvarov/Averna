@@ -1,5 +1,6 @@
 "use client";
 
+import { AMBIANCE_KEY, decorOn } from "@/components/dashboard/decor-prefs";
 import { useEffect, useMemo, useState } from "react";
 
 type DaypartKey = "morning" | "afternoon" | "evening" | "night";
@@ -48,7 +49,7 @@ export function DaypartAmbiance() {
     const compute = () => {
       const r = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       setReduce(r);
-      setOn(localStorage.getItem("averna_ambiance") !== "0");
+      setOn(decorOn(AMBIANCE_KEY));
     };
     compute();
     window.addEventListener("averna-ambiance", compute);

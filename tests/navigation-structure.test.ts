@@ -25,9 +25,9 @@ const FORMER_STUDENT_HREFS = [
   "/dashboard", "/learning", "/learning/reading", "/learning/listening", "/learning/writing", "/learning/speaking",
   "/learning/pronunciation", "/grammar", "/flashcards",
   "/learning/mock-exam", "/learning/placement", "/challenge", "/studio", "/studio/adventures", "/learning/examiner",
-  "/mentor", "/article", "/movies",
+  "/mentor", "/article",
   "/progress", "/learning-dna", "/rankings", "/rewards",
-  "/homework", "/schedule", "/calendar", "/materials", "/tutoring", "/messages",
+  "/homework", "/schedule", "/calendar", "/materials", "/messages",
   "/notifications", "/profile", "/settings",
 ];
 
@@ -92,13 +92,13 @@ describe("student sidebar structure", () => {
     // Old sidebar names…
     ["Learning Center", "/learning"], ["Pronunciation", "/learning/pronunciation"], ["Placement Test", "/learning/placement"],
     ["Daily Challenge", "/challenge"], ["Adventures", "/studio/adventures"], ["AI Examiner", "/learning/examiner"],
-    ["AI Mentor", "/mentor"], ["Articles", "/article"], ["Movie Time", "/movies"], ["Learning DNA", "/learning-dna"],
-    ["Rewards", "/rewards"], ["My Schedule", "/schedule"], ["Materials", "/materials"], ["1-on-1 Tutoring", "/tutoring"],
+    ["AI Mentor", "/mentor"], ["Articles", "/article"], ["Learning DNA", "/learning-dna"],
+    ["Rewards", "/rewards"], ["My Schedule", "/schedule"], ["Materials", "/materials"],
     ["Notifications", "/notifications"], ["Settings", "/settings"], ["My Progress", "/progress"], ["Dashboard", "/dashboard"],
     ["Messages", "/messages"],
     // …and common synonyms.
     ["mentor", "/mentor"], ["examiner", "/learning/examiner"], ["duel", "/studio/word-duel"], ["games", "/studio/memory-match"],
-    ["words", "/flashcards"], ["flashcards", "/flashcards"], ["tutor", "/tutoring"], ["leaderboard", "/rankings"],
+    ["words", "/flashcards"], ["flashcards", "/flashcards"], ["leaderboard", "/rankings"],
     ["inbox", "/messages"], ["partner", "/learning/speaking"], ["essay", "/studio/essay-xray"], ["coach", "/coach"],
   ])("finds %s in the command palette", (query, href) => {
     expect(search(query)).toContain(href);
@@ -107,6 +107,21 @@ describe("student sidebar structure", () => {
   it("groups palette commands by the sidebar's sections", () => {
     const groups = new Set(STUDENT_COMMANDS.map((c) => c.group));
     expect([...groups]).toEqual(STUDENT_NAV.map((s) => s.label));
+  });
+});
+
+describe("retired and conditional destinations", () => {
+  it("retires Movie Time: no page, no links, old bookmarks go to Practice Studio", () => {
+    expect(routeExists("/movies")).toBe(false);
+    expect(hubHrefs.has("/movies") || paletteHrefs.has("/movies") || sidebarHrefs.includes("/movies")).toBe(false);
+    expect(readFileSync("next.config.mjs", "utf8")).toContain('{ source: "/movies", destination: "/studio", permanent: false }');
+  });
+
+  it("keeps 1-on-1 tutoring out of the palette and shows its hub card only when a slot can be used", () => {
+    expect(paletteHrefs.has("/tutoring")).toBe(false);
+    expect(COACH_TOOLS.find((t) => t.href === "/tutoring")?.onlyWhenAvailable).toBe("tutoring");
+    expect(readFileSync("app/coach/page.tsx", "utf8")).toContain("tutoringAvailableFor(student.id)");
+    expect(readFileSync("app/tutoring/page.tsx", "utf8")).toContain('if (!(await tutoringAvailableFor(student.id))) redirect("/coach");');
   });
 });
 
