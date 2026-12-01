@@ -295,3 +295,20 @@ html:not(.light) .exam-paper {
 .exam-paper .qg-notes .text-averna-neon {
   color: var(--p-text);
 }
+
+/* ---------- full-width sheet (CD test layout) ---------- */
+/* Messages and the intro card keep a readable width on the left. */
+.exam-paper .paper-sheet > section:not([aria-labelledby="listening-part-heading"]),
+.exam-paper .paper-sheet > p[role="status"] {
+  max-width: 880px;
+}
+@media (min-width: 1025px) {
+  /* Questions take the left half, like the paper; tables and diagrams get room. */
+  .exam-paper .paper-questions {
+    max-width: 50%;
+  }
+  .exam-paper .paper-questions:has(table),
+  .exam-paper .paper-questions:has(figure) {
+    max-width: min(100%, 1180px);
+  }
+}

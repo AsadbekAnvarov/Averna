@@ -1567,7 +1567,8 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
       submitting={submitting || finished}
       exitHref={exitHref}
     >
-      <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 sm:px-6">
+      {/* Full-width sheet, as on the CD test: the part banner spans the screen, text sits on the left (exam-paper.css). */}
+      <div className="paper-sheet w-full px-4 pb-8 pt-4 sm:px-5">
         <div ref={topRef} className="scroll-mt-4" aria-hidden />
         <p className="sr-only" aria-live="polite">
           {announce}
@@ -1916,6 +1917,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
             </div>
           )}
 
+          <div className="paper-questions">
           <QuestionHighlights attemptId={attemptId} scope={`listening:${test.id}:${activeEntry.part.id}`}>
           {activeEntry.part.groups.map((g, gi) => (
             <QuestionGroupView
@@ -1933,6 +1935,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
           ))}
           {!activeEntry.part.groups.length && <p className="text-gray-400">This part has no questions.</p>}
           </QuestionHighlights>
+          </div>
         </section>
       </div>
     </ExamShell>
