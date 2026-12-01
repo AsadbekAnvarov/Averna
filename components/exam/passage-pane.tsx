@@ -57,6 +57,9 @@ export interface PassagePaneProps {
   lookup?: boolean;
 }
 
+/** Quick highlight on/off (device-wide; on unless the student turned it off). */
+const QUICK_KEY = "averna-quick-highlight";
+
 export const highlightStorageKey = (attemptId: string) => `averna-exam-hl:${attemptId}`;
 
 /** Drop an attempt's highlights (call after a successful submit). */
@@ -350,6 +353,47 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
   /** A press on the toolbar is in progress — don't let the collapsing selection hide it first. */
   const pressing = useRef(false);
 
+  /**
+   * Quick highlight (on by default): a mouse selection is highlighted the moment
+   * the button is released, in the current colour — no toolbar, no extra click.
+   * Touch keeps the toolbar (handles are still being dragged when a finger
+   * lifts), and selecting text that is already highlighted still offers Remove.
+   */
+  const [quick, setQuick] = useState(true);
+  const quickRef = useRef(true);
+  quickRef.current = quick;
+  /** Set on mouse release; the next selection sync highlights instead of showing the toolbar. */
+  const autoApply = useRef(false);
+  /** Click count of the last mouse press (pointer events don't carry it). */
+  const clicks = useRef(0);
+  const lookupRef = useRef(lookup);
+  lookupRef.current = lookup;
+  const applyRef = useRef<(action: "add" | "remove") => void>(() => {});
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(QUICK_KEY) === "0") setQuick(false);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const toggleQuick = () => {
+    const next = !quick;
+    setQuick(next);
+    try {
+      localStorage.setItem(QUICK_KEY, next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  };
+  const pickColor = (c: HighlightColor) => {
+    setColor(c);
+    try {
+      localStorage.setItem("averna-highlight-color", c);
+    } catch {
+      /* ignore */
+    }
+  };
+
   // ---- dictionary (practice only) ------------------------------------------
   const [look, setLook] = useState<LookupRequest | null>(null);
   const lookSeq = useRef(0);
@@ -444,7 +488,14 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
       timer = 0;
       if (pressing.current) return;
       const next = fromSelection();
+      const auto = autoApply.current;
+      autoApply.current = false;
       if (next) {
+        if (auto && quickRef.current && next.canHighlight) {
+          toolRef.current = next;
+          applyRef.current("add");
+          return;
+        }
         try { const saved = localStorage.getItem("averna-highlight-color"); if (HIGHLIGHT_COLORS.some(c => c.id === saved)) setColor(saved as HighlightColor); } catch {}
         setTool(next);
         return;
@@ -477,7 +528,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
       if (e.pointerType === "mouse" && e.button === 0) mouseDown.current = true;
       if (toolRef.current?.kind === "mark") setTool(null);
     };
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
       if (pressing.current) {
         // Let the button's click run first, then resync with whatever selection is left.
         window.setTimeout(() => {
@@ -488,6 +539,9 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
       }
       if (mouseDown.current) {
         mouseDown.current = false;
+        // A drag (or triple-click) highlights straight away. A double-click on one
+        // word keeps the toolbar when the dictionary is on, so "Look up" stays one click.
+        autoApply.current = e.type === "pointerup" && !(lookupRef.current && clicks.current === 2);
         schedule(0);
       }
     };
@@ -495,7 +549,22 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
       lastPointer.current = "touch";
       if (!inToolbar(e.target)) schedule(150);
     };
+    const onMouseDown = (e: MouseEvent) => {
+      clicks.current = e.detail;
+    };
     const onKeyDown = (e: KeyboardEvent) => {
+      // H highlights the current selection (keyboard users and quick hands alike).
+      const t = toolRef.current;
+      const el = document.activeElement as HTMLElement | null;
+      const typing = !!el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName));
+      if (
+        (e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey && !typing &&
+        t?.kind === "selection" && t.canHighlight
+      ) {
+        e.preventDefault();
+        applyRef.current("add");
+        return;
+      }
       // defaultPrevented: the dictionary popover took this Esc — the toolbar closes on the next one.
       if (e.key === "Escape" && toolRef.current && !e.defaultPrevented) setTool(null);
     };
@@ -509,6 +578,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
     document.addEventListener("pointercancel", onPointerUp, true);
     document.addEventListener("touchend", onTouchEnd, true);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown, true);
     window.addEventListener("blur", onBlur);
 
     // Layout changes (text size, pane divider, rotation) move the text under the toolbar.
@@ -531,6 +601,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
       document.removeEventListener("pointercancel", onPointerUp, true);
       document.removeEventListener("touchend", onTouchEnd, true);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown, true);
       window.removeEventListener("blur", onBlur);
       ro?.disconnect();
     };
@@ -591,6 +662,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
     },
     [commit, say, colors, colorsKey, color]
   );
+  applyRef.current = apply;
 
   // ---- dictionary: "Look up" in the toolbar (a double-click stays a plain selection) ----
   const openLookup = useCallback((seg: Segment, pointer: LookupRequest["pointer"]) => {
@@ -739,14 +811,54 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
           <h2 className="mt-[0.8em] break-words text-[1.4em] font-bold leading-snug text-white">{passage.title}</h2>
           {passage.subtitle && <p className="mt-[0.35em] break-words italic leading-relaxed text-gray-400">{passage.subtitle}</p>}
 
-          {highlightCount === 0 && (
-            <p className="mt-[0.9em] flex items-center gap-[0.45em] text-[0.8em] text-gray-500">
+          <div className="mt-[0.9em] flex flex-wrap items-center gap-2 text-[0.8em]">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={quick}
+              onClick={toggleQuick}
+              title={quick ? "Select text with the mouse and it is highlighted at once. Press H to highlight a selection." : "Turn on to highlight as soon as you select text"}
+              className={cn(
+                "inline-flex min-h-[36px] select-none items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors motion-reduce:transition-none",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60",
+                quick ? "border-amber-300/50 bg-amber-300/10 text-amber-100" : "border-white/10 text-gray-400 hover:text-white"
+              )}
+            >
               <Highlighter className="h-[1.1em] w-[1.1em] shrink-0" aria-hidden />
-              {lookup
-                ? "Tip: select any words in the passage to highlight them or look them up."
-                : "Tip: select any words in the passage to highlight them."}
-            </p>
-          )}
+              Quick highlight: {quick ? "on" : "off"}
+            </button>
+            <div role="radiogroup" aria-label="Highlight colour" className="flex items-center gap-1">
+              {HIGHLIGHT_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={color === c.id}
+                  aria-label={`${c.label} highlight`}
+                  title={c.label}
+                  onClick={() => pickColor(c.id)}
+                  className={cn(
+                    "grid h-9 w-9 place-items-center rounded-full border transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60",
+                    color === c.id ? "border-averna-neon" : "border-transparent hover:border-white/20"
+                  )}
+                >
+                  <span aria-hidden className="h-5 w-5 rounded-full border border-white/25" style={{ backgroundColor: c.fill }} />
+                </button>
+              ))}
+            </div>
+            {highlightCount === 0 && (
+              <span className="text-gray-500">
+                {quick
+                  ? lookup
+                    ? "Select words to highlight them · double-click a word to look it up"
+                    : "Select words to highlight them"
+                  : lookup
+                    ? "Select words to highlight them or look them up"
+                    : "Select words to highlight them"}
+              </span>
+            )}
+          </div>
         </header>
 
         {/* Keyed by passage: switching passages gets fresh text nodes instead of rewriting the old ones in place. */}
@@ -789,7 +901,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
             onMouseDown={keepSelection}
             className="pointer-events-auto flex max-w-[calc(100vw-16px)] flex-col select-none gap-1 rounded-xl border border-white/15 bg-surface-raised/95 av-float p-1 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.9)] backdrop-blur motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150"
           >
-            <fieldset className="flex flex-wrap items-center gap-1.5 px-1"><legend className="sr-only">Highlight color</legend>{HIGHLIGHT_COLORS.map(c=><button key={c.id} type="button" aria-label={`${c.label} highlight`} aria-pressed={color===c.id} title={c.label} onClick={()=>{setColor(c.id);try{localStorage.setItem("averna-highlight-color",c.id);}catch{}}} className={cn("flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border",color===c.id?"border-averna-neon text-white":"border-white/15 text-gray-400")}><span aria-hidden className="h-5 w-5 rounded-full border border-white/20" style={{backgroundColor:c.fill}} />{color===c.id&&<span className="ml-1 text-xs">✓</span>}</button>)}</fieldset>
+            <fieldset className="flex flex-wrap items-center gap-1.5 px-1"><legend className="sr-only">Highlight color</legend>{HIGHLIGHT_COLORS.map(c=><button key={c.id} type="button" aria-label={`${c.label} highlight`} aria-pressed={color===c.id} title={c.label} onClick={()=>pickColor(c.id)} className={cn("flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border",color===c.id?"border-averna-neon text-white":"border-white/15 text-gray-400")}><span aria-hidden className="h-5 w-5 rounded-full border border-white/20" style={{backgroundColor:c.fill}} />{color===c.id&&<span className="ml-1 text-xs">✓</span>}</button>)}</fieldset>
             <div className="flex flex-wrap items-center gap-1">
             {tool.canHighlight && (
               <button
