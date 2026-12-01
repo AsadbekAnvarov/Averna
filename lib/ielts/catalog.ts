@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { compareTestTitles } from "./catalog-order";
+import { compareTestTitles, sequentialCatalogTitles } from "./catalog-order";
+import { isVisibleObjectivePaper } from "./catalog-policy";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { READING_TESTS } from "@/lib/reading-tests-data";
@@ -107,9 +108,9 @@ const cachedReadingSummaries = unstable_cache(
   async (): Promise<ExamTestSummary[]> => {
     const rows = await publishedRows("READING");
     const generated = rows.map(readingFromRow).filter((t): t is ExamReadingTest => t !== null);
-    return [...generated, ...LEGACY_READING].map(summarizeReading).sort(order);
+    return sequentialCatalogTitles([...generated, ...LEGACY_READING].map(summarizeReading).filter(isVisibleObjectivePaper).sort(order), t => `${t.source}:${t.full ? "full" : "practice"}`);
   },
-  ["exam-catalog-reading-cdi-v3-natural-order-part-kinds"],
+  ["exam-catalog-reading-cdi-v6-merged-part-kinds"],
   { revalidate: REVALIDATE_SECONDS, tags: [EXAM_CATALOG_TAG] }
 );
 
@@ -117,7 +118,7 @@ export const listReadingExams = cache(async (): Promise<ExamTestSummary[]> => {
   try {
     return await cachedReadingSummaries();
   } catch {
-    return [...LEGACY_READING].map(summarizeReading).sort(order);
+    return sequentialCatalogTitles([...LEGACY_READING].map(summarizeReading).filter(isVisibleObjectivePaper).sort(order), t => `${t.source}:${t.full ? "full" : "practice"}`);
   }
 });
 
@@ -129,7 +130,10 @@ export const getReadingExam = cache(async (id: string): Promise<ExamReadingTest 
   try {
     const row = await db.generatedTest.findUnique({ where: { id }, select: { id: true, data: true, module: true, published: true } });
     if (!row || row.module !== "READING" || !row.published) return null;
-    return readingFromRow(row);
+    const test = readingFromRow(row);
+    if (!test || test.source !== "imported") return test;
+    const summary = (await listReadingExams()).find(t => t.id === id);
+    return summary ? { ...test, title: summary.title } : test;
   } catch {
     return null;
   }
@@ -143,20 +147,27 @@ const cachedListeningSummaries = unstable_cache(
   async (): Promise<ExamTestSummary[]> => {
     const rows = await publishedRows("LISTENING");
     const generated = rows.map(listeningFromRow).filter((t): t is ExamListeningTest => t !== null);
-    // Whole recordings: parts can be practised alone only with verified boundaries (fails closed).
+    // Whole recordings: parts can be practised alone only when verified (fails closed) —
+    // either original clips cut from the supplied file (recordingParts) or verified
+    // boundaries of the full file (listening_part_segments).
     const whole = generated.filter((t) => t.recordingMode === "whole");
     const records = await loadSegmentRecords(whole.map((t) => t.id));
     const summaries = [...generated, ...LEGACY_LISTENING].map((t) => {
       const s = summarizeListening(t);
       if (t.recordingMode !== "whole") return s;
+      if (s.separateParts && t.recordingParts) {
+        const clips = t.recordingParts;
+        return { ...s, splittable: true, partInfo: s.partInfo.map((p, i) => ({ ...p, durationMs: clips[i].endMs - clips[i].startMs })) };
+      }
       const rec = records.get(t.id) ?? null;
       if (!rec || !rec.segments || !isVerified(rec, t)) return { ...s, splittable: false };
       const parts = rec.segments.parts;
       return { ...s, splittable: true, partInfo: s.partInfo.map((p, i) => ({ ...p, durationMs: parts[i].endMs - parts[i].startMs })) };
     });
-    return summaries.sort(order);
+    return sequentialCatalogTitles(summaries.filter(isVisibleObjectivePaper).sort(order), t => `${t.source}:${t.full ? "full" : "practice"}`);
   },
-  ["exam-catalog-listening-cdi-v3-natural-order-part-kinds-segments-v4"],
+  // Key bumped for the merged catalog (contiguous display numbers + part kinds + verified parts).
+  ["exam-catalog-listening-cdi-v6-merged-parts"],
   { revalidate: REVALIDATE_SECONDS, tags: [EXAM_CATALOG_TAG] }
 );
 
@@ -164,7 +175,7 @@ export const listListeningExams = cache(async (): Promise<ExamTestSummary[]> => 
   try {
     return await cachedListeningSummaries();
   } catch {
-    return [...LEGACY_LISTENING].map(summarizeListening).sort(order);
+    return sequentialCatalogTitles([...LEGACY_LISTENING].map(summarizeListening).filter(isVisibleObjectivePaper).sort(order), t => `${t.source}:${t.full ? "full" : "practice"}`);
   }
 });
 
@@ -176,7 +187,10 @@ export const getListeningExam = cache(async (id: string): Promise<ExamListeningT
   try {
     const row = await db.generatedTest.findUnique({ where: { id }, select: { id: true, data: true, module: true, published: true } });
     if (!row || row.module !== "LISTENING" || !row.published) return null;
-    return listeningFromRow(row);
+    const test = listeningFromRow(row);
+    if (!test || test.source !== "imported") return test;
+    const summary = (await listListeningExams()).find(t => t.id === id);
+    return summary ? { ...test, title: summary.title } : test;
   } catch {
     return null;
   }

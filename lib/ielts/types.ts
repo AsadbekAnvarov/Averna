@@ -172,6 +172,8 @@ export interface ExamListeningTest {
   imported?: ImportedProvenance;
   /** Where each answer is heard, ms from the start of the whole recording (question number → window). Server only. */
   evidenceWindows?: Record<string, { startMs: number; endMs: number }>;
+  /** Verified cuts of the original file; full and Mock keep the uncut recording. */
+  recordingParts?: { startMs: number; endMs: number; sha256: string }[];
 }
 
 export type ExamTest = ExamReadingTest | ExamListeningTest;
@@ -221,6 +223,7 @@ export interface ExamTestSummary {
   recordingMode?: "whole";
   /** Listening: parts can be practised one at a time (per-part files, or a whole recording with verified boundaries). */
   splittable?: boolean;
+  separateParts?: boolean;
 }
 
 // ---------------------------------------------------------------------------

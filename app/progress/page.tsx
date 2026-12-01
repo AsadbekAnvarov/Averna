@@ -40,7 +40,7 @@ export default async function ProgressOverviewPage() {
           <Suspense fallback={<WidgetSkeleton rows={3} />}>
             <PersonalBests studentId={student.id} />
           </Suspense>
-          <div className="grid grid-cols-1 items-start gap-4 lg:gap-5 lg:grid-cols-2">
+          <div className="av-card-grid grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-2">
             <Suspense fallback={<WidgetSkeleton rows={4} />}>
               <TestHistory studentId={student.id} />
             </Suspense>

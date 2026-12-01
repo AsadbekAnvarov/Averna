@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { ArrowRight, BarChart3, CalendarCheck, MessagesSquare, MonitorCheck } from "lucide-react";
@@ -16,6 +17,9 @@ import { getLandingStats } from "@/lib/landing-stats";
  * are only shown when they are real (lib/landing-stats.ts). Calm single-hue
  * design on the shared app canvas; semantic colours keep both themes right.
  */
+// Prefer the configured primary domain rather than deployment aliases in search.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
   const [cookieStore, headerList, stats] = await Promise.all([cookies(), headers(), getLandingStats()]);
   const lang = pickLandingLang(cookieStore.get(LANDING_LANG_COOKIE)?.value, headerList.get("accept-language"));
