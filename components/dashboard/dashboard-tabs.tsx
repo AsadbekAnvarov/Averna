@@ -80,7 +80,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
         <div className="min-w-0">
           <nav
             aria-label="Dashboard sections"
-            className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border border-white/10 p-1 glass-strong shadow-xl sm:flex sm:gap-1 sm:p-1.5 md:mx-auto"
+            className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border border-white/10 p-1 glass-strong shadow-lg sm:flex sm:gap-1 md:mx-auto md:w-fit md:rounded-full md:shadow-md"
           >
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -93,7 +93,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
                   prefetch={false}
                   onClick={(e) => onClick(e, t.key)}
                   {...(t.key === "fun" ? { "data-gamified": "" } : {})}
-                  className={`flex min-w-0 flex-1 md:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] px-0 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[12px] min-[380px]:text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-all duration-300 ${
+                  className={`flex min-w-0 flex-1 md:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] md:min-h-10 px-0 sm:px-5 md:px-4 py-2 sm:py-2.5 md:py-2 rounded-xl md:rounded-full text-[12px] min-[380px]:text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-all duration-300 ${
                     isActive ? `${t.active} shadow-lg` : "text-gray-400 hover:text-white hover:bg-white/5"
                   }`}
                   aria-current={isActive ? "page" : undefined}
