@@ -819,7 +819,7 @@ function PassagePaneImpl({ passage, label, intro, attemptId, lookup = false }: P
               onClick={toggleQuick}
               title={quick ? "Select text with the mouse and it is highlighted at once. Press H to highlight a selection." : "Turn on to highlight as soon as you select text"}
               className={cn(
-                "inline-flex min-h-[36px] select-none items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors motion-reduce:transition-none",
+                "inline-flex min-h-[36px] select-none items-center gap-1.5 rounded-full border px-3 font-semibold [@media(hover:none)]:hidden transition-colors motion-reduce:transition-none",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60",
                 quick ? "border-amber-300/50 bg-amber-300/10 text-amber-100" : "border-white/10 text-gray-400 hover:text-white"
               )}

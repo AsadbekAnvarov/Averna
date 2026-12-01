@@ -274,7 +274,7 @@ function AvernaExamShell(props: ExamShellProps) {
   return (
     <div className="exam-shell fixed inset-0 z-[70] flex flex-col bg-exam-bg pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-gray-100">
       {/* Header */}
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap border-b border-white/10 bg-exam-bar/95 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur sm:gap-3 sm:px-5">
+      <header className={cn("relative z-20 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/10 bg-exam-bar/95 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur sm:gap-3 sm:px-5 lg:pb-1.5 lg:pt-[calc(0.375rem+env(safe-area-inset-top))]", scopeExtra ? "lg:flex-nowrap" : "sm:flex-nowrap")}>
         {exitHref && (
           <Link
             href={exitHref}
@@ -288,6 +288,12 @@ function AvernaExamShell(props: ExamShellProps) {
           <p className="truncate text-sm font-bold text-white sm:text-base">{title}</p>
           {subtitle && <p className="truncate text-xs text-gray-400">{subtitle}</p>}
         </div>
+        {/* Practice scope (Full / Part 1 …): its own row on narrow screens, inline in the header on desktop so the passage keeps the height. */}
+        {scopeExtra && (
+          <div className="order-last -mx-2 basis-[calc(100%+1rem)] border-t border-white/10 pt-1 sm:-mx-5 sm:basis-[calc(100%+2.5rem)] lg:order-none lg:mx-0 lg:min-w-0 lg:shrink lg:basis-auto lg:border-t-0 lg:pt-0">
+            {scopeExtra}
+          </div>
+        )}
         {headerExtra}
         <TimerPill remainingMs={remainingMs} />
         <div className="hidden items-center rounded-full border border-white/15 sm:flex" role="group" aria-label="Text size">
@@ -323,8 +329,6 @@ function AvernaExamShell(props: ExamShellProps) {
           {submitLabel}
         </button>
       </header>
-
-      {scopeExtra && <div className="shrink-0 border-b border-white/10 bg-exam-bar">{scopeExtra}</div>}
 
       {/* Mobile pane switcher */}
       {left && (
