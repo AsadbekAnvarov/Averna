@@ -199,6 +199,8 @@ html.light {
 }
 /* Solid white and saturated fills keep white ink (button labels, switch knobs …). */
 html.light .bg-white,
+html.light .bg-brand,
+html.light .bg-brand\/90,
 html.light .bg-averna-primary,
 html.light .bg-averna-primary\/90,
 html.light .bg-averna-primary\/80,
