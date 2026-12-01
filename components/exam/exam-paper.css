@@ -312,3 +312,8 @@ html:not(.light) .exam-paper {
     max-width: min(100%, 1180px);
   }
 }
+/* The "Before you start" card is centred; everything else stays on the left. */
+.exam-paper .paper-sheet > section[aria-labelledby="listening-intro-title"] {
+  margin-left: auto;
+  margin-right: auto;
+}
