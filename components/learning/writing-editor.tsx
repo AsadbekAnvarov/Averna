@@ -210,8 +210,7 @@ export default function WritingEditor({ prompt, config, userId, homework, cloudD
         {/* The prompt's standard rubric sentences only; the topic stays English. */}
         <L1Hint text={writingInstructionText(prompt.prompt)} fit="em" />
         {/* Original supplied image: avoid transformations of exam diagrams. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {prompt.imageUrl && <img src={prompt.imageUrl} alt="Original Task 1 diagram" className="mt-5 h-auto w-full rounded-lg border border-white/15 bg-white" />}
+        {prompt.imageUrl && <TaskImage src={prompt.imageUrl} />}
         {prompt.chart && <Task1Chart charts={prompt.chart} />}
         <p className="mt-4 text-gray-300">
           Write at least {config.wordCount} words.
@@ -232,4 +231,19 @@ export default function WritingEditor({ prompt, config, userId, homework, cloudD
       </div>
     </ExamShell>
   );
+}
+
+/** The supplied Task 1 chart, with a clear notice (not a broken-image icon) when it can't be loaded. */
+function TaskImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p role="alert" className="mt-5 rounded-lg border border-amber-300/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+        The chart for this task can&apos;t be loaded right now. Please choose another Task 1 or try again later.
+      </p>
+    );
+  }
+  // Original supplied image: avoid transformations of exam diagrams.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="Original Task 1 diagram" onError={() => setFailed(true)} className="mt-5 h-auto w-full rounded-lg border border-white/15 bg-white" />;
 }
