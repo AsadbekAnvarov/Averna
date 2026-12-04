@@ -1,13 +1,10 @@
-import { Loader2 } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 
+/**
+ * Default loading state for every route without its own: a calm skeleton in
+ * the shape of a portal page (header, stat pills, card grid) instead of a
+ * blocking full-screen spinner.
+ */
 export default function Loading() {
-  return (
-    <div className="min-h-screen premium-gradient flex items-center justify-center">
-      <div className="text-center">
-        <Loader2 className="h-16 w-16 animate-spin text-averna-neon mx-auto mb-4" />
-        <p className="text-white text-lg font-semibold">Loading...</p>
-        <p className="text-gray-400 text-sm mt-2">Please wait</p>
-      </div>
-    </div>
-  );
+  return <PageSkeleton pills={4} cards={6} />;
 }

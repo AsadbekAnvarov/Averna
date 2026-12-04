@@ -17,7 +17,7 @@ interface Theme {
 
 // Themed "locations" for the 4 core IELTS skills (the ones we have data for).
 const THEME: Record<string, Theme> = {
-  READING: { name: "Library", emoji: "📚", desc: "Read passages & build speed", from: "from-averna-cyan/25", glow: "rgba(0,229,255,0.4)" },
+  READING: { name: "Library", emoji: "📚", desc: "Read passages & build speed", from: "from-averna-cyan/25", glow: "rgba(94, 234, 212,0.4)" },
   LISTENING: { name: "Listening Studio", emoji: "🎧", desc: "Tune your ear to any accent", from: "from-averna-purple/25", glow: "rgba(177,78,255,0.4)" },
   WRITING: { name: "Writing Center", emoji: "✍️", desc: "Craft Band-8 essays", from: "from-averna-pink/25", glow: "rgba(236,72,153,0.4)" },
   SPEAKING: { name: "Speaking Hall", emoji: "🎤", desc: "Find your voice out loud", from: "from-amber-500/25", glow: "rgba(245,158,11,0.4)" },
@@ -25,8 +25,8 @@ const THEME: Record<string, Theme> = {
 
 function masteryColor(m: number, locked: boolean) {
   if (locked) return "#64748b";
-  if (m >= 78) return "#00ff94";
-  if (m >= 55) return "#00e5ff";
+  if (m >= 78) return "#34d399";
+  if (m >= 55) return "#5eead4";
   return "#b14eff";
 }
 

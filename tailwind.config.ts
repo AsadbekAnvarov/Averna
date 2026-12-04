@@ -104,11 +104,12 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        "neon-green": "0 0 20px rgba(0, 255, 148, 0.6), 0 0 40px rgba(0, 255, 148, 0.3)",
-        "neon-red": "0 0 20px rgba(255, 50, 50, 0.6), 0 0 40px rgba(255, 50, 50, 0.3)",
-        "neon-cyan": "0 0 20px rgba(0, 229, 255, 0.6), 0 0 40px rgba(0, 229, 255, 0.3)",
-        "neon-purple": "0 0 20px rgba(177, 78, 255, 0.6), 0 0 40px rgba(177, 78, 255, 0.3)",
-        "neon-pink": "0 0 20px rgba(255, 61, 187, 0.6), 0 0 40px rgba(255, 61, 187, 0.3)",
+        // Soft, low-spread accents (no neon halos) — kept under the old names.
+        "neon-green": "0 8px 24px -12px rgba(16, 185, 129, 0.45)",
+        "neon-red": "0 8px 24px -12px rgba(239, 68, 68, 0.45)",
+        "neon-cyan": "0 8px 24px -12px rgba(94, 234, 212, 0.35)",
+        "neon-purple": "0 8px 24px -12px rgba(167, 139, 250, 0.4)",
+        "neon-pink": "0 8px 24px -12px rgba(244, 114, 182, 0.4)",
         "glass": "0 8px 32px 0 rgba(0, 0, 0, 0.45)",
       },
       backgroundImage: {
@@ -121,8 +122,8 @@ const config: Config = {
       },
       keyframes: {
         glow: {
-          "0%": { boxShadow: "0 0 5px rgba(0, 255, 148, 0.5)" },
-          "100%": { boxShadow: "0 0 20px rgba(0, 255, 148, 1), 0 0 30px rgba(0, 255, 148, 0.8)" },
+          "0%": { boxShadow: "0 0 0 0 rgba(16, 185, 129, 0.25)" },
+          "100%": { boxShadow: "0 0 0 4px rgba(16, 185, 129, 0.12)" },
         },
       },
     },

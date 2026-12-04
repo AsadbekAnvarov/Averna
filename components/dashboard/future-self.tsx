@@ -11,7 +11,7 @@ const STAGES = [
   { name: "Rising", emoji: "🙂", aura: "from-averna-cyan/20 to-averna-cyan/5", ring: "#22d3ee" },
   { name: "Confident", emoji: "😎", aura: "from-averna-purple/25 to-averna-purple/5", ring: "#a78bfa" },
   { name: "Advanced", emoji: "🚀", aura: "from-averna-pink/25 to-averna-pink/5", ring: "#f472b6" },
-  { name: "Goal reached", emoji: "🎓", aura: "from-averna-neon/30 to-averna-neon/5", ring: "#00ff94" },
+  { name: "Goal reached", emoji: "🎓", aura: "from-averna-neon/30 to-averna-neon/5", ring: "#34d399" },
 ];
 
 /**

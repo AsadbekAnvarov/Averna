@@ -170,7 +170,7 @@ export default async function MockResultPage(props: { params: Promise<{ attemptI
             </div>
 
             <div className="mx-auto flex flex-col items-center text-center md:mx-0 md:pl-4">
-              <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full border-2 border-averna-neon/40 bg-averna-neon/[0.06] shadow-[0_0_60px_-20px_rgba(0,255,148,0.55)]">
+              <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full border-2 border-averna-neon/40 bg-averna-neon/[0.06] shadow-[0_0_60px_-20px_rgba(52, 211, 153,0.55)]">
                 {overall == null ? <span className="text-5xl font-bold text-white">—</span> : <BandCountUp value={overall} className="text-6xl font-bold tabular-nums tracking-tight text-white" />}
                 <span aria-hidden className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">
                   {overall == null ? "Speaking separate" : "Overall band"}

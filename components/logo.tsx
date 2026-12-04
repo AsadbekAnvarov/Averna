@@ -53,7 +53,7 @@ export function Logo({
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        className="rounded-lg object-contain drop-shadow-[0_0_12px_rgba(0,229,255,0.55)]"
+        className="rounded-lg object-contain"
       />
       {showText && (
         <span className="font-bold leading-tight">

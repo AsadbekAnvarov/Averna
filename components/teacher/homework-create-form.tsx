@@ -520,7 +520,7 @@ export function HomeworkCreateForm({
                       on ? "border-averna-neon/50 bg-averna-neon/[0.07]" : "border-white/10 bg-white/[0.02] hover:border-white/25"
                     )}
                   >
-                    <input type="checkbox" checked={on} onChange={() => toggleGroup(g.id)} className="h-4 w-4 shrink-0 accent-[#00FF94]" />
+                    <input type="checkbox" checked={on} onChange={() => toggleGroup(g.id)} className="h-4 w-4 shrink-0 accent-[#34d399]" />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-white">{g.name}</span>
                       <span className="block text-xs text-gray-400">

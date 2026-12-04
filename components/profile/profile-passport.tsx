@@ -116,8 +116,8 @@ export function ProfilePassport({
             />
             <defs>
               <linearGradient id="passportGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#00ff94" />
-                <stop offset="50%" stopColor="#00e5ff" />
+                <stop offset="0%" stopColor="#34d399" />
+                <stop offset="50%" stopColor="#5eead4" />
                 <stop offset="100%" stopColor="#b14eff" />
               </linearGradient>
             </defs>

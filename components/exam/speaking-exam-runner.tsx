@@ -443,9 +443,9 @@ function ExaminerOrb({ state, typed }: { state: OrbState; typed: boolean }) {
         className={cn(
           "relative flex h-full w-full items-center justify-center rounded-full border bg-gradient-to-b from-exam-orb-top to-exam-orb-bottom transition-[border-color,box-shadow] duration-500 motion-reduce:transition-none",
           speaking
-            ? "border-averna-cyan/60 shadow-[0_0_36px_-8px_rgba(0,229,255,0.6)]"
+            ? "border-averna-cyan/60 shadow-[0_0_36px_-8px_rgba(94, 234, 212,0.6)]"
             : listening
-              ? "border-averna-neon/60 shadow-[0_0_36px_-8px_rgba(0,255,148,0.6)]"
+              ? "border-averna-neon/60 shadow-[0_0_36px_-8px_rgba(52, 211, 153,0.6)]"
               : "border-white/10"
         )}
       >
@@ -482,7 +482,7 @@ function PartProgress({ part, stage }: { part: Part; stage: "before" | "during" 
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
-                done ? "bg-averna-neon" : current ? "bg-averna-neon shadow-[0_0_0_3px_rgba(0,255,148,0.22)]" : "bg-white/20"
+                done ? "bg-averna-neon" : current ? "bg-averna-neon shadow-[0_0_0_3px_rgba(52, 211, 153,0.22)]" : "bg-white/20"
               )}
               aria-hidden
             />

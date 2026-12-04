@@ -621,7 +621,7 @@ function ProgressRail({ sections }: { sections: MockSectionView[] }) {
                 done
                   ? "border-averna-neon/25 bg-averna-neon/[0.05]"
                   : current
-                    ? "border-averna-neon/50 bg-averna-neon/[0.08] shadow-[0_0_24px_-12px_rgba(0,255,148,0.6)]"
+                    ? "border-averna-neon/50 bg-averna-neon/[0.08] shadow-[0_0_24px_-12px_rgba(52, 211, 153,0.6)]"
                     : "border-white/10 bg-white/[0.02]"
               )}
             >

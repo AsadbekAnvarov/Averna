@@ -205,8 +205,8 @@ export function DnaScoreCard({
  */
 export function DnaTrendLine({
   points,
-  stroke = "#00E5FF",
-  fill = "rgba(0,229,255,0.14)",
+  stroke = "#5eead4",
+  fill = "rgba(94, 234, 212,0.14)",
   width = 320,
   height = 64,
   className,
@@ -299,7 +299,7 @@ export function DnaBars({
               className="h-full rounded-full transition-all duration-700"
               style={{
                 width: `${Math.max(0, Math.min(100, row.value ?? 0))}%`,
-                background: row.color ?? (row.highlight ? "#00FF94" : "rgba(255,255,255,0.28)"),
+                background: row.color ?? (row.highlight ? "#34d399" : "rgba(255,255,255,0.28)"),
               }}
             />
           </div>

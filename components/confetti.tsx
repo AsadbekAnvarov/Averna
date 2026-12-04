@@ -10,7 +10,7 @@ export function Confetti({ count = 80 }: { count?: number }) {
   const [pieces, setPieces] = useState<{ id: number; left: number; delay: number; color: string; rot: number }[]>([]);
 
   useEffect(() => {
-    const colors = ["#00ff94", "#00e5ff", "#b14eff", "#ff3dbb", "#ffd166"];
+    const colors = ["#34d399", "#5eead4", "#b14eff", "#ff3dbb", "#ffd166"];
     setPieces(
       Array.from({ length: count }).map((_, i) => ({
         id: i,

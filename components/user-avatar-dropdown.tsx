@@ -8,7 +8,7 @@ import { avatarSrc } from "@/lib/avatars";
 import { wipeOfflineData } from "@/lib/offline/store";
 import {
   User, Settings, Sun, Moon, LogOut, ChevronDown,
-  Shield, GraduationCap, Palette, KeyRound,
+  Shield, GraduationCap, KeyRound,
 } from "lucide-react";
 
 interface Props {
@@ -24,8 +24,8 @@ interface Props {
  */
 
 const LABELS = {
-  en: { profile: "My Profile", settings: "Settings", avatar: "Edit Avatar", password: "Change Password", light: "Light Mode", dark: "Dark Mode", signOut: "Sign Out" },
-  uz: { profile: "Mening profilim", settings: "Sozlamalar", avatar: "Avatarni tahrirlash", password: "Parolni oʻzgartirish", light: "Yorugʻ rejim", dark: "Qorongʻi rejim", signOut: "Chiqish" },
+  en: { profile: "My Profile", settings: "Settings", password: "Change Password", light: "Light Mode", dark: "Dark Mode", signOut: "Sign Out" },
+  uz: { profile: "Mening profilim", settings: "Sozlamalar", password: "Parolni oʻzgartirish", light: "Yorugʻ rejim", dark: "Qorongʻi rejim", signOut: "Chiqish" },
 } as const;
 export function UserAvatarDropdown({ user: rawUser, role }: Props) {
   const user = { ...rawUser, image: avatarSrc(rawUser.image) };
@@ -87,7 +87,7 @@ export function UserAvatarDropdown({ user: rawUser, role }: Props) {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-64 glass-strong border border-white/10 rounded-xl shadow-2xl z-50 animate-fade-in overflow-hidden">
+        <div className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-white/10 bg-surface-raised shadow-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150">
           {/* User info */}
           <div className="px-4 py-3 border-b border-white/10">
             <div className="flex items-center gap-3">
@@ -101,7 +101,7 @@ export function UserAvatarDropdown({ user: rawUser, role }: Props) {
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white truncate">{user.name}</p>
-                <p className="text-xs text-gray-400 truncate">{user.email}</p>
+                <p className="break-all text-xs text-gray-400" title={user.email}>{user.email}</p>
               </div>
             </div>
             {roleBadge && (
@@ -115,7 +115,6 @@ export function UserAvatarDropdown({ user: rawUser, role }: Props) {
           <div className="py-1.5">
             <DropItem icon={User} label={L.profile} onClick={() => { setOpen(false); router.push(profileHref); }} />
             <DropItem icon={Settings} label={L.settings} onClick={() => { setOpen(false); router.push("/settings"); }} />
-            <DropItem icon={Palette} label={L.avatar} onClick={() => { setOpen(false); router.push(`${profileHref}#avatar`); }} />
             {role !== "STUDENT" && (
               <DropItem icon={KeyRound} label={L.password} onClick={() => { setOpen(false); router.push(`${profileHref}#password`); }} />
             )}

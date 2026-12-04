@@ -324,7 +324,7 @@ export function TrendChart({ points, change, target }: { points: TrendPoint[]; c
             p.average === null ? null : (
               <span key={p.key}>
                 <span
-                  className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-averna-dark bg-averna-neon shadow-[0_0_12px_rgba(0,255,148,0.6)]"
+                  className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-averna-dark bg-averna-neon shadow-[0_0_12px_rgba(52, 211, 153,0.6)]"
                   style={{ left: `${x(i)}%`, top: `${y(p.average)}%` }}
                 />
                 <span

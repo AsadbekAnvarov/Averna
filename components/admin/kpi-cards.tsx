@@ -71,8 +71,8 @@ export async function AdminKpis() {
       ring: "ring-averna-cyan/30",
       glow: "from-averna-cyan/20",
       iconBg: "bg-averna-cyan/15 text-averna-cyan",
-      stroke: "#00e5ff",
-      fill: "rgba(0,229,255,0.14)",
+      stroke: "#5eead4",
+      fill: "rgba(94, 234, 212,0.14)",
     },
     {
       label: "Topshiriqlar (14 kun)",
@@ -97,8 +97,8 @@ export async function AdminKpis() {
       ring: "ring-averna-neon/30",
       glow: "from-averna-neon/20",
       iconBg: "bg-averna-neon/15 text-averna-neon",
-      stroke: "#00ff94",
-      fill: "rgba(0,255,148,0.14)",
+      stroke: "#34d399",
+      fill: "rgba(52, 211, 153,0.14)",
     },
   ];
 

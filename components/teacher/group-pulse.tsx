@@ -131,8 +131,8 @@ export async function GroupPulse({ teacherId }: { teacherId: string }) {
                       data={c.series.length > 0 ? c.series : [0]}
                       width={96}
                       height={40}
-                      stroke="#00e5ff"
-                      fill="rgba(0,229,255,0.12)"
+                      stroke="#5eead4"
+                      fill="rgba(94, 234, 212,0.12)"
                     />
                   </div>
                 </div>

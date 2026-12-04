@@ -264,7 +264,7 @@ export default async function TeacherDashboard() {
                     <Link
                       key={action.label}
                       href={action.href}
-                      className="group relative flex flex-col items-center text-center gap-2.5 p-4 rounded-2xl bg-averna-dark/30 border border-white/5 hover:border-averna-neon/40 hover:bg-averna-dark/60 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_14px_40px_-16px_rgba(0,229,255,0.35)]"
+                      className="group relative flex flex-col items-center text-center gap-2.5 p-4 rounded-2xl bg-averna-dark/30 border border-white/5 hover:border-averna-neon/40 hover:bg-averna-dark/60 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_14px_40px_-16px_rgba(94, 234, 212,0.35)]"
                     >
                       <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${action.bg} ${action.color} transition-transform duration-300 group-hover:scale-110`}>
                         <Icon className="h-6 w-6" />

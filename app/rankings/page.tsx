@@ -30,7 +30,7 @@ function Podium({ top, currentUserId }: { top: Ranked[]; currentUserId: string }
                 {slot.crown && <Crown className="h-5 w-5 text-yellow-400 mb-1 animate-float" />}
                 <div
                   className={`relative h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-averna-dark ring-2 ${slot.ring} ${
-                    isMe ? "shadow-[0_0_20px_-4px_rgba(0,255,148,0.7)]" : ""
+                    isMe ? "shadow-[0_0_20px_-4px_rgba(52, 211, 153,0.7)]" : ""
                   }`}
                 >
                   <Avatar name={slot.s.user?.name} image={slot.s.user?.image} className="h-full w-full" fallbackClassName="text-white text-base sm:text-lg" />
@@ -100,7 +100,7 @@ export default async function RankingsPage() {
                     </div>
                     <div>
                       <p className="font-semibold text-white">{s.user.name}</p>
-                      <p className="text-xs text-gray-400">{s.group?.name || "No group"}</p>
+                      {s.group?.name && <p className="text-xs text-gray-400">{s.group.name}</p>}
                     </div>
                   </div>
                   <div className="text-right">

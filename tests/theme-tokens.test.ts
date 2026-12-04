@@ -60,16 +60,16 @@ describe("buildThemeBlock", () => {
     expect(css).toContain(block);
   });
 
-  it("the exam-* / surface-* tokens keep the replaced hex values in the dark theme", () => {
+  it("the exam-* / surface-* tokens have the design-system 2.0 values in the dark theme", () => {
     const darkOf = Object.fromEntries(tokens.map(([n, d]) => [n, d]));
     expect(darkOf).toMatchObject({
-      "exam-bg": "#040b09",
-      "exam-bar": "#07130f",
-      "exam-strip": "#06110d",
-      "exam-orb-top": "#0e261e",
-      "exam-orb-bottom": "#06120e",
+      "exam-bg": "#05080e",
+      "exam-bar": "#0a0f17",
+      "exam-strip": "#080d14",
+      "exam-orb-top": "#0d1822",
+      "exam-orb-bottom": "#070b12",
       "exam-mark": "#fffbeb",
-      "surface-raised": "#0b1a16",
+      "surface-raised": "#0c121b",
       "surface-well": "#000000",
     });
   });

@@ -40,7 +40,7 @@ function MaturityRing({ value, confidence }: { value: number; confidence: string
   const dash = (progress / 100) * circumference;
 
   const tone =
-    progress >= 70 ? "#00FF94" : progress >= 45 ? "#00E5FF" : progress >= 25 ? "#B14EFF" : "#94a3b8";
+    progress >= 70 ? "#34d399" : progress >= 45 ? "#5eead4" : progress >= 25 ? "#B14EFF" : "#94a3b8";
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>

@@ -8,7 +8,7 @@ import { Sparkles, X } from "lucide-react";
 const STORAGE_KEY = "averna_seen_level";
 
 // Pre-computed confetti pieces (module scope → stable across renders).
-const CONFETTI_COLORS = ["#00ff94", "#00e5ff", "#b14eff", "#ff3dbb", "#ffd23d"];
+const CONFETTI_COLORS = ["#34d399", "#5eead4", "#b14eff", "#ff3dbb", "#ffd23d"];
 const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
   left: Math.round(Math.random() * 100),
   color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],

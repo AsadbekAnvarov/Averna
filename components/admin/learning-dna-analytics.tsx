@@ -235,13 +235,13 @@ export async function LearningDnaAnalytics() {
                       label: "Ortib bormoqda",
                       value: pct(data.motivation.rising),
                       meta: `${data.motivation.rising} ta`,
-                      color: "#00FF94",
+                      color: "#34d399",
                     },
                     {
                       label: "Barqaror",
                       value: pct(data.motivation.steady),
                       meta: `${data.motivation.steady} ta`,
-                      color: "#00E5FF",
+                      color: "#5eead4",
                     },
                     {
                       label: "Pasayib bormoqda",

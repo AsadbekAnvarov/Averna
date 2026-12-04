@@ -14,7 +14,7 @@ export const LEAGUES: League[] = [
   { name: "Gold", emoji: "🥇", color: "#FFD166", min: 180 },
   { name: "Silver", emoji: "🥈", color: "#C0C0C0", min: 90 },
   { name: "Bronze", emoji: "🥉", color: "#CD7F32", min: 30 },
-  { name: "Rookie", emoji: "🌱", color: "#00FF94", min: 0 },
+  { name: "Rookie", emoji: "🌱", color: "#34d399", min: 0 },
 ];
 
 export function leagueForWeeklyPoints(points: number): League {

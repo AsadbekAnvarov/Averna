@@ -81,7 +81,7 @@ export function DailySpin() {
                 transform: `rotate(${rotation}deg)`,
                 transition: spinning ? "transform 3.1s cubic-bezier(0.17,0.67,0.17,0.98)" : "none",
                 background: `conic-gradient(${REWARDS.map((_, i) => {
-                  const c = ["#0B8F6A", "#00e5ff", "#b14eff", "#ff3dbb"][i % 4];
+                  const c = ["#0B8F6A", "#5eead4", "#b14eff", "#ff3dbb"][i % 4];
                   return `${c}55 ${i * seg}deg ${(i + 1) * seg}deg`;
                 }).join(",")})`,
               }}

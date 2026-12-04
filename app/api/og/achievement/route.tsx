@@ -43,7 +43,7 @@ export async function GET(req: Request) {
               width: 52,
               height: 52,
               borderRadius: 14,
-              background: "#00ff94",
+              background: "#34d399",
               color: "#04070d",
               alignItems: "center",
               justifyContent: "center",
@@ -69,12 +69,12 @@ export async function GET(req: Request) {
               width: 260,
               height: 260,
               borderRadius: 260,
-              border: "12px solid rgba(0,229,255,0.55)",
-              background: "rgba(0,229,255,0.08)",
+              border: "12px solid rgba(94, 234, 212,0.55)",
+              background: "rgba(94, 234, 212,0.08)",
               marginRight: 56,
             }}
           >
-            <div style={{ display: "flex", fontSize: 128, fontWeight: 800, color: "#00e5ff", lineHeight: 1 }}>
+            <div style={{ display: "flex", fontSize: 128, fontWeight: 800, color: "#5eead4", lineHeight: 1 }}>
               {level}
             </div>
             <div style={{ display: "flex", fontSize: 26, color: "#9fb3c8", marginTop: 6, letterSpacing: 4 }}>LEVEL</div>
@@ -95,7 +95,7 @@ export async function GET(req: Request) {
                   marginRight: 22,
                 }}
               >
-                <div style={{ display: "flex", fontSize: 44, fontWeight: 800, color: "#00ff94" }}>{points}</div>
+                <div style={{ display: "flex", fontSize: 44, fontWeight: 800, color: "#34d399" }}>{points}</div>
                 <div style={{ display: "flex", fontSize: 22, color: "#9fb3c8" }}>points</div>
               </div>
               <div

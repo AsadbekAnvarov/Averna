@@ -51,7 +51,7 @@ export function WeeklyGoal({ completed }: { completed: number }) {
                 cy={56}
                 r={r}
                 fill="none"
-                stroke={reached ? "#00ff94" : "#00e5ff"}
+                stroke={reached ? "#34d399" : "#5eead4"}
                 strokeWidth={9}
                 strokeLinecap="round"
                 strokeDasharray={`${dash} ${circ}`}

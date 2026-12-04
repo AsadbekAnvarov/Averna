@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { ScanLine, Sparkles, Loader2, Lightbulb } from "lucide-react";
@@ -122,31 +122,27 @@ export function EssayXray() {
   };
 
   return (
-    <Card className="glass border-averna-cyan/30">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-averna-cyan">
-          <ScanLine className="h-5 w-5" /> Essay X-Ray
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    // The page header already says "Essay X-Ray": no second title inside the card.
+    <Card className="border-white/15 bg-surface-raised">
+      <CardContent className="space-y-4 pt-4 sm:pt-5">
         {!result ? (
           <>
             <input
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Optional: paste the task prompt for sharper feedback"
-              className="w-full rounded-lg bg-background/50 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-averna-cyan/50"
+              className="w-full rounded-lg bg-white/[0.04] border border-white/20 px-3 py-2.5 text-[15px] leading-relaxed text-white placeholder:text-gray-400 focus:outline-none focus:border-averna-neon/60 focus:ring-2 focus:ring-averna-neon/20"
             />
             <textarea
               value={essay}
               onChange={(e) => setEssay(e.target.value)}
               placeholder="Paste your essay here and let the X-ray find what's holding your band back…"
               rows={8}
-              className="w-full rounded-lg bg-background/50 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-averna-cyan/50 resize-y"
+              className="w-full rounded-lg bg-white/[0.04] border border-white/20 px-3 py-2.5 text-[15px] leading-relaxed text-white placeholder:text-gray-400 focus:outline-none focus:border-averna-neon/60 focus:ring-2 focus:ring-averna-neon/20 resize-y"
             />
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500">{wordCount} words</span>
-              <Button onClick={run} disabled={loading} className="neon-button bg-averna-cyan hover:bg-averna-cyan/80 text-black">
+              <span className="text-sm text-gray-300">{wordCount} words</span>
+              <Button onClick={run} disabled={loading} variant="neon">
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ScanLine className="mr-2 h-4 w-4" />}
                 {loading ? "Scanning…" : "X-Ray my essay"}
               </Button>
@@ -165,7 +161,7 @@ export function EssayXray() {
             {usedTypes.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {usedTypes.map((t) => (
-                  <span key={t} className={`text-[10px] px-2 py-0.5 rounded-full border ${styleFor(t).chip}`}>
+                  <span key={t} className={`text-xs px-2 py-0.5 rounded-full border ${styleFor(t).chip}`}>
                     {styleFor(t).label}
                   </span>
                 ))}
@@ -174,7 +170,7 @@ export function EssayXray() {
 
             {/* Highlighted essay */}
             <div className="rounded-xl bg-white/5 border border-white/10 p-4 max-h-72 overflow-y-auto">
-              <p className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed">
+              <p className="text-[15px] text-gray-100 whitespace-pre-wrap leading-relaxed">
                 {segments.map((s, i) =>
                   s.type ? (
                     <span key={i} className={`rounded px-0.5 cursor-help ${styleFor(s.type).mark}`} title={s.suggestion}>

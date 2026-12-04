@@ -6,8 +6,8 @@ import { Brain, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import type { MemoryEntry, MemoryStatus } from "@/lib/student-intel";
 
 const STATUS_META: Record<MemoryStatus, { label: string; color: string; ring: string; chip: string }> = {
-  mastered: { label: "Mastered", color: "text-averna-neon", ring: "#00ff94", chip: "border-averna-neon/40 bg-averna-neon/10 text-averna-neon" },
-  strong: { label: "Strong", color: "text-averna-cyan", ring: "#00e5ff", chip: "border-averna-cyan/40 bg-averna-cyan/10 text-averna-cyan" },
+  mastered: { label: "Mastered", color: "text-averna-neon", ring: "#34d399", chip: "border-averna-neon/40 bg-averna-neon/10 text-averna-neon" },
+  strong: { label: "Strong", color: "text-averna-cyan", ring: "#5eead4", chip: "border-averna-cyan/40 bg-averna-cyan/10 text-averna-cyan" },
   fading: { label: "Fading", color: "text-amber-400", ring: "#fbbf24", chip: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
   forgotten: { label: "Needs review", color: "text-red-300", ring: "#f87171", chip: "border-red-500/40 bg-red-500/10 text-red-300" },
 };

@@ -122,7 +122,7 @@ export default async function PlacementResultPage(props: { params: Promise<{ att
             </div>
 
             <div className="mx-auto flex flex-col items-center text-center md:mx-0 md:pl-4">
-              <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full border-2 border-averna-neon/40 bg-averna-neon/[0.06] shadow-[0_0_60px_-20px_rgba(0,255,148,0.55)]">
+              <div className="flex h-40 w-40 flex-col items-center justify-center rounded-full border-2 border-averna-neon/40 bg-averna-neon/[0.06] shadow-[0_0_60px_-20px_rgba(52, 211, 153,0.55)]">
                 <span aria-hidden className="text-6xl font-bold tracking-tight text-white">
                   {s.cefr}
                 </span>

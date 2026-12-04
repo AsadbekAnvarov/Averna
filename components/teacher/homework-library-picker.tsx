@@ -550,7 +550,7 @@ function SelectedObjective({
                   name={`scope-${item.id}`}
                   checked={on}
                   onChange={() => onPart(o.part)}
-                  className="h-4 w-4 shrink-0 accent-[#00FF94]"
+                  className="h-4 w-4 shrink-0 accent-[#34d399]"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-white">

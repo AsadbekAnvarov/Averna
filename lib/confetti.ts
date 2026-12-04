@@ -22,7 +22,7 @@ export function fireConfetti(options?: { particles?: number; duration?: number }
     return;
   }
 
-  const colors = ["#00ff94", "#00e5ff", "#b14eff", "#ff3dbb", "#fbbf24"];
+  const colors = ["#34d399", "#5eead4", "#b14eff", "#ff3dbb", "#fbbf24"];
   const cx = canvas.width / 2;
   const parts = Array.from({ length: count }).map(() => ({
     x: cx + (Math.random() - 0.5) * 200,

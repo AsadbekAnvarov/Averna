@@ -27,12 +27,12 @@ const STATUS_STYLE: Record<SkillStatus, { label: string; className: string; bar:
   strength: {
     label: "Strength",
     className: "border-averna-neon/40 bg-averna-neon/10 text-averna-neon",
-    bar: "#00FF94",
+    bar: "#34d399",
   },
   growing: {
     label: "Growing",
     className: "border-averna-cyan/40 bg-averna-cyan/10 text-averna-cyan",
-    bar: "#00E5FF",
+    bar: "#5eead4",
   },
   needs_reinforcement: {
     label: "Needs work",
