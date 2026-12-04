@@ -40,8 +40,11 @@ function hash(s: string): number {
  * - retired DiceBear URL → a new student preset, chosen by its seed
  * - anything else (preset path, uploaded data URL, OAuth photo) → unchanged
  */
-export function avatarSrc(image?: string | null): string | null {
-  if (!image) return null;
+export function avatarSrc(raw?: string | null): string | null {
+  // Never hand an empty, blank or junk value to <img src>: callers show initials instead.
+  const image = typeof raw === "string" ? raw.trim() : "";
+  if (!image || image === "null" || image === "undefined") return null;
+  if (!/^(https?:\/\/|\/|data:image\/|blob:)/i.test(image)) return null;
   if (image.includes("api.dicebear.com")) {
     const seed = /[?&]seed=([^&]+)/.exec(image)?.[1] ?? image;
     return STUDENT_AVATARS[hash(decodeURIComponent(seed)) % STUDENT_AVATARS.length];

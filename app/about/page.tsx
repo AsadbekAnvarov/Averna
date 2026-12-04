@@ -34,15 +34,14 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen premium-gradient">
       <div className="container mx-auto px-4 py-12 max-w-5xl">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-12">
+        <header className="flex items-center justify-between mb-12">
           <Logo href="/" size={40} className="text-xl" />
-          <Link href="/auth/signin">
-            <Button className="neon-button bg-averna-primary hover:bg-averna-light">
-              Get Started
-            </Button>
-          </Link>
-        </div>
+          <Button asChild className="neon-button bg-averna-primary hover:bg-averna-light">
+            <Link href="/auth/signin">Get Started</Link>
+          </Button>
+        </header>
+
+        <main>
 
         {/* Hero */}
         <div className="text-center mb-16 animate-fade-in">
@@ -183,18 +182,17 @@ export default function AboutPage() {
             and a platform built to keep you motivated.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/auth/signup">
-              <Button className="neon-button bg-averna-primary hover:bg-averna-light text-white px-8 py-6 text-lg">
-                <Sparkles className="mr-2 h-5 w-5" /> Join Now
-              </Button>
-            </Link>
-            <Link href="/">
-              <Button variant="outline" className="border-averna-neon text-averna-neon hover:bg-averna-primary/20 px-8 py-6 text-lg">
-                Back to Home
-              </Button>
-            </Link>
+            <Button asChild className="neon-button bg-averna-primary hover:bg-averna-light text-white px-8 py-6 text-lg">
+              <Link href="/auth/signup">
+                <Sparkles className="mr-2 h-5 w-5" aria-hidden="true" /> Join Now
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="border-averna-neon text-averna-neon hover:bg-averna-primary/20 px-8 py-6 text-lg">
+              <Link href="/">Back to Home</Link>
+            </Button>
           </div>
         </div>
+        </main>
       </div>
     </div>
   );

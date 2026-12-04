@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, CheckCircle, Loader2, XCircle } from "lucide-react";
@@ -95,7 +96,7 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen premium-gradient flex items-center justify-center px-4 py-8">
+    <main className="min-h-screen premium-gradient flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8 animate-fade-in">
@@ -108,7 +109,7 @@ export default function SignUpPage() {
         {/* Sign Up Card */}
         <Card className="glass border-averna-primary/30 animate-fade-in">
           <CardHeader>
-            <CardTitle className="text-2xl text-center">Create Account</CardTitle>
+            <CardTitle as="h2" className="text-2xl text-center">Create Account</CardTitle>
             <CardDescription className="text-center">
               Build your IELTS practice with Averna
             </CardDescription>
@@ -135,6 +136,7 @@ export default function SignUpPage() {
                 <Input
                   id="name"
                   type="text"
+                  autoComplete="name"
                   placeholder="John Smith"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -190,6 +192,7 @@ export default function SignUpPage() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="john@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -201,9 +204,9 @@ export default function SignUpPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
+                  autoComplete="new-password"
                   placeholder="Min. 8 characters"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -215,9 +218,9 @@ export default function SignUpPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <Input
+                <PasswordInput
                   id="confirmPassword"
-                  type="password"
+                  autoComplete="new-password"
                   placeholder="Re-enter password"
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
@@ -289,6 +292,6 @@ export default function SignUpPage() {
           </form>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

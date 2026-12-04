@@ -1,5 +1,8 @@
 import { MockNavigationGuard } from "@/components/exam/mock-navigation-guard";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { HTML_LANG_HEADER, isLandingLang } from "@/lib/landing-lang";
+import { SITE_URL } from "@/lib/site";
 import { Atkinson_Hyperlegible, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -22,8 +25,7 @@ const readable = Atkinson_Hyperlegible({
   variable: "--font-readable",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXTAUTH_URL ?? "https://averna.vercel.app";
+const siteUrl = SITE_URL;
 
 const SITE_DESCRIPTION =
   "Modern IELTS learning platform with AI-powered assessments, gamification, daily speaking practice, mock exams and real-time progress tracking.";
@@ -52,13 +54,11 @@ export const metadata: Metadata = {
     title: "Averna Learning Centre — IELTS Excellence Platform",
     description: SITE_DESCRIPTION,
     url: siteUrl,
-    images: [{ url: "/logo.png", width: 512, height: 512, alt: "Averna Learning Centre" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Averna Learning Centre — IELTS Excellence Platform",
     description: SITE_DESCRIPTION,
-    images: ["/logo.png"],
   },
   robots: { index: true, follow: true },
   other: {
@@ -76,16 +76,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The landing page is in UZ / RU / EN (middleware passes the choice); the app is English.
+  const requested = (await headers()).get(HTML_LANG_HEADER);
+  const lang = isLandingLang(requested) ? requested : "en";
   return (
     // suppressHydrationWarning: the <head> scripts set html[data-gfx], the saved theme class and
     // the reading-comfort classes before React hydrates, so <html>'s attributes legitimately
     // differ from the server HTML.
-    <html lang="en" className={`dark ${readable.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`dark ${readable.variable}`} suppressHydrationWarning>
       <head>
         {/* Graphics tier (html[data-gfx]) before first paint — components/motion/gfx-tier.ts */}
         <script dangerouslySetInnerHTML={{ __html: GFX_TIER_SCRIPT }} />

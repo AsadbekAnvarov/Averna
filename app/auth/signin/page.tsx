@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen premium-gradient flex items-center justify-center px-4">
+    <main className="min-h-screen premium-gradient flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8 animate-fade-in">
@@ -77,7 +78,7 @@ export default function SignInPage() {
         {/* Sign In Card */}
         <Card className="glass border-averna-primary/30 animate-fade-in">
           <CardHeader>
-            <CardTitle className="text-2xl text-center">Sign In</CardTitle>
+            <CardTitle as="h2" className="text-2xl text-center">Sign In</CardTitle>
             <CardDescription className="text-center">
               Enter your credentials to access your account
             </CardDescription>
@@ -122,9 +123,9 @@ export default function SignInPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -187,6 +188,6 @@ export default function SignInPage() {
           </form>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

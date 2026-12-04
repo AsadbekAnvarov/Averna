@@ -23,15 +23,15 @@ afterEach(() => vi.restoreAllMocks());
 
 for (const failing of [false, true]) {
   describe(failing ? "SEO files with session resolution failure" : "SEO files without a session", () => {
-    for (const pathname of ["/", "/about", "/robots.txt", "/sitemap.xml"]) {
-      it(`allows the exact public path ${pathname}`, async () => {
+    for (const pathname of ["/", "/about", "/robots.txt", "/sitemap.xml", "/reading", "/listening", "/writing", "/robots.txt/private", "/sitemap.xml/private", "/no-such-page"]) {
+      it(`lets ${pathname} through (public page, or a real 404)`, async () => {
         control.fail = failing;
         const response = await middleware(new NextRequest(`https://averna.uz${pathname}`), {} as NextFetchEvent);
         expect(response?.status).toBe(200);
         expect(response?.headers.get("x-middleware-next")).toBe("1");
       });
     }
-    for (const pathname of ["/admin/dashboard", "/teacher/students", "/dashboard", "/article", "/reading", "/listening", "/writing", "/robots.txt/private", "/sitemap.xml/private"]) {
+    for (const pathname of ["/admin/dashboard", "/teacher/students", "/dashboard", "/article", "/learning/reading/abc", "/settings"]) {
       it(`still protects ${pathname}`, async () => {
         control.fail = failing;
         const response = await middleware(new NextRequest(`https://averna.uz${pathname}`), {} as NextFetchEvent);
@@ -43,3 +43,11 @@ for (const failing of [false, true]) {
     }
   });
 }
+
+describe("landing language for <html lang>", () => {
+  it("passes the saved landing language to the layout on /", async () => {
+    const req = new NextRequest("https://averna.uz/", { headers: { cookie: "averna_lang=ru" } });
+    const response = await middleware(req, {} as NextFetchEvent);
+    expect(response?.headers.get("x-middleware-request-x-averna-lang")).toBe("ru");
+  });
+});

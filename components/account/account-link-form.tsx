@@ -5,6 +5,7 @@ import { Mail, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
+import { PasswordInput } from "@/components/ui/password-input";
 export function AccountLinkForm({
   mode,
 }: {
@@ -149,10 +150,9 @@ export function AccountLinkForm({
                     >
                       New password
                     </label>
-                    <Input
+                    <PasswordInput
                       className="min-h-11"
                       id="new-password"
-                      type="password"
                       autoComplete="new-password"
                       minLength={8}
                       maxLength={72}
@@ -172,10 +172,9 @@ export function AccountLinkForm({
                     >
                       Confirm password
                     </label>
-                    <Input
+                    <PasswordInput
                       className="min-h-11"
                       id="confirm-password"
-                      type="password"
                       autoComplete="new-password"
                       required
                       value={confirm}

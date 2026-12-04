@@ -3,6 +3,7 @@
  * The service worker's routing decisions (public/sw-routes.js, idea 7 "Instant and offline").
  * The worker loads this very file with importScripts, so what is tested here is what runs.
  */
+import { isProtectedPath } from "@/lib/route-access";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import fc from "fast-check";
@@ -182,6 +183,8 @@ describe("the worker, the page and the module agree", () => {
     expect(sw).toContain("R.routeFor(");
     expect(sw).not.toMatch(/averna-(public|static|assets|offline)-v\d/);
     // Unauthenticated visitors must be able to install the worker (the middleware lets both files through).
-    expect(readFileSync("middleware.ts", "utf8")).toMatch(/pathname === "\/sw-routes\.js"/);
+    expect(isProtectedPath("/sw.js")).toBe(false);
+    expect(isProtectedPath("/sw-routes.js")).toBe(false);
+    expect(isProtectedPath("/offline.html")).toBe(false);
   });
 });

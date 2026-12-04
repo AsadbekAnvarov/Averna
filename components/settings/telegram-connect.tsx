@@ -63,6 +63,33 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
   }
 }
 
+const LOAD_TIMEOUT_MS = 12_000;
+const NO_PREFS: TelegramLinkStatus["prefs"] = { homework: false, reminders: false, reviews: false, reports: false };
+
+/**
+ * GET /api/telegram/link → a status the card can always render. Tolerates a
+ * partial body (older server, missing fields) instead of leaving the card stuck.
+ */
+export function toLinkStatus(body: Record<string, unknown>): TelegramLinkStatus | null {
+  if (typeof body.available !== "boolean" && typeof body.linked !== "boolean") return null;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const prefs = body.prefs && typeof body.prefs === "object" ? (body.prefs as Partial<TelegramLinkStatus["prefs"]>) : {};
+  const role = str(body.role);
+  return {
+    available: body.available === true,
+    reason: body.reason === "not_configured" || body.reason === "parent_account" ? body.reason : undefined,
+    linked: body.linked === true,
+    active: body.active !== false,
+    role: role === "student" || role === "teacher" || role === "admin" || role === "parent" ? role : null,
+    username: str(body.username),
+    firstName: str(body.firstName),
+    linkedAt: str(body.linkedAt),
+    prefs: { ...NO_PREFS, ...prefs },
+    prefKeys: Array.isArray(body.prefKeys) ? (body.prefKeys.filter((k) => typeof k === "string") as PrefKey[]) : [],
+    botUrl: str(body.botUrl),
+  };
+}
+
 function errorOf(body: Record<string, unknown> | null, fallback: string): string {
   return typeof body?.error === "string" && body.error ? body.error : fallback;
 }
@@ -92,10 +119,23 @@ export function TelegramConnect() {
 
   const load = useCallback(async (quiet = false): Promise<TelegramLinkStatus | null> => {
     try {
-      const res = await fetch("/api/telegram/link", { cache: "no-store" });
+      // Never wait forever: a stalled request ends in "Try again" instead of an endless spinner.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), LOAD_TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await fetch("/api/telegram/link", { cache: "no-store", signal: ctrl.signal });
+      } catch (e) {
+        throw new Error(
+          ctrl.signal.aborted ? "Telegram status is taking too long to load." : e instanceof Error ? e.message : String(e)
+        );
+      } finally {
+        clearTimeout(timer);
+      }
       const body = await readJson(res);
       if (!res.ok || !body) throw new Error(errorOf(body, `Couldn't load your Telegram connection (${res.status}).`));
-      const s = body as unknown as TelegramLinkStatus;
+      const s = toLinkStatus(body);
+      if (!s) throw new Error("Couldn't read your Telegram connection.");
       if (mounted.current) {
         setStatus(s);
         setLoadError(null);
@@ -108,6 +148,7 @@ export function TelegramConnect() {
   }, []);
 
   useEffect(() => {
+    mounted.current = true;
     void load();
   }, [load]);
 

@@ -1,32 +1,32 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { authConfig } from "@/lib/auth.config";
+import { isProtectedPath } from "@/lib/route-access";
+import { HTML_LANG_HEADER, LANDING_LANG_COOKIE, pickLandingLang } from "@/lib/landing-lang";
 
 // Edge-safe NextAuth instance (no Prisma / bcrypt imported here).
 const { auth } = NextAuth(authConfig);
 
-const PUBLIC_PREFIXES = ["/auth/signin", "/auth/signup", "/auth/error", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email", "/about"];
+function next(req: NextRequest) {
+  if (req.nextUrl.pathname !== "/") return NextResponse.next();
+  const headers = new Headers(req.headers);
+  headers.set(HTML_LANG_HEADER, pickLandingLang(req.cookies.get(LANDING_LANG_COOKIE)?.value, req.headers.get("accept-language")));
+  return NextResponse.next({ request: { headers } });
+}
 
-function isPublicPath(pathname: string): boolean {
-  // NOTE: the landing page "/" must be matched EXACTLY — using startsWith("/")
-  // would match every path and disable auth protection for the whole app.
-  return (
-    pathname === "/" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || pathname === "/sw.js" || pathname === "/sw-routes.js" || pathname === "/offline.html" || pathname === "/manifest.webmanifest" ||
-    PUBLIC_PREFIXES.some((route) => pathname === route || pathname.startsWith(route + "/"))
-  );
+function toSignIn(req: NextRequest) {
+  const signInUrl = new URL("/auth/signin", req.url);
+  signInUrl.searchParams.set("callbackUrl", req.nextUrl.pathname);
+  return NextResponse.redirect(signInUrl);
 }
 
 const authMiddleware = auth((req) => {
   const session = req.auth;
   const pathname = req.nextUrl.pathname;
-  const isPublicRoute = isPublicPath(pathname);
 
-  // If user is not authenticated and trying to access protected route
-  if (!session && !isPublicRoute) {
-    const signInUrl = new URL("/auth/signin", req.url);
-    signInUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(signInUrl);
-  }
+  // Signed out on a private area → sign in. Public pages and unknown URLs
+  // pass through (unknown ones get a real 404 from app/not-found.tsx).
+  if (!session && isProtectedPath(pathname)) return toSignIn(req);
 
   // NOTE: We intentionally do NOT redirect authenticated users away from the
   // auth pages here. Doing so can create an infinite redirect loop
@@ -41,17 +41,17 @@ const authMiddleware = auth((req) => {
     const userRole = session.user.role;
 
     // Teacher routes
-    if (pathname.startsWith("/teacher") && userRole !== "TEACHER" && userRole !== "ADMIN") {
+    if ((pathname === "/teacher" || pathname.startsWith("/teacher/")) && userRole !== "TEACHER" && userRole !== "ADMIN") {
       return NextResponse.redirect(new URL(getRoleDefaultRoute(userRole), req.url));
     }
 
     // Admin routes
-    if (pathname.startsWith("/admin") && userRole !== "ADMIN") {
+    if ((pathname === "/admin" || pathname.startsWith("/admin/")) && userRole !== "ADMIN") {
       return NextResponse.redirect(new URL(getRoleDefaultRoute(userRole), req.url));
     }
   }
 
-  return NextResponse.next();
+  return next(req);
 });
 
 /**
@@ -68,13 +68,7 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     return await authMiddleware(req, event as unknown as Parameters<typeof authMiddleware>[1]);
   } catch (error) {
     console.error("Middleware auth error (failing safe):", error);
-    const pathname = req.nextUrl.pathname;
-    if (isPublicPath(pathname)) {
-      return NextResponse.next();
-    }
-    const signInUrl = new URL("/auth/signin", req.url);
-    signInUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(signInUrl);
+    return isProtectedPath(req.nextUrl.pathname) ? toSignIn(req) : next(req);
   }
 }
 

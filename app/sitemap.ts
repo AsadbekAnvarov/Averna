@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXTAUTH_URL ?? "https://averna.vercel.app";
+import { SITE_URL as siteUrl } from "@/lib/site";
 
 /**
  * Only public pages belong in the sitemap — authenticated app routes are
@@ -12,8 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes: { path: string; priority: number }[] = [
     { path: "", priority: 1 },
     { path: "/about", priority: 0.8 },
-    { path: "/auth/signin", priority: 0.5 },
-    { path: "/auth/signup", priority: 0.6 },
   ];
 
   return routes.map(({ path, priority }) => ({

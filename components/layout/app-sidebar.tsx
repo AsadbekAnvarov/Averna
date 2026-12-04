@@ -11,6 +11,7 @@ import { ConnectionIndicator } from "@/components/offline/connection-indicator";
 import { Menu, X, Search } from "lucide-react";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
 import { avatarSrc } from "@/lib/avatars";
+import { LogoMark } from "@/components/logo";
 import {
   ADMIN_NAV,
   STUDENT_NAV,
@@ -122,8 +123,7 @@ export function AppSidebar() {
           </button>
           {/* 44 px tall tap target, vertically centred in the 3.5rem bar */}
           <Link href={homeHref} className="inline-flex min-h-[44px] min-w-0 flex-1 items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={28} height={28} className="h-7 w-7 rounded-md object-contain" />
+            <LogoMark size={28} />
             <span className="min-w-0 leading-tight">
               <span className="block text-[15px] font-bold text-white">Averna</span>
               <span className={cn("block truncate text-[11px] uppercase tracking-wider", `text-${accent}`)}>{label}</span>
@@ -164,9 +164,7 @@ export function AppSidebar() {
         {/* Brand */}
         <div className="shrink-0 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-5 pb-3 border-b border-white/5">
           <div className="flex items-center gap-2">
-            <div className={cn("h-9 w-9 rounded-lg grid place-items-center font-bold text-black", `bg-${accent}`)}>
-              A
-            </div>
+            <LogoMark size={36} />
             <div className="min-w-0 flex-1">
               <div className="text-base font-bold text-white leading-tight">Averna</div>
               <div className={cn("text-[11px] uppercase tracking-wider", `text-${accent}`)}>{label}</div>
@@ -204,7 +202,7 @@ export function AppSidebar() {
         <nav className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
           {sections.map((section) => (
             <div key={section.label}>
-              <div className="sidebar-label px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+              <div className="sidebar-label px-3 mb-1 text-xs font-semibold text-gray-400">
                 {section.label}
               </div>
               <div className="space-y-0.5">
@@ -215,7 +213,7 @@ export function AppSidebar() {
                   return (
                     <div key={item.href}>
                     {item.subgroup && (
-                      <div className="px-3 pb-1 pt-2 text-[11px] font-medium text-gray-500">{item.subgroup}</div>
+                      <div className="px-3 pb-1 pt-2 text-xs font-medium text-gray-500">{item.subgroup}</div>
                     )}
                     <Link
                       href={item.href}

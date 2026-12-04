@@ -19,6 +19,25 @@ interface LogoProps {
   className?: string;
 }
 
+/**
+ * The Averna mark on its own (gold wings) — the one logo image used across the
+ * app: header, drawer, auth pages. Decorative by default (the brand name is
+ * written next to it); pass `alt` when it stands alone.
+ */
+export function LogoMark({ size = 28, alt = "", className = "" }: { size?: number; alt?: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={LOGO_SRC}
+      alt={alt}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      className={`shrink-0 rounded-md object-contain ${className}`}
+    />
+  );
+}
+
 export function Logo({
   size = 40,
   showText = true,

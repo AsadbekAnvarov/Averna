@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { ArrowRight, BarChart3, CalendarCheck, Check, Gift, MessagesSquare, MonitorCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang } from "@/components/landing/copy";
+import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang, type LandingLang } from "@/components/landing/copy";
 import { LangSwitch } from "@/components/landing/lang-switch";
 import { getLandingStats } from "@/lib/landing-stats";
 
@@ -17,8 +17,49 @@ import { getLandingStats } from "@/lib/landing-stats";
  * are only shown when they are real (lib/landing-stats.ts). Calm single-hue
  * design on the shared app canvas; semantic colours keep both themes right.
  */
-// Prefer the configured primary domain rather than deployment aliases in search.
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+const META: Record<LandingLang, { title: string; description: string; locale: string }> = {
+  uz: {
+    title: "Averna — Fargʻonadagi IELTS oʻquv markazi",
+    description:
+      "Band 8.0+ ustozlar, 2 soatdan ortiq darslar va AI tekshiruvli IELTS platformasi: Reading, Listening, Writing, Speaking va mock imtihonlar. Birinchi dars — bepul.",
+    locale: "uz_UZ",
+  },
+  ru: {
+    title: "Averna — IELTS-центр в Фергане",
+    description:
+      "Преподаватели с Band 8.0+, уроки от 2 часов и платформа с AI-проверкой: Reading, Listening, Writing, Speaking и пробные экзамены. Первый урок — бесплатно.",
+    locale: "ru_RU",
+  },
+  en: {
+    title: "Averna — IELTS Learning Centre in Fergana",
+    description:
+      "Band 8.0+ teachers, 2-hour lessons and an AI-checked IELTS platform: Reading, Listening, Writing, Speaking and mock exams. Your first lesson is free.",
+    locale: "en_US",
+  },
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const lang = pickLandingLang(cookieStore.get(LANDING_LANG_COOKIE)?.value, headerList.get("accept-language"));
+  const m = META[lang];
+  return {
+    // The home page owns its full title (no "· Averna" template).
+    title: { absolute: m.title },
+    description: m.description,
+    // Prefer the primary domain rather than deployment aliases in search.
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: "Averna Learning Centre",
+      title: m.title,
+      description: m.description,
+      locale: m.locale,
+      alternateLocale: Object.values(META).map((x) => x.locale).filter((l) => l !== m.locale),
+    },
+    twitter: { card: "summary_large_image", title: m.title, description: m.description },
+  };
+}
 
 export default async function HomePage() {
   const [cookieStore, headerList, stats] = await Promise.all([cookies(), headers(), getLandingStats()]);
@@ -83,14 +124,15 @@ export default async function HomePage() {
 
         {/* Honest numbers */}
         <section aria-label="Averna" className="mx-auto max-w-4xl px-4 sm:px-6">
-          <dl className={`grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line glass sm:divide-x sm:divide-y-0 ${statItems.length === 3 ? "sm:grid-cols-3" : statItems.length === 2 ? "sm:grid-cols-2" : ""}`}>
+          {/* Number first, then its caption — in the DOM too, so screen readers read "70+ students". */}
+          <ul className={`grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line glass sm:divide-x sm:divide-y-0 ${statItems.length === 3 ? "sm:grid-cols-3" : statItems.length === 2 ? "sm:grid-cols-2" : ""}`}>
             {statItems.map((s) => (
-              <div key={s.label} className="flex flex-col items-center px-5 py-5 text-center">
-                <dt className="order-2 mt-1 text-sm text-ink-muted">{s.label}</dt>
-                <dd className="order-1 text-3xl font-bold tabular-nums tracking-tight text-ink">{s.value}</dd>
-              </div>
+              <li key={s.label} className="flex flex-col items-center px-5 py-5 text-center">
+                <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">{s.value}</span>
+                <span className="mt-1 text-sm text-ink-muted">{s.label}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         {/* Features */}

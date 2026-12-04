@@ -37,7 +37,7 @@ export function StudentSidebarSections({ sections, current }: { sections: Sectio
         return <div key={section.label} className="border-b border-white/[0.06] pb-1 last:border-0">
           <button type="button" aria-expanded={expanded} aria-controls={`${id}-group-${index}`}
             onClick={() => setOpen(previous => ({ ...previous, [section.label]: !expanded }))}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/50">
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-xs font-semibold text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/50">
             <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "bg-averna-neon" : "bg-gray-600")} aria-hidden />
             <span className="flex-1">{section.label}</span>
             <ChevronDown aria-hidden className={cn("h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none", !expanded && "-rotate-90")} />
