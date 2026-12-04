@@ -74,7 +74,26 @@ export default async function ReviewQueuePage(props: { searchParams?: Promise<Se
           iconClassName="text-averna-pink"
           title="Review queue"
           subtitle="Writing and Speaking attempts waiting for your band and feedback — homework and mock exams first, then the oldest."
+          action={
+            f.tab === "pending" && q.rows.length > 0 ? (
+              <Link
+                href={reviewHref(q.rows[0].testId, f)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-averna-light"
+              >
+                Start reviewing next
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            ) : undefined
+          }
         />
+
+        {role === "TEACHER" && f.tab === "pending" && q.rows.length > 0 && (
+          <p className="mb-4 text-xs text-gray-400">
+            Fast review tip: inside any attempt, press <kbd className="rounded border border-white/15 px-1.5 py-0.5 text-gray-200">A</kbd> to approve AI draft,{" "}
+            <kbd className="rounded border border-white/15 px-1.5 py-0.5 text-gray-200">E</kbd> to edit, and{" "}
+            <kbd className="rounded border border-white/15 px-1.5 py-0.5 text-gray-200">J</kbd>/<kbd className="rounded border border-white/15 px-1.5 py-0.5 text-gray-200">K</kbd> to jump between attempts.
+          </p>
+        )}
 
         {saved && (
           <p role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-averna-neon/30 bg-averna-neon/10 px-4 py-3 text-sm text-averna-neon">

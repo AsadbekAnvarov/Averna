@@ -92,29 +92,32 @@ export default async function TeacherDashboard() {
   const stats = [
     {
       label: "Total Students",
+      href: "/teacher/students",
       value: totalStudents,
       icon: Users,
       accent: "text-averna-cyan",
       ring: "ring-averna-cyan/30",
-      glow: "from-averna-cyan/20",
+      glow: "from-averna-cyan/15",
       iconBg: "bg-averna-cyan/15 text-averna-cyan",
     },
     {
       label: "Total Homework",
+      href: "/teacher/homework",
       value: totalHomework,
       icon: BookOpen,
       accent: "text-averna-purple",
       ring: "ring-averna-purple/30",
-      glow: "from-averna-purple/20",
+      glow: "from-averna-purple/15",
       iconBg: "bg-averna-purple/15 text-averna-purple",
     },
     {
       label: "Pending Grading",
+      href: pendingGrading > 0 ? "/teacher/homework" : "/teacher/reviews",
       value: pendingGrading,
       icon: CheckSquare,
       accent: "text-amber-400",
       ring: "ring-amber-400/30",
-      glow: "from-amber-400/20",
+      glow: "from-amber-400/15",
       iconBg: "bg-amber-400/15 text-amber-400",
     },
   ];
@@ -175,23 +178,24 @@ export default async function TeacherDashboard() {
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <Card
-            key={stat.label}
-            className={`glass relative overflow-hidden ring-1 ${stat.ring} border-transparent transition-transform duration-300 hover:-translate-y-1`}
-          >
-            <div className={`pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-gradient-to-br ${stat.glow} to-transparent blur-2xl`} />
-            <CardContent className="p-4 sm:p-5 relative">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm text-gray-400 font-medium leading-snug">{stat.label}</p>
-                  <p className={`text-3xl sm:text-4xl font-bold mt-2 ${stat.accent}`}>{stat.value}</p>
+          <Link key={stat.label} href={stat.href} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60">
+            <Card
+              className={`glass relative h-full overflow-hidden ring-1 ${stat.ring} border-transparent transition-colors duration-200 hover:border-white/20`}
+            >
+              <div className={`pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-gradient-to-br ${stat.glow} to-transparent blur-2xl`} />
+              <CardContent className="p-4 sm:p-5 relative">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm text-gray-400 font-medium leading-snug">{stat.label}</p>
+                    <p className={`text-3xl sm:text-4xl font-bold mt-2 tabular-nums ${stat.accent}`}>{stat.value}</p>
+                  </div>
+                  <div className={`flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl ${stat.iconBg}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
                 </div>
-                <div className={`flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl ${stat.iconBg}`}>
-                  <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         );
       })}
     </div>
@@ -264,10 +268,10 @@ export default async function TeacherDashboard() {
                     <Link
                       key={action.label}
                       href={action.href}
-                      className="group relative flex flex-col items-center text-center gap-2.5 p-4 rounded-2xl bg-averna-dark/30 border border-white/5 hover:border-averna-neon/40 hover:bg-averna-dark/60 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_14px_40px_-16px_rgba(94, 234, 212,0.35)]"
+                      className="group relative flex flex-col items-center text-center gap-2 p-3.5 rounded-2xl bg-averna-dark/30 border border-white/10 hover:border-averna-neon/40 hover:bg-averna-dark/60 transition-colors duration-200"
                     >
-                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${action.bg} ${action.color} transition-transform duration-300 group-hover:scale-110`}>
-                        <Icon className="h-6 w-6" />
+                      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.bg} ${action.color}`}>
+                        <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 w-full">
                         <p className="font-semibold text-white text-sm truncate">{action.label}</p>
@@ -299,7 +303,7 @@ export default async function TeacherDashboard() {
             <LiveRefresh />
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-            Welcome back, <span className="neon-text">{firstName}</span>
+            Welcome back, <span className="text-averna-neon">{firstName}</span>
           </h1>
           <p className="text-gray-400 mt-1">Here&apos;s what&apos;s happening across your classes today.</p>
         </div>

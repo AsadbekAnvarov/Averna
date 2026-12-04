@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { UserPlus, Gift, Scale, CheckCircle2 } from "lucide-react";
+import { UserPlus, Gift, Scale, CheckCircle2, PhoneIncoming } from "lucide-react";
 
 /**
  * Admin focus bar — the few things across the whole platform that need a
- * decision right now: students awaiting placement, reward
- * requests to approve, and overloaded teachers. Each chip deep-links to action.
+ * decision right now: new trial requests (#trial), students awaiting placement,
+ * reward requests to approve, and overloaded teachers.
  */
 export async function AdminAttentionBar() {
-  const [unplaced, pendingRewards, teachers] = await Promise.all([
+  const [newLeads, unplaced, pendingRewards, teachers] = await Promise.all([
+    db.financeLead.count({ where: { status: "NEW" } }).catch(() => 0),
     db.student.count({ where: { groupId: null } }),
     db.rewardRedemption.count({ where: { status: "PENDING" } }),
     db.teacher.findMany({ include: { groups: { include: { students: { select: { id: true } } } } } }),
@@ -20,6 +21,12 @@ export async function AdminAttentionBar() {
   const overloaded = avg > 0 ? loads.filter((l) => l > avg * 1.5).length : 0;
 
   const chips = [
+    newLeads > 0 && {
+      href: "/admin/dashboard?tab=people#leads",
+      icon: PhoneIncoming,
+      label: `${newLeads} ta yangi ariza (sinov darsi)`,
+      cls: "border-averna-neon/40 bg-averna-neon/12 text-averna-neon hover:border-averna-neon/70",
+    },
     unplaced > 0 && {
       href: "/admin/dashboard?tab=people#enroll",
       icon: UserPlus,

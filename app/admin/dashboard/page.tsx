@@ -224,7 +224,7 @@ export default async function AdminDashboard() {
             <LiveRefresh />
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-            Xush kelibsiz, <span className="neon-text">{firstName}</span>
+            Xush kelibsiz, <span className="text-averna-neon">{firstName}</span>
           </h1>
           <p className="text-gray-400 mt-1">Oʻquvchilar, xodimlar va butun platformani shu yerdan boshqaring.</p>
         </div>
