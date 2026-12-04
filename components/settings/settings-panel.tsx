@@ -18,6 +18,8 @@ import { DEFAULT_PREFS, type L1Choice } from "@/lib/comfort/prefs";
 import { L1_NAME, l1Hint, type L1Lang } from "@/lib/l1/hints";
 import { levelWantsHints, suggestL1 } from "@/lib/l1/level";
 import { displaySummary, effectsSummary, hintsSummary, readingSummary, soundSummary } from "@/lib/settings/summary";
+import { type LandingLang } from "@/lib/landing-lang";
+import { readClientLang, writeClientLang } from "@/lib/public-copy";
 import { cn } from "@/lib/utils";
 import { wipeOfflineData } from "@/lib/offline/store";
 
@@ -59,12 +61,19 @@ export function SettingsPanel({
   const [seasonal, setSeasonal] = useState(false);
   const [ambiance, setAmbiance] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [uiLang, setUiLang] = useState<LandingLang>("en");
 
   useEffect(() => {
     setFocus(localStorage.getItem("averna_focus_mode") === "1");
     setSeasonal(decorOn(SEASONAL_KEY));
     setAmbiance(decorOn(AMBIANCE_KEY));
+    setUiLang(readClientLang("en"));
   }, []);
+
+  const applyUiLang = (next: LandingLang) => {
+    setUiLang(next);
+    writeClientLang(next);
+  };
 
   // The server already knows the student's level: hints elsewhere need not ask again.
   const studentLevel = student?.level ?? null;
@@ -132,6 +141,18 @@ export function SettingsPanel({
                 { value: "sm", label: "Small" },
                 { value: "md", label: "Medium" },
                 { value: "lg", label: "Large" },
+              ]}
+            />
+          </Row>
+          <Row icon={Languages} iconClass="text-averna-neon" title="Interface language">
+            <Segmented
+              label="Interface language"
+              value={uiLang}
+              onChange={applyUiLang}
+              options={[
+                { value: "uz", label: "Oʻzbek", lang: "uz" },
+                { value: "ru", label: "Русский", lang: "ru" },
+                { value: "en", label: "English", lang: "en" },
               ]}
             />
           </Row>

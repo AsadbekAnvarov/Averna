@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,11 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, CheckCircle, Loader2, XCircle } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { USERNAME_MAX, USERNAME_TEXT, normalizeUsername } from "@/lib/account/username-rules";
 import { useUsernameCheck } from "@/components/account/use-username-check";
+import { LANDING_LANGS, type LandingLang } from "@/lib/landing-lang";
+import { AUTH_COPY, readClientLang, writeClientLang } from "@/lib/public-copy";
 
 const personalGoals = [
   "IELTS 7.5+",
@@ -23,12 +26,12 @@ const personalGoals = [
 
 export default function SignUpPage() {
   const router = useRouter();
+  const [lang, setLang] = useState<LandingLang>("en");
   const [formData, setFormData] = useState({
     name: "",
     username: "",
     email: "",
     password: "",
-    confirmPassword: "",
     personalGoal: "",
   });
   const [error, setError] = useState("");
@@ -37,12 +40,22 @@ export default function SignUpPage() {
   const usernameStatus = useUsernameCheck(formData.username);
   const U = USERNAME_TEXT.en;
 
+  useEffect(() => {
+    setLang(readClientLang("en"));
+  }, []);
+
+  const chooseLang = (next: LandingLang) => {
+    setLang(next);
+    writeClientLang(next);
+  };
+
+  const t = AUTH_COPY[lang];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSuccess(false);
 
-    // Validation
     if (!normalizeUsername(formData.username)) {
       setError(U.missing);
       return;
@@ -52,18 +65,13 @@ export default function SignUpPage() {
       return;
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-
     if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters");
+      setError(t.passwordMinError);
       return;
     }
 
     if (!formData.personalGoal) {
-      setError("Please select your learning goal");
+      setError(t.goalRequiredError);
       return;
     }
 
@@ -83,61 +91,80 @@ export default function SignUpPage() {
       }
 
       setSuccess(true);
-      
-      // Redirect to sign in after 2 seconds
+
       setTimeout(() => {
         router.push(data.verificationRequired ? "/auth/verify-email" : "/auth/signin");
       }, 2000);
-    } catch (error: any) {
-      setError(error.message || "Something went wrong. Please try again.");
+    } catch (err: any) {
+      setError(err?.message || t.genericError);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen premium-gradient flex items-center justify-center px-4 py-8">
+    <main className="min-h-screen premium-gradient flex flex-col items-center justify-center px-4 py-6">
       <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8 animate-fade-in">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2">
-            Averna Learning Centre
-          </h1>
-          <p className="text-averna-neon">Start your IELTS journey today!</p>
+        {/* Compact top language switcher */}
+        <div className="mb-4 flex justify-end">
+          <div role="group" aria-label="Language" className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] p-1">
+            {LANDING_LANGS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={lang === l}
+                onClick={() => chooseLang(l)}
+                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold uppercase transition-colors ${
+                  lang === l ? "bg-averna-primary text-white" : "text-gray-400 hover:text-white"
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Sign Up Card */}
-        <Card className="glass border-averna-primary/30 animate-fade-in">
-          <CardHeader>
-            <CardTitle as="h2" className="text-2xl text-center">Create Account</CardTitle>
-            <CardDescription className="text-center">
-              Build your IELTS practice with Averna
-            </CardDescription>
+        {/* Unified Averna Logo */}
+        <div className="text-center mb-5 animate-fade-in">
+          <div className="flex justify-center mb-2.5">
+            <Logo size={56} showText={false} />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">Averna</h1>
+          <p className="text-sm text-averna-neon">{t.signUpSubtitle}</p>
+        </div>
+
+        {/* Sign Up Card — compact without redundant Confirm Password */}
+        <Card className="glass border-white/10 animate-fade-in">
+          <CardHeader className="pb-3">
+            <CardTitle as="h2" className="text-xl sm:text-2xl text-center">
+              {t.signUpTitle}
+            </CardTitle>
+            <CardDescription className="text-center">{t.signUpDesc}</CardDescription>
           </CardHeader>
 
           <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3.5">
               {error && (
-                <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4" />
+                <div className="bg-red-500/10 border border-red-500/60 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="text-sm">{error}</span>
                 </div>
               )}
 
               {success && (
-                <div className="bg-green-500/10 border border-green-500 text-green-500 px-4 py-3 rounded-lg flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4" />
-                  <span className="text-sm">Account created! Redirecting to sign in...</span>
+                <div className="bg-averna-neon/10 border border-averna-neon/40 text-averna-neon px-4 py-3 rounded-lg flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 shrink-0" />
+                  <span className="text-sm">{t.createdSuccess}</span>
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="name">{t.fullName}</Label>
                 <Input
                   id="name"
                   type="text"
                   autoComplete="name"
-                  placeholder="John Smith"
+                  placeholder={t.namePlaceholder}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
@@ -146,14 +173,14 @@ export default function SignUpPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="username">{t.username}</Label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">@</span>
                   <Input
                     id="username"
                     type="text"
-                    placeholder="john_smith"
+                    placeholder="aziza_k"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                     required
@@ -182,18 +209,18 @@ export default function SignUpPage() {
                   ) : usernameStatus.state === "unverified" ? (
                     <span className="text-gray-400">{U.unverified}</span>
                   ) : (
-                    <span className="text-gray-400">You can sign in with it instead of your email. {U.rules}</span>
+                    <span className="text-gray-400">{t.usernameHint}</span>
                   )}
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">{t.email}</Label>
                 <Input
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="john@example.com"
+                  placeholder="you@gmail.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
@@ -202,12 +229,12 @@ export default function SignUpPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">{t.password}</Label>
                 <PasswordInput
                   id="password"
                   autoComplete="new-password"
-                  placeholder="Min. 8 characters"
+                  placeholder={t.passwordPlaceholder}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
@@ -216,29 +243,15 @@ export default function SignUpPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <PasswordInput
-                  id="confirmPassword"
-                  autoComplete="new-password"
-                  placeholder="Re-enter password"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  required
-                  disabled={isLoading}
-                  className="bg-background/50"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="goal">Why are you learning English?</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="goal">{t.goalLabel}</Label>
                 <Select
                   value={formData.personalGoal}
                   onValueChange={(value) => setFormData({ ...formData, personalGoal: value })}
                   disabled={isLoading}
                 >
                   <SelectTrigger className="bg-background/50">
-                    <SelectValue placeholder="Select your goal" />
+                    <SelectValue placeholder={t.goalPlaceholder} />
                   </SelectTrigger>
                   <SelectContent>
                     {personalGoals.map((goal) => (
@@ -248,44 +261,36 @@ export default function SignUpPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-gray-400">
-                  This helps us personalize your learning experience
-                </p>
+                <p className="text-xs text-gray-400">{t.goalHint}</p>
               </div>
             </CardContent>
 
-            <CardFooter className="flex flex-col space-y-4">
+            <CardFooter className="flex flex-col space-y-3">
               <Button
                 type="submit"
-                className="w-full neon-button bg-averna-primary hover:bg-averna-light"
+                className="w-full min-h-11 bg-averna-primary hover:bg-averna-light text-white font-semibold"
                 disabled={isLoading || success}
               >
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating account...
+                    {t.creatingBtn}
                   </>
                 ) : (
-                  "Create Account"
+                  t.createBtn
                 )}
               </Button>
 
               <div className="text-center text-sm text-gray-400">
-                Already have an account?{" "}
-                <Link
-                  href="/auth/signin"
-                  className="text-averna-neon hover:underline"
-                >
-                  Sign in
+                {t.haveAccount}{" "}
+                <Link href="/auth/signin" className="text-averna-neon hover:underline font-medium">
+                  {t.signInLink}
                 </Link>
               </div>
 
               <div className="text-center">
-                <Link
-                  href="/"
-                  className="text-sm text-gray-400 hover:text-averna-neon"
-                >
-                  ← Back to home
+                <Link href="/" className="text-xs text-gray-400 hover:text-white transition-colors">
+                  {t.backHome}
                 </Link>
               </div>
             </CardFooter>

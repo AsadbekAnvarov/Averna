@@ -38,13 +38,15 @@ export function ProfilePassport({
   const C = 2 * Math.PI * R;
   const dash = (lvl.into / 100) * C;
 
-  const cardUrl = () => {
+  const cardUrl = (format?: "story") => {
     const p = new URLSearchParams({
       name,
       level: String(lvl.level),
       title: lvl.title,
       points: String(points),
       streak: String(currentStreak),
+      ...(targetBand ? { band: targetBand } : {}),
+      ...(format ? { format } : {}),
     });
     return `/api/og/achievement?${p.toString()}`;
   };
@@ -72,19 +74,19 @@ export function ProfilePassport({
     }
   };
 
-  const saveCard = async () => {
+  const saveCard = async (format?: "story") => {
     try {
-      const res = await fetch(cardUrl());
+      const res = await fetch(cardUrl(format));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `averna-level-${lvl.level}.png`;
+      a.download = format === "story" ? `averna-story-lvl-${lvl.level}.png` : `averna-level-${lvl.level}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success("Achievement card saved! 🎉");
+      toast.success(format === "story" ? "9:16 Story Band Card saved! 🎉" : "Achievement card saved! 🎉");
     } catch {
       toast.error("Couldn't generate the card — please try again.");
     }
@@ -168,11 +170,14 @@ export function ProfilePassport({
         </div>
 
         {/* Share / Save */}
-        <div className="shrink-0 flex sm:flex-col gap-2">
+        <div className="shrink-0 flex flex-wrap justify-center sm:flex-col gap-2">
           <Button onClick={share} className="neon-button bg-averna-primary hover:bg-averna-light">
             <Share2 className="mr-2 h-4 w-4" /> Share
           </Button>
-          <Button onClick={saveCard} variant="outline" className="border-averna-cyan/40 text-averna-cyan hover:bg-averna-cyan/10">
+          <Button onClick={() => saveCard("story")} variant="outline" className="border-amber-400/40 text-amber-300 hover:bg-amber-400/10">
+            <Sparkles className="mr-2 h-4 w-4" /> Story (9:16)
+          </Button>
+          <Button onClick={() => saveCard()} variant="outline" className="border-averna-cyan/40 text-averna-cyan hover:bg-averna-cyan/10">
             <Download className="mr-2 h-4 w-4" /> Save card
           </Button>
         </div>

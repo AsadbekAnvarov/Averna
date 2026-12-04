@@ -4,6 +4,7 @@ name: CI
 # latest commit. Four independent jobs: one failing doesn't hide the others.
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 concurrency:

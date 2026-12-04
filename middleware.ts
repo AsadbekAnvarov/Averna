@@ -8,7 +8,8 @@ import { HTML_LANG_HEADER, LANDING_LANG_COOKIE, pickLandingLang } from "@/lib/la
 const { auth } = NextAuth(authConfig);
 
 function next(req: NextRequest) {
-  if (req.nextUrl.pathname !== "/") return NextResponse.next();
+  const p = req.nextUrl.pathname;
+  if (p !== "/" && p !== "/about" && !p.startsWith("/auth/")) return NextResponse.next();
   const headers = new Headers(req.headers);
   headers.set(HTML_LANG_HEADER, pickLandingLang(req.cookies.get(LANDING_LANG_COOKIE)?.value, req.headers.get("accept-language")));
   return NextResponse.next({ request: { headers } });

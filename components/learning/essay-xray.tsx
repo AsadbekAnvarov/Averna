@@ -4,17 +4,23 @@ import { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { ScanLine, Sparkles, Loader2, Lightbulb } from "lucide-react";
+import { ScanLine, Sparkles, Loader2, Lightbulb, ArrowRight, Columns2 } from "lucide-react";
 
 interface Issue {
   text: string;
   type: string;
   suggestion: string;
 }
+interface Band9Twin {
+  originalParagraph: string;
+  upgradedParagraph: string;
+  upgrades: { from: string; to: string; why: string }[];
+}
 interface XrayResult {
   issues: Issue[];
   summary: string;
   topFixes: string[];
+  band9Twin?: Band9Twin;
 }
 
 const TYPE_STYLE: Record<string, { chip: string; mark: string; label: string }> = {
@@ -182,6 +188,44 @@ export function EssayXray() {
                 )}
               </p>
             </div>
+
+            {/* Band 9.0 Twin side-by-side upgrade */}
+            {result.band9Twin && (
+              <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.04] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <Columns2 className="h-4 w-4" aria-hidden /> Band 9.0 Twin · Side-by-side upgrade
+                  </p>
+                  <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+                    Your ideas at Band 8.5–9.0
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Your paragraph</p>
+                    <p className="text-sm leading-relaxed text-gray-300 whitespace-pre-wrap">{result.band9Twin.originalParagraph}</p>
+                  </div>
+                  <div className="rounded-xl border border-averna-neon/35 bg-averna-neon/[0.06] p-3.5">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-averna-neon">Band 9.0 Twin</p>
+                    <p className="text-sm leading-relaxed text-white whitespace-pre-wrap">{result.band9Twin.upgradedParagraph}</p>
+                  </div>
+                </div>
+
+                {result.band9Twin.upgrades.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    {result.band9Twin.upgrades.map((u, i) => (
+                      <div key={i} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+                        <span className="text-red-300 line-through">{u.from}</span>
+                        <ArrowRight className="h-3 w-3 text-amber-300 shrink-0 self-center" aria-hidden />
+                        <span className="font-semibold text-averna-neon">{u.to}</span>
+                        <span className="text-gray-400">— {u.why}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Top fixes */}
             {result.topFixes.length > 0 && (

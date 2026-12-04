@@ -829,10 +829,23 @@ Return ONLY JSON:
 // Essay X-Ray (#) — inline, band-focused essay diagnosis
 // GPT-4o when a key is present; graceful heuristic fallback otherwise.
 // ============================================================
+export interface Band9TwinUpgrade {
+  from: string;
+  to: string;
+  why: string;
+}
+
+export interface Band9Twin {
+  originalParagraph: string;
+  upgradedParagraph: string;
+  upgrades: Band9TwinUpgrade[];
+}
+
 export interface EssayXrayResult {
   issues: WritingIssue[]; // each .text is an exact substring for inline highlighting
   summary: string;        // short paragraph on the biggest band-limiting problems
   topFixes: string[];     // 3-5 highest-impact fixes
+  band9Twin?: Band9Twin;  // side-by-side Band 8.5-9.0 rewrite of the most improvable paragraph
 }
 
 export async function analyzeEssayXray(essay: string, prompt?: string): Promise<EssayXrayResult> {
@@ -859,7 +872,12 @@ Return ONLY JSON:
 {
   "issues": [{ "text": string, "type": "grammar" | "vocabulary" | "spelling" | "cohesion" | "punctuation" | "style" | "good", "suggestion": string }],
   "summary": string,
-  "topFixes": [string]
+  "topFixes": [string],
+  "band9Twin": {
+    "originalParagraph": string,
+    "upgradedParagraph": string,
+    "upgrades": [{ "from": string, "to": string, "why": string }]
+  }
 }
 
 Rules:
@@ -868,6 +886,7 @@ Rules:
 - Each "suggestion" is ONE short, concrete sentence (how to fix, or why it's good).
 - "summary": one short paragraph naming the biggest band-limiting problems.
 - "topFixes": 3-5 highest-impact fixes as short imperatives.
+- "band9Twin": pick the student's single most improvable paragraph verbatim as "originalParagraph", then rewrite THOSE SAME IDEAS at IELTS Band 8.5-9.0 level in "upgradedParagraph", plus 3-5 concrete "upgrades" ({ "from", "to", "why" }) showing the exact lexical/grammatical upgrades made.
 ${prompt ? `Task prompt: ${prompt}` : ""}
 
 Essay:
@@ -884,12 +903,33 @@ ${text}`;
     const raw = completion.choices[0]?.message?.content;
     if (!raw) throw new Error("No response from OpenAI");
     const parsed = JSON.parse(raw) as Partial<EssayXrayResult>;
+    const rawTwin = parsed.band9Twin;
+    const band9Twin: Band9Twin | undefined =
+      rawTwin &&
+      typeof rawTwin.originalParagraph === "string" &&
+      rawTwin.originalParagraph.trim().length > 0 &&
+      typeof rawTwin.upgradedParagraph === "string" &&
+      rawTwin.upgradedParagraph.trim().length > 0
+        ? {
+            originalParagraph: rawTwin.originalParagraph.trim(),
+            upgradedParagraph: rawTwin.upgradedParagraph.trim(),
+            upgrades: Array.isArray(rawTwin.upgrades)
+              ? rawTwin.upgrades
+                  .filter(
+                    (u): u is Band9TwinUpgrade =>
+                      !!u && typeof u.from === "string" && typeof u.to === "string" && typeof u.why === "string"
+                  )
+                  .slice(0, 6)
+              : [],
+          }
+        : undefined;
     return {
       issues: Array.isArray(parsed.issues)
         ? parsed.issues.filter((i): i is WritingIssue => !!i && typeof i.text === "string" && i.text.trim().length > 0)
         : [],
       summary: typeof parsed.summary === "string" ? parsed.summary : "",
       topFixes: Array.isArray(parsed.topFixes) ? parsed.topFixes.filter((f) => typeof f === "string") : [],
+      band9Twin,
     };
   } catch (error) {
     // Never hard-fail: fall back to the heuristic scan.
