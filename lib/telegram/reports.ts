@@ -14,7 +14,7 @@ import { db } from "@/lib/db";
 import { forStudent, isForStudent } from "@/lib/homework/audience";
 import { BUDGETED_ACTIONS } from "@/lib/engine/xp-engine";
 import { STREAK_CONFIG } from "@/lib/engine/progression/config";
-import { pendingReviewCount } from "@/lib/review/queue";
+import { pendingReviewCount, pendingReviewSummary } from "@/lib/review/queue";
 import {
   addDays,
   buildStudentReminder,
@@ -23,15 +23,22 @@ import {
   buildTeacherStatus,
   buildWeeklyReport,
   dayBounds,
+  homeworkTitle,
   pairKey,
+  personName,
+  SKILL_ORDER,
   weekOf,
   type ActivityRow,
+  type AdminLeadsSummary,
   type AdminSummary,
   type GroupRow,
   type HomeworkRow,
+  type Skill,
+  type StudentHomeworkList,
   type StudentReminder,
   type StudentStatus,
   type TeacherDigest,
+  type TeacherReviewsSummary,
   type TeacherStatus,
   type WeeklyReport,
 } from "./builders";
@@ -122,20 +129,92 @@ export async function loadStudentReminders(userIds: string[], now: Date): Promis
   return out;
 }
 
-/** /status for a student: streak and the next homework to submit. */
+/** /status for a student: streak, latest IELTS bands and the next homework to submit. */
 export async function loadStudentStatus(userId: string, now: Date): Promise<StudentStatus | null> {
   const s: StudentRow | null = await db.student.findUnique({ where: { userId }, select: STUDENT_SELECT });
   if (!s) return null;
   let next: { title: string | null; contentTitle: string | null; dueDate: Date } | null = null;
   let pending = 0;
-  if (s.groupId) {
-    const where = { groupId: s.groupId, dueDate: { gte: now }, submissions: { none: { studentId: s.id } }, ...forStudent(s.id) };
-    [next, pending] = await Promise.all([
-      db.homework.findFirst({ where, orderBy: { dueDate: "asc" }, select: { title: true, contentTitle: true, dueDate: true } }),
-      db.homework.count({ where }),
-    ]);
+  const hwPromise = s.groupId
+    ? (() => {
+        const where = { groupId: s.groupId, dueDate: { gte: now }, submissions: { none: { studentId: s.id } }, ...forStudent(s.id) };
+        return Promise.all([
+          db.homework.findFirst({ where, orderBy: { dueDate: "asc" }, select: { title: true, contentTitle: true, dueDate: true } }),
+          db.homework.count({ where }),
+        ]);
+      })()
+    : Promise.resolve([null, 0] as const);
+
+  const [[hwNext, hwPending], recentTests] = await Promise.all([
+    hwPromise,
+    db.iELTSTest
+      .findMany({
+        where: { studentId: s.id, score: { gt: 0 } },
+        orderBy: { completedAt: "desc" },
+        take: 20,
+        select: { module: true, score: true },
+      })
+      .catch(() => [] as { module: string; score: number }[]),
+  ]);
+  next = hwNext;
+  pending = hwPending;
+
+  const latestBands: Partial<Record<Skill, number>> = {};
+  for (const t of recentTests) {
+    const sk = String(t.module).toUpperCase() as Skill;
+    if (SKILL_ORDER.includes(sk) && latestBands[sk] == null && Number.isFinite(Number(t.score)) && Number(t.score) > 0) {
+      latestBands[sk] = Math.round(Number(t.score) * 2) / 2;
+    }
   }
-  return buildStudentStatus({ ...s, name: s.user?.name ?? null }, next, pending, now);
+
+  return buildStudentStatus({ ...s, name: s.user?.name ?? null }, next, pending, now, latestBands);
+}
+
+/** /homework for a student: pending upcoming homework + overdue tasks from the last 7 days. */
+export async function loadStudentHomeworkList(userId: string, now: Date, limit = 6): Promise<StudentHomeworkList | null> {
+  const s: StudentRow | null = await db.student.findUnique({ where: { userId }, select: STUDENT_SELECT });
+  if (!s) return null;
+  const name = personName(s.user?.name);
+  if (!s.groupId) return { name, items: [], total: 0 };
+  const since = addDays(now, -7);
+  const where = { groupId: s.groupId, dueDate: { gte: since }, submissions: { none: { studentId: s.id } }, ...forStudent(s.id) };
+  const [rows, total] = await Promise.all([
+    db.homework.findMany({
+      where,
+      orderBy: { dueDate: "asc" },
+      take: limit,
+      select: { id: true, title: true, contentTitle: true, dueDate: true },
+    }),
+    db.homework.count({ where }),
+  ]);
+  return {
+    name,
+    total,
+    items: rows.map((h) => ({
+      id: h.id,
+      title: homeworkTitle(h),
+      dueDate: h.dueDate,
+      overdue: h.dueDate.getTime() < now.getTime(),
+    })),
+  };
+}
+
+/** /reviews for a teacher or admin: top pending Writing/Speaking works waiting for review. */
+export async function loadStaffReviewQueue(viewerId: string, role: "TEACHER" | "ADMIN", limit = 6): Promise<TeacherReviewsSummary | null> {
+  const q = await pendingReviewSummary({ id: viewerId, role }, limit);
+  if (!q) return null;
+  return {
+    total: q.total,
+    items: q.top.map((r) => ({
+      testId: r.testId,
+      studentName: r.studentName,
+      groupName: r.groupName,
+      skill: r.skill,
+      label: r.label,
+      aiBand: r.aiBand,
+      submittedAt: r.submittedAt,
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -246,13 +325,47 @@ async function countOr0(label: string, p: Promise<number>): Promise<number> {
 /** Today's school summary (Tashkent day). `viewerId` is an admin's user id. */
 export async function loadAdminSummary(now: Date, viewerId: string): Promise<AdminSummary> {
   const { today } = dayBounds(now);
-  const [newStudents, placementsFinished, homeworkCreated, reviewsWaiting] = await Promise.all([
+  const [newStudents, placementsFinished, homeworkCreated, reviewsWaiting, newLeadsToday, openLeads] = await Promise.all([
     countOr0("new students", db.student.count({ where: { createdAt: { gte: today } } })),
     countOr0("placements", db.placementAttempt.count({ where: { status: "finished", finishedAt: { gte: today } } })),
     countOr0("homework", db.homework.count({ where: { createdAt: { gte: today } } })),
     pendingReviewCount({ id: viewerId, role: "ADMIN" }, REVIEW_WINDOW_DAYS),
+    countOr0("new leads today", db.financeLead.count({ where: { createdAt: { gte: today } } })),
+    countOr0("open leads", db.financeLead.count({ where: { status: "NEW" } })),
   ]);
-  return { day: today, newStudents, placementsFinished, reviewsWaiting, homeworkCreated };
+  return { day: today, newStudents, placementsFinished, reviewsWaiting, homeworkCreated, newLeadsToday, openLeads };
+}
+
+/** /leads for an admin: newest NEW trial/admissions leads (or latest 5 if queue is clear). */
+export async function loadAdminLeads(limit = 5): Promise<AdminLeadsSummary> {
+  const [openCount, openRows] = await Promise.all([
+    countOr0("open leads", db.financeLead.count({ where: { status: "NEW" } })),
+    db.financeLead
+      .findMany({
+        where: { status: "NEW" },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, fullName: true, phone: true, status: true, note: true, createdAt: true },
+      })
+      .catch(() => [] as { id: string; fullName: string; phone: string; status: string; note: string | null; createdAt: Date }[]),
+  ]);
+  const rows = openRows.length
+    ? openRows
+    : await db.financeLead
+        .findMany({
+          orderBy: { createdAt: "desc" },
+          take: Math.min(3, limit),
+          select: { id: true, fullName: true, phone: true, status: true, note: true, createdAt: true },
+        })
+        .catch(() => [] as { id: string; fullName: string; phone: string; status: string; note: string | null; createdAt: Date }[]);
+
+  return {
+    openCount,
+    items: rows.map((r) => ({
+      ...r,
+      fromWebsite: /bosh sahifa|sinov darsi/i.test(r.note ?? ""),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------

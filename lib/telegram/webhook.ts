@@ -24,6 +24,8 @@
 import { isLinkCode } from "./codes";
 import { appLink } from "./config";
 import {
+  adminLeadsKeyboard,
+  adminLeadsText,
   adminSummaryText,
   chooseLanguageText,
   connectedText,
@@ -31,23 +33,39 @@ import {
   DISCONNECT_STUDENT_ID_RE,
   disconnectAskText,
   disconnectKeyboard,
+  esc,
+  guestWelcomeKeyboard,
   guessLang,
   helpText,
   joinLines,
   languageKeyboard,
+  LEAD_CB_RE,
   linkedText,
+  mainMenuKeyboard,
   notLinkedText,
   openAppKeyboard,
   parentDisconnectedOneText,
   parentDisconnectedText,
   parentLang,
   parentWelcomeText,
+  studentHomeworkText,
   studentStatusText,
+  teacherReviewsKeyboard,
+  teacherReviewsText,
   teacherStatusText,
   tr,
   weeklyReportText,
 } from "./messages";
-import type { AdminSummary, StudentStatus, TeacherStatus, WeeklyReport } from "./builders";
+import { parseQuizCallback, pickQuizIndex, quizQuestionMessage, quizResultMessage } from "./quiz";
+import type {
+  AdminLeadsSummary,
+  AdminSummary,
+  StudentHomeworkList,
+  StudentStatus,
+  TeacherReviewsSummary,
+  TeacherStatus,
+  WeeklyReport,
+} from "./builders";
 import type { CodeKind, Keyboard, Lang, LinkRole, UserLinkRole } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -115,9 +133,15 @@ export interface BotStore {
   chatLinks(chatId: string): Promise<ChatLink[]>;
   setChatActive(chatId: string, active: boolean): Promise<void>;
   setParentLanguage(chatId: string, language: Lang): Promise<void>;
+  /** Switch language for every link belonging to this chat (students, staff & parents). */
+  setChatLanguage?(chatId: string, language: Lang): Promise<void>;
   /** /disconnect confirmed: delete this chat's parent links — only `studentId`'s when given (account links stay). */
   removeParentLinks(chatId: string, studentId?: string): Promise<void>;
   status(link: ChatLink, now: Date): Promise<StatusData | null>;
+  studentHomework?(userId: string, now: Date): Promise<StudentHomeworkList | null>;
+  staffReviews?(userId: string, role: "TEACHER" | "ADMIN"): Promise<TeacherReviewsSummary | null>;
+  adminLeads?(): Promise<AdminLeadsSummary | null>;
+  updateLeadStatus?(leadId: string, status: "SCHEDULED" | "TRIAL" | "ENROLLED"): Promise<{ ok: boolean; fullName?: string }>;
 }
 
 export interface BotApi {
@@ -220,10 +244,21 @@ async function onMessage(msg: Rec, deps: BotDeps): Promise<void> {
     switch (cmd?.name) {
       case "start":
         return payload ? await startWithCode(payload, chat, deps, now) : await startPlain(chat, deps);
+      case "menu":
+        return await startPlain(chat, deps);
       case "help":
         return await help(chat, deps);
       case "status":
         return await status(chat, deps, now);
+      case "homework":
+      case "hw":
+        return await homework(chat, deps, now);
+      case "reviews":
+        return await reviews(chat, deps);
+      case "leads":
+        return await leads(chat, deps);
+      case "quiz":
+        return await sendQuiz(chat, deps);
       case "lang":
       case "language":
         return await language(chat, deps);
@@ -284,7 +319,7 @@ async function startWithCode(code: string, chat: ChatInfo, deps: BotDeps, now: D
     }
     await send(
       linkedText(r.language, r.role, r.name, r.replaced ?? []),
-      openAppKeyboard(r.language, appLink(HOME_PATH[r.role], deps.appUrl ?? null))
+      mainMenuKeyboard(r.language, [r.role], deps.appUrl ?? null)
     );
     return;
   }
@@ -293,23 +328,37 @@ async function startWithCode(code: string, chat: ChatInfo, deps: BotDeps, now: D
     await send(tr(parentLang(chat.languageCode)).studentMissing);
     return;
   }
-  await send(chooseLanguageText([r.childName]), languageKeyboard());
+  await send(chooseLanguageText([r.childName]), languageKeyboard(false));
 }
 
 async function startPlain(chat: ChatInfo, deps: BotDeps): Promise<void> {
   const links = await deps.store.chatLinks(chat.id);
   if (!links.length) {
-    await deps.api.send(chat.id, notLinkedText());
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
     return;
   }
   const paused = links.some((l) => !l.active);
   if (paused) await deps.store.setChatActive(chat.id, true);
-  await deps.api.send(chat.id, connectedText(chatLang(links, chat), links.map((l) => ({ role: l.role, name: l.name })), paused));
+  const lang = chatLang(links, chat);
+  await deps.api.send(
+    chat.id,
+    connectedText(lang, links.map((l) => ({ role: l.role, name: l.name })), paused),
+    mainMenuKeyboard(lang, links.map((l) => l.role), deps.appUrl ?? null)
+  );
 }
 
 async function help(chat: ChatInfo, deps: BotDeps): Promise<void> {
   const links = await deps.store.chatLinks(chat.id);
-  await deps.api.send(chat.id, links.length ? helpText(chatLang(links, chat), links.map((l) => l.role)) : notLinkedText());
+  if (!links.length) {
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  const lang = chatLang(links, chat);
+  await deps.api.send(
+    chat.id,
+    helpText(lang, links.map((l) => l.role)),
+    mainMenuKeyboard(lang, links.map((l) => l.role), deps.appUrl ?? null)
+  );
 }
 
 function statusText(lang: Lang, s: StatusData): string {
@@ -352,18 +401,93 @@ async function status(chat: ChatInfo, deps: BotDeps, now: Date): Promise<void> {
   await deps.api.send(chat.id, joinLines(parts.flatMap((p, i) => (i ? ["", "— — —", "", p] : [p]))), keyboard);
 }
 
+async function homework(chat: ChatInfo, deps: BotDeps, now: Date): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  if (!links.length) {
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  const lang = chatLang(links, chat);
+  const student = links.find((l) => l.role === "student" && l.userId);
+  if (!student || !student.userId || !deps.store.studentHomework) {
+    await deps.api.send(chat.id, tr(lang).homeworkOnlyForStudents);
+    return;
+  }
+  const list = await deps.store.studentHomework(student.userId, now);
+  if (!list) {
+    await deps.api.send(chat.id, tr(lang).failed);
+    return;
+  }
+  const openBtn = openAppKeyboard(lang, appLink("/homework", deps.appUrl ?? null));
+  const kb: Keyboard = [...(openBtn ?? []), [{ text: tr(lang).btnMenu, callback_data: "nav:menu" }]];
+  await deps.api.send(chat.id, studentHomeworkText(lang, list), kb);
+}
+
+async function reviews(chat: ChatInfo, deps: BotDeps): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  if (!links.length) {
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  const lang = chatLang(links, chat);
+  const staff = links.find((l) => (l.role === "teacher" || l.role === "admin") && l.userId);
+  if (!staff || !staff.userId || !deps.store.staffReviews) {
+    await deps.api.send(chat.id, tr(lang).reviewsOnlyForStaff);
+    return;
+  }
+  const q = await deps.store.staffReviews(staff.userId, staff.role === "admin" ? "ADMIN" : "TEACHER");
+  if (!q) {
+    await deps.api.send(chat.id, tr(lang).failed);
+    return;
+  }
+  await deps.api.send(chat.id, teacherReviewsText(lang, q), teacherReviewsKeyboard(lang, q, deps.appUrl ?? null));
+}
+
+async function leads(chat: ChatInfo, deps: BotDeps): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  if (!links.length) {
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  const lang = chatLang(links, chat);
+  const isAdmin = links.some((l) => l.role === "admin" && l.userId);
+  if (!isAdmin || !deps.store.adminLeads) {
+    await deps.api.send(chat.id, tr(lang).leadsOnlyForAdmins);
+    return;
+  }
+  const q = await deps.store.adminLeads();
+  if (!q) {
+    await deps.api.send(chat.id, tr(lang).failed);
+    return;
+  }
+  await deps.api.send(chat.id, adminLeadsText(lang, q), adminLeadsKeyboard(lang, q, deps.appUrl ?? null));
+}
+
+async function sendQuiz(chat: ChatInfo, deps: BotDeps, excludeIdx: number | null = null, editMessageId: number | null = null): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  const lang = chatLang(links, chat);
+  const idx = pickQuizIndex(excludeIdx);
+  const q = quizQuestionMessage(idx, lang);
+  if (editMessageId != null) {
+    const edited = await deps.api.edit(chat.id, editMessageId, q.text, q.keyboard);
+    if (edited) return;
+  }
+  await deps.api.send(chat.id, q.text, q.keyboard);
+}
+
 async function language(chat: ChatInfo, deps: BotDeps): Promise<void> {
   const links = await deps.store.chatLinks(chat.id);
   if (!links.length) {
-    await deps.api.send(chat.id, notLinkedText());
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
     return;
   }
-  const parents = links.filter((l) => l.role === "parent");
-  if (parents.length) {
-    await deps.api.send(chat.id, chooseLanguageText(parents.map((p) => p.name)), languageKeyboard());
+  const parentsOnly = links.every((l) => l.role === "parent");
+  if (parentsOnly) {
+    await deps.api.send(chat.id, chooseLanguageText(links.map((p) => p.name)), languageKeyboard(false));
     return;
   }
-  await deps.api.send(chat.id, tr(chatLang(links, chat)).langFixed);
+  const lang = chatLang(links, chat);
+  await deps.api.send(chat.id, tr(lang).chooseLangPrompt, languageKeyboard(true));
 }
 
 async function stop(chat: ChatInfo, deps: BotDeps): Promise<void> {
@@ -441,7 +565,12 @@ async function disconnectChoice(choice: DisconnectChoice, callbackId: string, ch
 
 async function unknownInput(chat: ChatInfo, deps: BotDeps): Promise<void> {
   const links = await deps.store.chatLinks(chat.id);
-  await deps.api.send(chat.id, links.length ? tr(chatLang(links, chat)).unknown : notLinkedText());
+  if (!links.length) {
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  const lang = chatLang(links, chat);
+  await deps.api.send(chat.id, tr(lang).unknown, mainMenuKeyboard(lang, links.map((l) => l.role), deps.appUrl ?? null));
 }
 
 async function onCallback(cq: Rec, deps: BotDeps): Promise<void> {
@@ -454,35 +583,121 @@ async function onCallback(cq: Rec, deps: BotDeps): Promise<void> {
   // Not from a private chat of ours: ignored, no call to Telegram at all.
   if (!chatId || chatRec?.type !== "private") return;
   const data = str(cq.data) ?? "";
-  const lang = /^lang:(uz|ru)$/.exec(data)?.[1] as Lang | undefined;
+  const from = asRec(cq.from);
+  const chat: ChatInfo = { id: chatId, username: str(from?.username), firstName: str(from?.first_name), languageCode: str(from?.language_code) };
+  const now = deps.now?.() ?? new Date();
+
+  const lang = /^lang:(uz|ru|en)$/.exec(data)?.[1] as Lang | undefined;
   const dc = lang ? null : parseDisconnect(data);
-  if (!lang && !dc) {
+  const quiz = lang || dc ? null : parseQuizCallback(data);
+  const nav = lang || dc || quiz ? null : /^nav:(menu|status|homework|reviews|leads|lang)$/.exec(data)?.[1];
+  const leadM = lang || dc || quiz || nav ? null : LEAD_CB_RE.exec(data);
+
+  if (!lang && !dc && !quiz && !nav && !leadM) {
     await deps.api.answerCallback(id);
     return;
   }
-  const from = asRec(cq.from);
-  const chat: ChatInfo = { id: chatId, username: str(from?.username), firstName: str(from?.first_name), languageCode: str(from?.language_code) };
   try {
-    if (dc) await disconnectChoice(dc, id, chat, messageId, deps);
-    else if (lang) await chooseLanguage(lang, id, chat, messageId, deps);
+    if (dc) {
+      await disconnectChoice(dc, id, chat, messageId, deps);
+    } else if (lang) {
+      await chooseLanguage(lang, id, chat, messageId, deps);
+    } else if (quiz) {
+      await handleQuizCallback(quiz, id, chat, messageId, deps);
+    } else if (nav) {
+      await deps.api.answerCallback(id);
+      if (nav === "menu") await startPlain(chat, deps);
+      else if (nav === "status") await status(chat, deps, now);
+      else if (nav === "homework") await homework(chat, deps, now);
+      else if (nav === "reviews") await reviews(chat, deps);
+      else if (nav === "leads") await leads(chat, deps);
+      else if (nav === "lang") await language(chat, deps);
+    } else if (leadM) {
+      await handleLeadCallback(leadM[2], leadM[1] as "SCHEDULED" | "TRIAL" | "ENROLLED", id, chat, messageId, deps);
+    }
   } catch (e) {
-    console.error(`Telegram ${dc ? "/disconnect" : "language"} button failed:`, e);
+    console.error("Telegram callback failed:", e);
     await deps.api.answerCallback(id).catch(() => undefined);
     await deps.api.send(chatId, tr(guessLang(chat.languageCode)).failed).catch(() => false);
   }
 }
 
-/** The parent's Oʻzbekcha / Русский button: every parent link of the chat switches; the prompt becomes the welcome. */
-async function chooseLanguage(lang: Lang, callbackId: string, chat: ChatInfo, messageId: number | null, deps: BotDeps): Promise<void> {
-  const parents = (await deps.store.chatLinks(chat.id)).filter((l) => l.role === "parent");
-  if (!parents.length) {
+async function handleQuizCallback(
+  action: NonNullable<ReturnType<typeof parseQuizCallback>>,
+  callbackId: string,
+  chat: ChatInfo,
+  messageId: number | null,
+  deps: BotDeps
+): Promise<void> {
+  if (action.kind === "next") {
     await deps.api.answerCallback(callbackId);
-    await deps.api.send(chat.id, notLinkedText());
+    await sendQuiz(chat, deps, action.excludeIdx, messageId);
     return;
   }
-  await deps.store.setParentLanguage(chat.id, lang);
+  const links = await deps.store.chatLinks(chat.id);
+  const lang = chatLang(links, chat);
+  const res = quizResultMessage(action.idx, action.option, lang);
+  await deps.api.answerCallback(callbackId, res.isCorrect ? "✅" : "❌");
+  const edited = messageId != null && (await deps.api.edit(chat.id, messageId, res.text, res.keyboard));
+  if (!edited) await deps.api.send(chat.id, res.text, res.keyboard);
+}
+
+async function handleLeadCallback(
+  leadId: string,
+  nextStatus: "SCHEDULED" | "TRIAL" | "ENROLLED",
+  callbackId: string,
+  chat: ChatInfo,
+  messageId: number | null,
+  deps: BotDeps
+): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  const lang = chatLang(links, chat);
+  const L = tr(lang);
+  const isAdmin = links.some((l) => l.role === "admin" && l.active);
+  if (!isAdmin || !deps.store.updateLeadStatus || !deps.store.adminLeads) {
+    await deps.api.answerCallback(callbackId, L.leadsOnlyForAdmins);
+    return;
+  }
+  const res = await deps.store.updateLeadStatus(leadId, nextStatus);
+  if (!res.ok) {
+    await deps.api.answerCallback(callbackId, L.leadNotFound);
+    return;
+  }
+  const label = L.leadStatusLabel(nextStatus);
+  await deps.api.answerCallback(callbackId, `✅ ${res.fullName ?? ""} → ${label}`);
+  const refreshed = await deps.store.adminLeads();
+  if (refreshed) {
+    const notice = L.leadStatusUpdated(`<b>${esc(res.fullName ?? "—")}</b>`, label);
+    const body = joinLines([notice, "", adminLeadsText(lang, refreshed)]);
+    const kb = adminLeadsKeyboard(lang, refreshed, deps.appUrl ?? null);
+    const edited = messageId != null && (await deps.api.edit(chat.id, messageId, body, kb));
+    if (!edited) await deps.api.send(chat.id, body, kb);
+  }
+}
+
+/** Language button (UZ / RU / EN): switches the chat's language and shows the role welcome or menu. */
+async function chooseLanguage(lang: Lang, callbackId: string, chat: ChatInfo, messageId: number | null, deps: BotDeps): Promise<void> {
+  const links = await deps.store.chatLinks(chat.id);
+  if (!links.length) {
+    await deps.api.answerCallback(callbackId);
+    await deps.api.send(chat.id, notLinkedText(), guestWelcomeKeyboard(deps.appUrl ?? null));
+    return;
+  }
+  if (deps.store.setChatLanguage) {
+    await deps.store.setChatLanguage(chat.id, lang);
+  } else {
+    await deps.store.setParentLanguage(chat.id, lang);
+  }
   await deps.api.answerCallback(callbackId, tr(lang).languageSet);
-  await replaceQuestion(deps, chat.id, messageId, parentWelcomeText(lang, parents.map((p) => p.name)));
+  const parentsOnly = links.every((l) => l.role === "parent");
+  if (parentsOnly) {
+    await replaceQuestion(deps, chat.id, messageId, parentWelcomeText(lang, links.map((p) => p.name)));
+    return;
+  }
+  const text = `${tr(lang).languageSet} ✅\n\n${connectedText(lang, links.map((l) => ({ role: l.role, name: l.name })), false)}`;
+  const kb = mainMenuKeyboard(lang, links.map((l) => l.role), deps.appUrl ?? null);
+  const edited = messageId != null && (await deps.api.edit(chat.id, messageId, text, kb));
+  if (!edited) await deps.api.send(chat.id, text, kb);
 }
 
 /** Replace the message whose button was pressed (its buttons go too); a new message when that fails. */

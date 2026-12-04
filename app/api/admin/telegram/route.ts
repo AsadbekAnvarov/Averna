@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { installWebhook, requestOrigin, sendAdminTestMessage, telegramAdminStatus } from "@/lib/telegram/admin";
+import { installWebhook, requestOrigin, sendAdminBroadcast, sendAdminTestMessage, syncBotProfile, telegramAdminStatus } from "@/lib/telegram/admin";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Admin → Telegram.
@@ -40,7 +41,8 @@ export async function POST(req: NextRequest) {
   const user = await admin();
   if ("error" in user) return json({ error: user.error }, user.status);
   const body: unknown = await req.json().catch(() => null);
-  const action = body && typeof body === "object" ? (body as { action?: unknown }).action : null;
+  const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  const action = rec?.action ?? null;
   const origin = requestOrigin(req.headers);
   try {
     const r =
@@ -48,7 +50,11 @@ export async function POST(req: NextRequest) {
         ? await installWebhook(origin)
         : action === "test_message"
           ? await sendAdminTestMessage(user.id, user.name)
-          : null;
+          : action === "sync_profile"
+            ? await syncBotProfile()
+            : action === "broadcast"
+              ? await sendAdminBroadcast({ audience: rec?.audience, title: rec?.title, message: rec?.message })
+              : null;
     if (!r) return json({ error: "Nomaʼlum amal." }, 400);
     const status = await telegramAdminStatus(origin, user.id).catch(() => null);
     return json(r.ok ? { ok: true, message: r.message, status } : { ok: false, error: r.error, status }, r.ok ? 200 : 400);

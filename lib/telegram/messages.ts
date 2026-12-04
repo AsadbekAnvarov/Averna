@@ -14,14 +14,17 @@
 
 import type { CodeKind, Keyboard, Lang, LinkRole, UserLinkRole } from "./types";
 import type {
+  AdminLeadsSummary,
   AdminSummary,
   DueItem,
   HomeworkProgress,
   Skill,
   StreakState,
+  StudentHomeworkList,
   StudentReminder,
   StudentStatus,
   TeacherDigest,
+  TeacherReviewsSummary,
   TeacherStatus,
   WeeklyReport,
 } from "./builders";
@@ -232,7 +235,47 @@ interface Dict {
   helpStop: string;
   helpDisconnect: string;
   helpHelp: string;
+  helpMenu: string;
+  helpHomework: string;
+  helpQuiz: string;
+  helpReviews: string;
+  helpLeads: string;
   helpSettings: string;
+  // menu buttons
+  btnStatus: string;
+  btnHomework: string;
+  btnQuiz: string;
+  btnReviews: string;
+  btnLeads: string;
+  btnLang: string;
+  btnMenu: string;
+  btnStartReview: string;
+  btnOpenLeads: string;
+  btnTrial: string;
+  btnPlacement: string;
+  btnConnect: string;
+  // student extra
+  latestBandLabel: string;
+  homeworkListTitle: string;
+  homeworkOverdue: string;
+  homeworkOnlyForStudents: string;
+  // reviews extra
+  reviewsQueueTitle: string;
+  reviewsEmpty: string;
+  reviewsOnlyForStaff: string;
+  // leads extra
+  adminLeadsLine(open: number, today: number): string;
+  leadsQueueTitle(open: number): string;
+  leadsEmpty: string;
+  leadsOnlyForAdmins: string;
+  leadSourceSite: string;
+  leadStatusUpdated(nameHtml: string, statusLabel: string): string;
+  leadNotFound: string;
+  leadBtnScheduled: string;
+  leadBtnTrial: string;
+  leadBtnEnrolled: string;
+  leadStatusLabel(status: string): string;
+  chooseLangPrompt: string;
   testTitle: string;
   testBody(nameHtml: string, time: string): string;
   // student
@@ -319,13 +362,13 @@ const EN: Dict = {
       ? "You'll get:\n• new homework from your teacher\n• teacher reviews and grades\n• a reminder every evening (around 19:00) when homework is due tomorrow or your streak is at risk\n\nChoose what you get in Averna → Settings → Telegram."
       : role === "teacher"
         ? "Every evening (around 19:00) you'll get a report: homework due today and yesterday (who hasn't submitted), Writing/Speaking work waiting for your review and students inactive for 7+ days. School announcements come here too."
-        : "Every evening (around 19:00) you'll get a summary: new students, finished placement tests, pending payments, work waiting for review and homework created.",
+        : "Every evening (around 19:00) you'll get a summary: new students, finished placement tests, new trial requests, work waiting for review and homework created.",
   linkedFooter: (role) =>
     role === "student"
-      ? "/status — your streak and next homework · /help — commands"
+      ? "/menu — quick actions · /status — band & streak · /quiz — IELTS Band 8+ quiz"
       : role === "teacher"
-        ? "/status — right now · /help — commands"
-        : "/status — today so far · /help — commands",
+        ? "/menu — quick actions · /reviews — queue · /status — groups"
+        : "/menu — quick actions · /leads — new trial requests · /status — summary",
   replacedAccounts: (n) => `ℹ️ This chat was connected to ${n} before — that account no longer gets Telegram messages here (it was told in Averna).`,
   parentWelcomeTitle: (names, count) => `✅ You're connected. ${count > 1 ? "Students" : "Student"}: ${names}`,
   parentWelcomeBody:
@@ -359,11 +402,58 @@ const EN: Dict = {
         : role === "admin"
           ? "today's summary"
           : "your child's week so far",
-  helpLang: "/lang — change language (parents)",
+  helpLang: "/lang — change language (UZ / RU / EN)",
   helpStop: "/stop — turn notifications off (/start turns them back on)",
   helpDisconnect: "/disconnect — remove this chat's parent connection (no more reports)",
   helpHelp: "/help — this list",
+  helpMenu: "/menu — interactive quick-action menu",
+  helpHomework: "/homework — all pending homework & deadlines",
+  helpQuiz: "/quiz — IELTS Band 8+ vocabulary & grammar mini-quiz",
+  helpReviews: "/reviews — Writing & Speaking queue waiting for review",
+  helpLeads: "/leads — newest free trial lesson requests (1-tap CRM)",
   helpSettings: "Notification settings: Averna → Settings → Telegram.",
+  btnStatus: "📊 Status",
+  btnHomework: "📚 Homework",
+  btnQuiz: "🧠 IELTS Quiz",
+  btnReviews: "✍️ Reviews",
+  btnLeads: "📥 Trial Leads",
+  btnLang: "🌐 Language",
+  btnMenu: "🏠 Menu",
+  btnStartReview: "✍️ Start reviewing →",
+  btnOpenLeads: "📥 Open Leads CRM",
+  btnTrial: "🎯 Free Trial Lesson",
+  btnPlacement: "📝 Placement Test",
+  btnConnect: "🔗 Connect Account",
+  latestBandLabel: "🎯 Latest IELTS Band:",
+  homeworkListTitle: "📚 <b>Pending Homework</b>",
+  homeworkOverdue: "⚠️ overdue",
+  homeworkOnlyForStudents: "/homework is for student accounts.",
+  reviewsQueueTitle: "✍️ <b>Review Queue</b>",
+  reviewsEmpty: "✅ All caught up — no Writing or Speaking attempts waiting for review!",
+  reviewsOnlyForStaff: "/reviews is available for teachers and admins.",
+  adminLeadsLine: (open, today) => `Trial requests (NEW): ${open}${today > 0 ? ` (+${today} today)` : ""}`,
+  leadsQueueTitle: (open) => `📥 <b>Admissions & Trial Leads</b> (${open} new)`,
+  leadsEmpty: "✅ No leads yet.",
+  leadsOnlyForAdmins: "/leads is available for admins only.",
+  leadSourceSite: "Website",
+  leadStatusUpdated: (n, st) => `✅ ${n} → <b>${st}</b>`,
+  leadNotFound: "Lead not found or already updated.",
+  leadBtnScheduled: "📞 Called",
+  leadBtnTrial: "🎯 Trial",
+  leadBtnEnrolled: "✅ Enrolled",
+  leadStatusLabel: (s) =>
+    s === "NEW"
+      ? "New"
+      : s === "SCHEDULED"
+        ? "Scheduled"
+        : s === "TRIAL"
+          ? "Trial lesson"
+          : s === "ENROLLED"
+            ? "Enrolled"
+            : s === "CLOSED"
+              ? "Closed"
+              : s,
+  chooseLangPrompt: "🌐 Choose your preferred language:",
   testTitle: "✅ <b>Test message</b>",
   testBody: (n, t) => `The Averna bot works. Sent by ${n} at ${t}.`,
   streak: (d, s) =>
@@ -448,13 +538,13 @@ const UZ: Dict = {
       ? "Bu yerga keladi:\n• oʻqituvchidan yangi uy vazifalari\n• oʻqituvchi tekshiruvlari va baholari\n• har kuni kechqurun (taxminan 19:00 da) eslatma — ertaga topshiriladigan uy vazifasi boʻlsa yoki streak xavf ostida qolsa\n\nNimalar kelishini tanlash: Averna → Settings → Telegram."
       : role === "teacher"
         ? "Har kuni kechqurun (taxminan 19:00 da) hisobot keladi: muddati bugun va kecha boʻlgan uy vazifalari (kim topshirmagan), tekshiruvingizni kutayotgan Writing/Speaking ishlari va 7+ kun faol boʻlmagan oʻquvchilar. Maktab eʼlonlari ham shu yerga keladi."
-        : "Har kuni kechqurun (taxminan 19:00 da) kunlik xulosa keladi: yangi oʻquvchilar, tugallangan placement testlar, kutilayotgan toʻlovlar, tekshiruv kutayotgan ishlar va yaratilgan uy vazifalari.",
+        : "Har kuni kechqurun (taxminan 19:00 da) kunlik xulosa keladi: yangi oʻquvchilar, tugallangan placement testlar, yangi sinov darsi arizalari, tekshiruv kutayotgan ishlar va yaratilgan uy vazifalari.",
   linkedFooter: (role) =>
     role === "student"
-      ? "/status — streak va navbatdagi uy vazifasi · /help — buyruqlar"
+      ? "/menu — tezkor menyu · /status — band va streak · /quiz — IELTS Band 8+ viktorina"
       : role === "teacher"
-        ? "/status — hozirgi holat · /help — buyruqlar"
-        : "/status — bugun hozirgacha · /help — buyruqlar",
+        ? "/menu — tezkor menyu · /reviews — tekshiruv navbati · /status — guruhlar"
+        : "/menu — tezkor menyu · /leads — yangi arizalar · /status — kunlik xulosa",
   replacedAccounts: (n) =>
     `ℹ️ Bu chat avval ${n} hisobiga ulangan edi — u hisob boʻyicha xabarlar endi bu yerga kelmaydi (bu haqda unga Avernaʼda xabar berildi).`,
   parentWelcomeTitle: (names, count) => `✅ Ulandingiz. ${count > 1 ? "Oʻquvchilar" : "Oʻquvchi"}: ${names}`,
@@ -491,11 +581,58 @@ const UZ: Dict = {
         : role === "admin"
           ? "bugungi xulosa"
           : "farzandingizning shu haftasi",
-  helpLang: "/lang — tilni oʻzgartirish (ota-onalar uchun)",
+  helpLang: "/lang — tilni oʻzgartirish (UZ / RU / EN)",
   helpStop: "/stop — xabarlarni toʻxtatish (/start — qayta yoqish)",
   helpDisconnect: "/disconnect — ota-ona ulanishini butunlay oʻchirish (hisobotlar kelmaydi)",
   helpHelp: "/help — shu roʻyxat",
+  helpMenu: "/menu — tezkor tugmalar menyusi",
+  helpHomework: "/homework — barcha topshirilmagan uy vazifalari",
+  helpQuiz: "/quiz — IELTS Band 8+ soʻz boyligi va grammatika viktorinasi",
+  helpReviews: "/reviews — tekshiruvingizni kutayotgan Writing/Speaking ishlari",
+  helpLeads: "/leads — saytdan kelgan yangi sinov darsi arizalari",
   helpSettings: "Xabar sozlamalari: Averna → Settings → Telegram.",
+  btnStatus: "📊 Holat",
+  btnHomework: "📚 Uy vazifalari",
+  btnQuiz: "🧠 IELTS Quiz",
+  btnReviews: "✍️ Tekshiruvlar",
+  btnLeads: "📥 Arizalar",
+  btnLang: "🌐 Til",
+  btnMenu: "🏠 Menyu",
+  btnStartReview: "✍️ Tekshirishni boshlash →",
+  btnOpenLeads: "📥 Arizalarni ochish",
+  btnTrial: "🎯 Bepul sinov darsi",
+  btnPlacement: "📝 Placement Test",
+  btnConnect: "🔗 Hisobni ulash",
+  latestBandLabel: "🎯 Oxirgi IELTS Band:",
+  homeworkListTitle: "📚 <b>Topshirilishi kerak boʻlgan vazifalar</b>",
+  homeworkOverdue: "⚠️ muddati oʻtgan",
+  homeworkOnlyForStudents: "/homework — faqat oʻquvchi hisoblari uchun.",
+  reviewsQueueTitle: "✍️ <b>Tekshiruv navbati</b>",
+  reviewsEmpty: "✅ Hamma ishlar tekshirilgan — navbat boʻsh!",
+  reviewsOnlyForStaff: "/reviews — faqat oʻqituvchi va administratorlar uchun.",
+  adminLeadsLine: (open, today) => `Yangi sinov darsi arizalari: ${open}${today > 0 ? ` (bugun +${today})` : ""}`,
+  leadsQueueTitle: (open) => `📥 <b>Qabul va sinov darsi arizalari</b> (${open} ta yangi)`,
+  leadsEmpty: "✅ Hozircha arizalar yoʻq.",
+  leadsOnlyForAdmins: "/leads — faqat administratorlar uchun.",
+  leadSourceSite: "Saytdan",
+  leadStatusUpdated: (n, st) => `✅ ${n} → <b>${st}</b>`,
+  leadNotFound: "Ariza topilmadi yoki allaqachon yangilangan.",
+  leadBtnScheduled: "📞 Bogʻlandim",
+  leadBtnTrial: "🎯 Sinov darsi",
+  leadBtnEnrolled: "✅ Qabul qilindi",
+  leadStatusLabel: (s) =>
+    s === "NEW"
+      ? "Yangi"
+      : s === "SCHEDULED"
+        ? "Rejalashtirilgan"
+        : s === "TRIAL"
+          ? "Sinov darsi"
+          : s === "ENROLLED"
+            ? "Qabul qilingan"
+            : s === "CLOSED"
+              ? "Yopilgan"
+              : s,
+  chooseLangPrompt: "🌐 Kerakli tilni tanlang:",
   testTitle: "✅ <b>Test xabar</b>",
   testBody: (n, t) => `Averna boti ishlayapti. Yuboruvchi: ${n}, ${t}.`,
   streak: (d, s) =>
@@ -581,13 +718,13 @@ const RU: Dict = {
       ? "Сюда будут приходить:\n• новые домашние задания от учителя\n• проверки и оценки учителя\n• напоминание каждый вечер (около 19:00), если завтра срок сдачи задания или серия под угрозой\n\nВыбрать, что присылать: Averna → Settings → Telegram."
       : role === "teacher"
         ? "Каждый вечер (около 19:00) — отчёт: домашние задания со сроком сегодня и вчера (кто не сдал), работы Writing/Speaking, ожидающие вашей проверки, и ученики, неактивные 7+ дней. Объявления школы тоже приходят сюда."
-        : "Каждый вечер (около 19:00) — сводка: новые ученики, завершённые placement-тесты, ожидающие платежи, работы на проверке и созданные домашние задания.",
+        : "Каждый вечер (около 19:00) — сводка: новые ученики, завершённые placement-тесты, новые заявки на пробный урок, работы на проверке и созданные домашние задания.",
   linkedFooter: (role) =>
     role === "student"
-      ? "/status — серия и ближайшее задание · /help — команды"
+      ? "/menu — быстрое меню · /status — балл и серия · /quiz — IELTS Band 8+ квиз"
       : role === "teacher"
-        ? "/status — текущее состояние · /help — команды"
-        : "/status — сегодня на данный момент · /help — команды",
+        ? "/menu — быстрое меню · /reviews — очередь проверок · /status — группы"
+        : "/menu — быстрое меню · /leads — новые заявки · /status — сводка",
   replacedAccounts: (n) =>
     `ℹ️ Раньше этот чат был подключён к аккаунту ${n} — уведомления этого аккаунта сюда больше не приходят (ему сообщили в Averna).`,
   parentWelcomeTitle: (names, count) => `✅ Готово. ${count > 1 ? "Ученики" : "Ученик"}: ${names}`,
@@ -622,11 +759,58 @@ const RU: Dict = {
         : role === "admin"
           ? "сводка за сегодня"
           : "неделя ребёнка на данный момент",
-  helpLang: "/lang — сменить язык (для родителей)",
+  helpLang: "/lang — сменить язык (UZ / RU / EN)",
   helpStop: "/stop — отключить уведомления (/start — включить снова)",
   helpDisconnect: "/disconnect — полностью удалить родительское подключение (отчёты больше не придут)",
   helpHelp: "/help — этот список",
+  helpMenu: "/menu — интерактивное меню быстрых действий",
+  helpHomework: "/homework — список несданных домашних заданий",
+  helpQuiz: "/quiz — мини-квиз по IELTS Band 8+ лексике и грамматике",
+  helpReviews: "/reviews — очередь работ Writing/Speaking на проверку",
+  helpLeads: "/leads — свежие заявки на бесплатный пробный урок",
   helpSettings: "Настройки уведомлений: Averna → Settings → Telegram.",
+  btnStatus: "📊 Статус",
+  btnHomework: "📚 Домашки",
+  btnQuiz: "🧠 IELTS Квиз",
+  btnReviews: "✍️ Проверки",
+  btnLeads: "📥 Заявки",
+  btnLang: "🌐 Язык",
+  btnMenu: "🏠 Меню",
+  btnStartReview: "✍️ Начать проверку →",
+  btnOpenLeads: "📥 Открыть заявки",
+  btnTrial: "🎯 Пробный урок",
+  btnPlacement: "📝 Placement Test",
+  btnConnect: "🔗 Подключить аккаунт",
+  latestBandLabel: "🎯 Последний IELTS Band:",
+  homeworkListTitle: "📚 <b>Несданные домашние задания</b>",
+  homeworkOverdue: "⚠️ просрочено",
+  homeworkOnlyForStudents: "/homework доступно только для аккаунтов учеников.",
+  reviewsQueueTitle: "✍️ <b>Очередь проверок</b>",
+  reviewsEmpty: "✅ Всё проверено — работ Writing и Speaking в очереди нет!",
+  reviewsOnlyForStaff: "/reviews доступно для учителей и администраторов.",
+  adminLeadsLine: (open, today) => `Новые заявки (пробный урок): ${open}${today > 0 ? ` (+${today} сегодня)` : ""}`,
+  leadsQueueTitle: (open) => `📥 <b>Заявки на пробный урок</b> (${open} новых)`,
+  leadsEmpty: "✅ Заявок пока нет.",
+  leadsOnlyForAdmins: "/leads доступно только администраторам.",
+  leadSourceSite: "С сайта",
+  leadStatusUpdated: (n, st) => `✅ ${n} → <b>${st}</b>`,
+  leadNotFound: "Заявка не найдена или уже обновлена.",
+  leadBtnScheduled: "📞 Позвонил",
+  leadBtnTrial: "🎯 Пробный",
+  leadBtnEnrolled: "✅ Записан",
+  leadStatusLabel: (s) =>
+    s === "NEW"
+      ? "Новая"
+      : s === "SCHEDULED"
+        ? "Запланирована"
+        : s === "TRIAL"
+          ? "Пробный урок"
+          : s === "ENROLLED"
+            ? "Зачислен"
+            : s === "CLOSED"
+              ? "Закрыта"
+              : s,
+  chooseLangPrompt: "🌐 Выберите удобный язык:",
   testTitle: "✅ <b>Тестовое сообщение</b>",
   testBody: (n, t) => `Бот Averna работает. Отправитель: ${n}, ${t}.`,
   streak: (d, s) =>
@@ -695,26 +879,51 @@ export function tr(lang: Lang | string | null | undefined): Dict {
 /** The bot's "/" command menu (setMyCommands), per language. */
 export const BOT_COMMANDS: Record<Lang, { command: string; description: string }[]> = {
   uz: [
-    { command: "status", description: "Hozirgi holat" },
-    { command: "help", description: "Buyruqlar roʻyxati" },
-    { command: "lang", description: "Tilni oʻzgartirish (ota-onalar uchun)" },
+    { command: "menu", description: "Tezkor tugmalar menyusi" },
+    { command: "status", description: "Hozirgi holat va Band natijalari" },
+    { command: "homework", description: "Uy vazifalari roʻyxati" },
+    { command: "quiz", description: "IELTS Band 8+ mini-viktorina" },
+    { command: "reviews", description: "Tekshiruv navbati (oʻqituvchilar)" },
+    { command: "leads", description: "Yangi sinov darsi arizalari (admin)" },
+    { command: "lang", description: "Tilni oʻzgartirish (UZ / RU / EN)" },
     { command: "stop", description: "Xabarlarni toʻxtatish" },
-    { command: "disconnect", description: "Ota-ona ulanishini oʻchirish" },
+    { command: "help", description: "Buyruqlar roʻyxati" },
   ],
   ru: [
-    { command: "status", description: "Текущее состояние" },
-    { command: "help", description: "Список команд" },
-    { command: "lang", description: "Сменить язык (для родителей)" },
+    { command: "menu", description: "Интерактивное меню" },
+    { command: "status", description: "Текущий статус и баллы Band" },
+    { command: "homework", description: "Список домашних заданий" },
+    { command: "quiz", description: "Мини-квиз IELTS Band 8+" },
+    { command: "reviews", description: "Очередь проверок (учителя)" },
+    { command: "leads", description: "Новые заявки с сайта (админ)" },
+    { command: "lang", description: "Сменить язык (UZ / RU / EN)" },
     { command: "stop", description: "Отключить уведомления" },
-    { command: "disconnect", description: "Удалить родительское подключение" },
+    { command: "help", description: "Список команд" },
   ],
   en: [
-    { command: "status", description: "Your status right now" },
-    { command: "help", description: "List of commands" },
-    { command: "lang", description: "Change language (parents)" },
+    { command: "menu", description: "Interactive quick menu" },
+    { command: "status", description: "Current status & IELTS Band" },
+    { command: "homework", description: "Pending homework & deadlines" },
+    { command: "quiz", description: "IELTS Band 8+ mini-quiz" },
+    { command: "reviews", description: "Review queue (teachers)" },
+    { command: "leads", description: "New trial requests (admins)" },
+    { command: "lang", description: "Change language (UZ / RU / EN)" },
     { command: "stop", description: "Turn notifications off" },
-    { command: "disconnect", description: "Remove a parent connection (parents)" },
+    { command: "help", description: "List of commands" },
   ],
+};
+
+/** Official Telegram bot profile descriptions (synced via setMyDescription / setMyShortDescription). */
+export const BOT_DESCRIPTIONS: Record<Lang, string> = {
+  uz: "Averna IELTS taʼlim markazining rasmiy boti.\n\n• Oʻquvchilar: uy vazifalari, IELTS Band natijalari, streak eslatmalari va Band 8+ viktorina\n• Oʻqituvchilar: tekshiruv navbati va kunlik hisobot\n• Ota-onalar: har yakshanba haftalik natijalar hisoboti\n• Yangi mehmonlar: bepul sinov darsiga yozilish va Placement Test",
+  ru: "Официальный бот учебного центра Averna IELTS.\n\n• Ученикам: домашки, баллы IELTS Band, напоминания о серии и квиз Band 8+\n• Учителям: очередь проверок Writing/Speaking и дневные отчёты\n• Родителям: еженедельный отчёт каждое воскресенье\n• Гостям: запись на бесплатный пробный урок и Placement Test",
+  en: "Official bot of Averna IELTS Learning Centre.\n\n• Students: homework deadlines, IELTS Band progress, streak alerts & Band 8+ mini-quiz\n• Teachers: Writing/Speaking review queue & daily digests\n• Parents: weekly Sunday progress reports\n• Guests: free trial lesson & free Placement Test",
+};
+
+export const BOT_SHORT_DESCRIPTIONS: Record<Lang, string> = {
+  uz: "Averna IELTS rasmiy boti — uy vazifalari, Band natijalari, IELTS Quiz va haftalik hisobotlar.",
+  ru: "Официальный бот Averna IELTS — домашки, баллы Band, IELTS-квиз и отчёты для родителей.",
+  en: "Official Averna IELTS bot — homework, Band tracking, IELTS Band 8+ quiz & weekly reports.",
 };
 
 // ---------------------------------------------------------------------------
@@ -726,14 +935,76 @@ export function openAppKeyboard(lang: Lang, url: string | null): Keyboard | unde
   return url ? [[{ text: tr(lang).openApp, url }]] : undefined;
 }
 
-/** The parent's language choice (callback data "lang:uz" / "lang:ru"). */
-export function languageKeyboard(): Keyboard {
-  return [
-    [
-      { text: "🇺🇿 Oʻzbekcha", callback_data: "lang:uz" },
-      { text: "🇷🇺 Русский", callback_data: "lang:ru" },
-    ],
+/** Language choice keyboard (callback data "lang:uz" / "lang:ru" / "lang:en"). */
+export function languageKeyboard(includeEnglish = false): Keyboard {
+  const row = [
+    { text: "🇺🇿 Oʻzbekcha", callback_data: "lang:uz" },
+    { text: "🇷🇺 Русский", callback_data: "lang:ru" },
+    ...(includeEnglish ? [{ text: "🇬🇧 English", callback_data: "lang:en" }] : []),
   ];
+  return [row];
+}
+
+/** Interactive buttons for unlinked visitors / prospects opening the bot directly. */
+export function guestWelcomeKeyboard(baseUrl: string | null): Keyboard {
+  const rows: Keyboard = [];
+  if (baseUrl) {
+    rows.push([
+      { text: "🎯 Bepul sinov darsi / Trial", url: `${baseUrl}/#trial` },
+      { text: "📝 Placement Test", url: `${baseUrl}/placement` },
+    ]);
+  }
+  rows.push([{ text: "🧠 IELTS Band 8+ Quiz", callback_data: "quiz:next" }]);
+  if (baseUrl) {
+    rows.push([{ text: "🔗 Hisobni ulash / Connect", url: `${baseUrl}/settings#telegram` }]);
+  }
+  return rows;
+}
+
+/** Role-aware interactive menu for linked users (/start and /menu). */
+export function mainMenuKeyboard(lang: Lang, roles: LinkRole[], baseUrl: string | null): Keyboard {
+  const L = tr(lang);
+  const unique = Array.from(new Set(roles));
+  const rows: Keyboard = [];
+  if (unique.includes("student")) {
+    rows.push([
+      { text: L.btnStatus, callback_data: "nav:status" },
+      { text: L.btnHomework, callback_data: "nav:homework" },
+    ]);
+    rows.push([
+      { text: L.btnQuiz, callback_data: "quiz:next" },
+      { text: L.btnLang, callback_data: "nav:lang" },
+    ]);
+    if (baseUrl) rows.push([{ text: `🌐 ${L.openApp}`, url: `${baseUrl}/dashboard` }]);
+    return rows;
+  }
+  if (unique.includes("admin")) {
+    rows.push([
+      { text: L.btnStatus, callback_data: "nav:status" },
+      { text: L.btnLeads, callback_data: "nav:leads" },
+    ]);
+    rows.push([
+      { text: L.btnReviews, callback_data: "nav:reviews" },
+      { text: L.btnLang, callback_data: "nav:lang" },
+    ]);
+    if (baseUrl) rows.push([{ text: `🌐 ${L.openApp}`, url: `${baseUrl}/admin/dashboard` }]);
+    return rows;
+  }
+  if (unique.includes("teacher")) {
+    rows.push([
+      { text: L.btnStatus, callback_data: "nav:status" },
+      { text: L.btnReviews, callback_data: "nav:reviews" },
+    ]);
+    rows.push([{ text: L.btnLang, callback_data: "nav:lang" }]);
+    if (baseUrl) rows.push([{ text: `🌐 ${L.openApp}`, url: `${baseUrl}/teacher/dashboard` }]);
+    return rows;
+  }
+  // Parent
+  rows.push([
+    { text: L.btnStatus, callback_data: "nav:status" },
+    { text: L.btnLang, callback_data: "nav:lang" },
+  ]);
+  return rows;
 }
 
 function nameList(names: string[], max: number, andMore: (n: number) => string, bold = false): string {
@@ -742,16 +1013,16 @@ function nameList(names: string[], max: number, andMore: (n: number) => string, 
   return rest > 0 ? `${shown.join(", ")} ${andMore(rest)}` : shown.join(", ");
 }
 
-/** Shown in a chat that isn't linked yet — all three languages. */
+/** Shown in a chat that isn't linked yet — all three languages + quick action hint. */
 export function notLinkedText(): string {
   return joinLines([
-    "👋 <b>Averna</b>",
+    "👋 <b>Averna IELTS</b>",
     "",
-    "🇺🇿 Ulash uchun Averna saytida <b>Settings → Telegram → Connect Telegram</b> tugmasini bosing. Ota-onalar taklif havolasini oʻqituvchidan oladi.",
+    "🇺🇿 Hisobingizni ulash uchun <b>Settings → Telegram</b> tugmasini bosing, yoki quyidagi tugmalar orqali bepul sinov darsiga yoziling va <b>IELTS Band 8+ Quiz</b> oʻynang!",
     "",
-    "🇷🇺 Чтобы подключиться, откройте в Averna <b>Settings → Telegram → Connect Telegram</b>. Родители получают ссылку-приглашение у учителя.",
+    "🇷🇺 Чтобы подключить аккаунт, нажмите <b>Settings → Telegram</b>, или запишитесь на бесплатный пробный урок и сыграйте в <b>IELTS Band 8+ Quiz</b> ниже!",
     "",
-    "🇬🇧 To connect, open <b>Settings → Telegram → Connect Telegram</b> in Averna. Parents get an invite link from the teacher.",
+    "🇬🇧 To connect your account, open <b>Settings → Telegram</b> in Averna — or book a free trial lesson and try our <b>IELTS Band 8+ Quiz</b> below!",
   ]);
 }
 
@@ -875,11 +1146,19 @@ export function helpText(lang: Lang, roles: LinkRole[]): string {
   const unique = Array.from(new Set(roles));
   const status = unique.map((r) => L.helpStatus(r)).join("; ");
   const hasUser = unique.some((r) => r !== "parent");
+  const isStudent = unique.includes("student");
+  const isStaff = unique.includes("teacher") || unique.includes("admin");
+  const isAdmin = unique.includes("admin");
   return joinLines([
     L.helpTitle,
     "",
+    L.helpMenu,
     `/status — ${status}`,
-    unique.includes("parent") ? L.helpLang : null,
+    isStudent ? L.helpHomework : null,
+    isStudent ? L.helpQuiz : null,
+    isStaff ? L.helpReviews : null,
+    isAdmin ? L.helpLeads : null,
+    L.helpLang,
     L.helpStop,
     unique.includes("parent") ? L.helpDisconnect : null,
     L.helpHelp,
@@ -909,11 +1188,101 @@ function progressLine(L: Dict, lang: Lang, p: HomeworkProgress, withMissing: boo
 
 export function studentStatusText(lang: Lang, s: StudentStatus): string {
   const L = tr(lang);
+  const skillTags = s.latestBands
+    ? (["READING", "LISTENING", "WRITING", "SPEAKING"] as const)
+        .filter((sk) => s.latestBands?.[sk] != null)
+        .map((sk) => `${sk[0]} ${fmtBand(s.latestBands![sk]!)}`)
+    : [];
+  const bandLine =
+    skillTags.length > 0
+      ? `${L.latestBandLabel} ${s.overallBand != null ? `<b>${fmtBand(s.overallBand)}</b> · ` : ""}${skillTags.join(" · ")}`
+      : null;
   return joinLines([
     `📊 ${b(s.name, 60)}`,
     L.streak(s.streak.days, s.streak.state),
+    bandLine,
     s.next ? L.next(b(s.next.title), fmtDue(s.next.dueDate, lang), Math.max(0, s.pending - 1)) : L.noHomework,
   ]);
+}
+
+export function studentHomeworkText(lang: Lang, list: StudentHomeworkList): string {
+  const L = tr(lang);
+  if (!list.items.length) {
+    return joinLines([L.homeworkListTitle, "", L.noHomework]);
+  }
+  const rest = Math.max(0, list.total - list.items.length);
+  return joinLines([
+    `${L.homeworkListTitle} (${list.total})`,
+    "",
+    ...list.items.map(
+      (item, i) => `${i + 1}. ${b(item.title, 70)} — ${fmtDue(item.dueDate, lang)}${item.overdue ? ` <i>(${L.homeworkOverdue})</i>` : ""}`
+    ),
+    rest > 0 ? `   ${L.moreItems(rest)}` : null,
+  ]);
+}
+
+export function teacherReviewsText(lang: Lang, q: TeacherReviewsSummary): string {
+  const L = tr(lang);
+  if (!q.items.length) return joinLines([L.reviewsQueueTitle, "", L.reviewsEmpty]);
+  const rest = Math.max(0, q.total - q.items.length);
+  return joinLines([
+    `${L.reviewsQueueTitle} (${q.total})`,
+    "",
+    ...q.items.map((r, i) => {
+      const icon = r.skill === "SPEAKING" ? "🎙" : "✍️";
+      const band = r.aiBand != null ? ` · AI ${fmtBand(r.aiBand)}` : "";
+      const grp = r.groupName ? ` (${e(r.groupName, 30)})` : "";
+      return `${i + 1}. ${icon} ${b(r.studentName, 40)}${grp} — ${e(r.label, 30)}${band}`;
+    }),
+    rest > 0 ? `   ${L.moreItems(rest)}` : null,
+  ]);
+}
+
+export function teacherReviewsKeyboard(lang: Lang, q: TeacherReviewsSummary, baseUrl: string | null): Keyboard {
+  const L = tr(lang);
+  const rows: Keyboard = [];
+  if (baseUrl && q.items[0]) {
+    rows.push([{ text: L.btnStartReview, url: `${baseUrl}/teacher/reviews/${q.items[0].testId}` }]);
+  } else if (baseUrl) {
+    rows.push([{ text: `🌐 ${L.openApp}`, url: `${baseUrl}/teacher/reviews` }]);
+  }
+  rows.push([{ text: L.btnMenu, callback_data: "nav:menu" }]);
+  return rows;
+}
+
+export function adminLeadsText(lang: Lang, q: AdminLeadsSummary): string {
+  const L = tr(lang);
+  if (!q.items.length) return joinLines([L.leadsQueueTitle(0), "", L.leadsEmpty]);
+  return joinLines([
+    L.leadsQueueTitle(q.openCount),
+    "",
+    ...q.items.flatMap((l, i) => {
+      const badge = l.fromWebsite ? ` · 🌐 ${L.leadSourceSite}` : "";
+      const statusTag = L.leadStatusLabel(l.status);
+      const note = l.note ? `\n   <i>${e(l.note, 90)}</i>` : "";
+      return [`${i + 1}. ${b(l.fullName, 50)} · <code>${esc(l.phone)}</code>\n   📌 ${statusTag}${badge}${note}`];
+    }),
+  ]);
+}
+
+export const LEAD_CB_RE = /^lead:(SCHEDULED|TRIAL|ENROLLED):([A-Za-z0-9_-]{4,40})$/;
+
+export function adminLeadsKeyboard(lang: Lang, q: AdminLeadsSummary, baseUrl: string | null): Keyboard {
+  const L = tr(lang);
+  const rows: Keyboard = [];
+  const firstNew = q.items.find((l) => l.status === "NEW");
+  if (firstNew && /^[A-Za-z0-9_-]{4,40}$/.test(firstNew.id)) {
+    rows.push([
+      { text: `${L.leadBtnScheduled}: ${clip(firstNew.fullName, 14)}`, callback_data: `lead:SCHEDULED:${firstNew.id}` },
+      { text: L.leadBtnTrial, callback_data: `lead:TRIAL:${firstNew.id}` },
+    ]);
+  }
+  if (baseUrl) rows.push([{ text: L.btnOpenLeads, url: `${baseUrl}/admin/dashboard?tab=people#leads` }]);
+  rows.push([
+    { text: L.btnStatus, callback_data: "nav:status" },
+    { text: L.btnMenu, callback_data: "nav:menu" },
+  ]);
+  return rows;
 }
 
 export function teacherStatusText(lang: Lang, s: TeacherStatus): string {
@@ -934,6 +1303,7 @@ export function adminSummaryText(lang: Lang, s: AdminSummary, mode: "daily" | "s
   const L = tr(lang);
   return joinLines([
     `📊 <b>${L.adminTitle(mode)}</b> · ${fmtDate(s.day, lang)}`,
+    s.openLeads != null || s.newLeadsToday != null ? `• ${L.adminLeadsLine(s.openLeads ?? 0, s.newLeadsToday ?? 0)}` : null,
     `• ${L.adminNewStudents(s.newStudents)}`,
     `• ${L.adminPlacements(s.placementsFinished)}`,
     `• ${L.adminReviews(s.reviewsWaiting)}`,

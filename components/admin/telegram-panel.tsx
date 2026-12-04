@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, History, Loader2, RefreshCw, Send, Webhook, XCircle } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, History, Loader2, Megaphone, RefreshCw, Send, Sparkles, Webhook, XCircle } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { cronRunView } from "@/lib/telegram/cron-runs";
 import type { CronRunInfo, LinkRole, TelegramAdminStatus } from "@/lib/telegram/types";
@@ -87,9 +87,22 @@ const Code = ({ children }: { children: React.ReactNode }) => (
   <code className="rounded bg-white/10 px-1.5 py-0.5 text-[0.8em] text-averna-cyan">{children}</code>
 );
 
+type BroadcastAudience = "all" | "student" | "teacher" | "parent";
+
+const AUDIENCE_OPTIONS: { id: BroadcastAudience; label: string }[] = [
+  { id: "all", label: "Hammaga" },
+  { id: "student", label: "Oʻquvchilarga" },
+  { id: "teacher", label: "Oʻqituvchilarga" },
+  { id: "parent", label: "Ota-onalarga" },
+];
+
 export function TelegramPanel({ initial }: { initial: TelegramAdminStatus | null }) {
   const [status, setStatus] = useState<TelegramAdminStatus | null>(initial);
-  const [busy, setBusy] = useState<"refresh" | "set_webhook" | "test_message" | null>(null);
+  const [busy, setBusy] = useState<"refresh" | "set_webhook" | "test_message" | "sync_profile" | "broadcast" | null>(null);
+  const [audience, setAudience] = useState<BroadcastAudience>("student");
+  const [broadcastTitle, setBroadcastTitle] = useState("");
+  const [broadcastMsg, setBroadcastMsg] = useState("");
+  const [showGuide, setShowGuide] = useState(false);
 
   const refresh = async () => {
     setBusy("refresh");
@@ -105,7 +118,7 @@ export function TelegramPanel({ initial }: { initial: TelegramAdminStatus | null
     }
   };
 
-  const run = async (action: "set_webhook" | "test_message") => {
+  const run = async (action: "set_webhook" | "test_message" | "sync_profile") => {
     setBusy(action);
     try {
       const res = await fetch("/api/admin/telegram", {
@@ -119,6 +132,37 @@ export function TelegramPanel({ initial }: { initial: TelegramAdminStatus | null
       toast.success(body.message || "Bajarildi.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Amalni bajarib boʻlmadi.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sendBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (broadcastMsg.trim().length < 3) {
+      toast.error("Xabar matni kamida 3 ta belgi boʻlishi kerak.");
+      return;
+    }
+    setBusy("broadcast");
+    try {
+      const res = await fetch("/api/admin/telegram", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "broadcast",
+          audience,
+          title: broadcastTitle.trim() || undefined,
+          message: broadcastMsg.trim(),
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string; status?: TelegramAdminStatus | null } | null;
+      if (body?.status) setStatus(body.status);
+      if (!res.ok || !body?.ok) throw new Error(body?.error || `Server xatosi (${res.status}).`);
+      toast.success(body.message || "Eʼlon yuborildi.");
+      setBroadcastTitle("");
+      setBroadcastMsg("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Eʼlon yuborilmadi.");
     } finally {
       setBusy(null);
     }
@@ -291,9 +335,17 @@ export function TelegramPanel({ initial }: { initial: TelegramAdminStatus | null
             type="button"
             onClick={() => void run("set_webhook")}
             disabled={!!busy || !canSetWebhook}
-            className={`${BTN} neon-button bg-averna-primary text-white hover:bg-averna-light`}
+            className={`${BTN} bg-averna-primary text-white hover:bg-averna-light`}
           >
             {busy === "set_webhook" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Webhook className="h-4 w-4" />} Webhookni oʻrnatish
+          </button>
+          <button
+            type="button"
+            onClick={() => void run("sync_profile")}
+            disabled={!!busy || !config.token}
+            className={`${BTN} border border-averna-cyan/35 bg-averna-cyan/10 text-averna-cyan hover:bg-averna-cyan/20`}
+          >
+            {busy === "sync_profile" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Menyu va profilni yangilash
           </button>
           <button
             type="button"
@@ -335,6 +387,104 @@ export function TelegramPanel({ initial }: { initial: TelegramAdminStatus | null
             .
           </p>
         </div>
+      </section>
+
+      {/* Quick Broadcast */}
+      <section className="glass rounded-2xl border border-white/10 p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+            <Megaphone className="h-5 w-5 text-averna-cyan" /> Tezkor Telegram xabar yuborish
+          </h2>
+          <span className="text-xs text-gray-400">
+            Faol qabul qiluvchilar:{" "}
+            <strong className="text-white">
+              {audience === "all" ? totalActive : counts[audience].active}
+            </strong>
+          </span>
+        </div>
+        <form onSubmit={(e) => void sendBroadcast(e)} className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {AUDIENCE_OPTIONS.map((opt) => {
+              const count = opt.id === "all" ? totalActive : counts[opt.id].active;
+              const active = audience === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAudience(opt.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-averna-primary text-white"
+                      : "border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
+                  }`}
+                >
+                  {opt.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <input
+            type="text"
+            value={broadcastTitle}
+            onChange={(e) => setBroadcastTitle(e.target.value)}
+            maxLength={120}
+            placeholder="Sarlavha (ixtiyoriy, masalan: 📢 Muhim eʼlon)"
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-sm text-white placeholder:text-gray-500 focus:border-averna-cyan/50 focus:outline-none"
+          />
+          <textarea
+            rows={3}
+            value={broadcastMsg}
+            onChange={(e) => setBroadcastMsg(e.target.value)}
+            maxLength={1000}
+            placeholder="Xabar matnini yozing… (oʻquvchilar, oʻqituvchilar yoki ota-onalarning Telegramʼiga darhol boradi)"
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-averna-cyan/50 focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-gray-500">{broadcastMsg.length}/1000 belgi</span>
+            <button
+              type="submit"
+              disabled={!!busy || !config.token || broadcastMsg.trim().length < 3 || (audience === "all" ? totalActive : counts[audience].active) === 0}
+              className={`${BTN} bg-averna-primary text-white hover:bg-averna-light`}
+            >
+              {busy === "broadcast" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Xabarni yuborish
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* BotFather Setup / Swap Guide */}
+      <section className="glass rounded-2xl border border-white/10 p-5">
+        <button
+          type="button"
+          onClick={() => setShowGuide((v) => !v)}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2 text-base font-bold text-white">
+            <BookOpen className="h-5 w-5 text-averna-cyan" /> Yangi Telegram bot yaratish yoki almashtirish (@BotFather)
+          </span>
+          <span className="text-xs font-medium text-averna-cyan">{showGuide ? "Yopish" : "Qoʻllanmani ochish"}</span>
+        </button>
+        {showGuide && (
+          <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-300">
+            <li>
+              Telegramʼda <Code>@BotFather</Code> ga kiring, <Code>/newbot</Code> yuboring, nom (masalan <Code>Averna IELTS</Code>) va username (masalan <Code>AvernaIELTSBot</Code>) tanlang.
+            </li>
+            <li>
+              Vercel loyihangizda <strong>Settings → Environment Variables</strong> boʻlimiga 3 ta qiymatni yozing:
+              <div className="mt-1.5 space-y-1 text-xs text-gray-400">
+                <div>• <Code>TELEGRAM_BOT_TOKEN</Code> — BotFather bergan token</div>
+                <div>• <Code>TELEGRAM_BOT_USERNAME</Code> — bot usernameʼi <Code>@</Code> belgisisiz</div>
+                <div>• <Code>TELEGRAM_WEBHOOK_SECRET</Code> — 32+ belgili tasodifiy sirli kalit (A–Z, a–z, 0–9, _, -)</div>
+              </div>
+            </li>
+            <li>
+              Vercelʼda <strong>Redeploy</strong> qiling (yangi oʻzgaruvchilar kuchga kirishi uchun).
+            </li>
+            <li>
+              Shu sahifaga qaytib <strong>Webhookni oʻrnatish</strong> tugmasini bosing — bot menyusi (<Code>/menu</Code>, <Code>/status</Code>, <Code>/homework</Code>, <Code>/quiz</Code>, <Code>/reviews</Code>, <Code>/leads</Code>) va profil tavsifi avtomatik sozlanadi!
+            </li>
+          </ol>
+        )}
       </section>
     </div>
   );

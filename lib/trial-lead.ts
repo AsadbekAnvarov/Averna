@@ -78,7 +78,7 @@ export async function createTrialLead(req: TrialRequest & { phone: string }): Pr
       type: "system",
       title: "Yangi ariza: bepul sinov darsi",
       message: `${req.name}, ${req.phone}${when ? ` · ${when}` : ""}`,
-      link: "/admin/dashboard?tab=people",
+      link: "/admin/dashboard?tab=people#leads",
     }
   );
 }

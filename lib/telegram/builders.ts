@@ -212,20 +212,71 @@ export interface StudentStatus {
   next: DueItem | null;
   /** How many homework are still to submit. */
   pending: number;
+  /** Latest IELTS band per skill (when tests exist). */
+  latestBands?: Partial<Record<Skill, number>>;
+  /** Rounded IELTS overall band across available skills. */
+  overallBand?: number | null;
 }
 
 export function buildStudentStatus(
   student: StreakRow & { name: string | null },
   next: { title: string | null; contentTitle?: string | null; dueDate: Date } | null,
   pending: number,
-  now: Date
+  now: Date,
+  latestBands?: Partial<Record<Skill, number>>
 ): StudentStatus {
+  const vals = latestBands ? (Object.values(latestBands).filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0)) : [];
+  const overallBand = vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 2) / 2 : null;
   return {
     name: personName(student.name),
     streak: streakNow(student, now),
     next: next ? { title: homeworkTitle(next), dueDate: next.dueDate } : null,
     pending: Math.max(next ? 1 : 0, Math.floor(pending) || 0),
+    ...(vals.length ? { latestBands, overallBand } : {}),
   };
+}
+
+export interface StudentHomeworkItem {
+  id: string;
+  title: string;
+  dueDate: Date;
+  overdue: boolean;
+}
+
+export interface StudentHomeworkList {
+  name: string;
+  items: StudentHomeworkItem[];
+  total: number;
+}
+
+export interface TeacherReviewItem {
+  testId: string;
+  studentName: string;
+  groupName: string | null;
+  skill: "WRITING" | "SPEAKING";
+  label: string;
+  aiBand: number | null;
+  submittedAt: Date;
+}
+
+export interface TeacherReviewsSummary {
+  total: number;
+  items: TeacherReviewItem[];
+}
+
+export interface AdminLeadItem {
+  id: string;
+  fullName: string;
+  phone: string;
+  status: string;
+  note: string | null;
+  createdAt: Date;
+  fromWebsite: boolean;
+}
+
+export interface AdminLeadsSummary {
+  openCount: number;
+  items: AdminLeadItem[];
 }
 
 // ---------------------------------------------------------------------------
@@ -306,6 +357,10 @@ export interface AdminSummary {
   placementsFinished: number;
   reviewsWaiting: number;
   homeworkCreated: number;
+  /** New trial lesson / admissions leads created today (Tashkent day). */
+  newLeadsToday?: number;
+  /** Total currently open (status = NEW) trial / admissions leads. */
+  openLeads?: number;
 }
 
 // ---------------------------------------------------------------------------

@@ -7,11 +7,12 @@
 
 import { STALE_RUN_MS } from "@/lib/cron/once";
 import { db } from "@/lib/db";
-import { getMe, getWebhookInfo, sendMessage, setMyCommands, setWebhook } from "./api";
-import { appBaseUrl, botToken, botUsername, publicOrigin, telegramConfig, webhookSecret, WEBHOOK_PATH } from "./config";
+import { getMe, getWebhookInfo, sendMessage, setMyCommands, setMyDescription, setMyShortDescription, setWebhook } from "./api";
+import { appBaseUrl, appLink, botToken, botUsername, publicOrigin, telegramConfig, webhookSecret, WEBHOOK_PATH } from "./config";
 import { readCronRun } from "./cron-runs";
-import { asLang, BOT_COMMANDS, testMessageText } from "./messages";
+import { asLang, BOT_COMMANDS, BOT_DESCRIPTIONS, BOT_SHORT_DESCRIPTIONS, notificationText, openAppKeyboard, testMessageText } from "./messages";
 import { markChatsInactive } from "./notify";
+import { sendBatch, type Outgoing } from "./outbox";
 import type { CronRunInfo, LinkRole, RoleCounts, TelegramAdminStatus } from "./types";
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
@@ -135,10 +136,41 @@ export async function telegramAdminStatus(origin: string | null, userId: string)
   };
 }
 
+/** Sync "/" command menu + welcome description + About bio in UZ, RU, and EN. */
+export async function syncBotProfile(): Promise<Result> {
+  if (!botToken()) return { ok: false, error: "TELEGRAM_BOT_TOKEN oʻrnatilmagan." };
+  const opts = { timeoutMs: 5000, retries: 0 };
+  const results = await Promise.all([
+    setMyCommands(BOT_COMMANDS.uz, undefined, opts),
+    setMyCommands(BOT_COMMANDS.uz, "uz", opts),
+    setMyCommands(BOT_COMMANDS.ru, "ru", opts),
+    setMyCommands(BOT_COMMANDS.en, "en", opts),
+    setMyDescription(BOT_DESCRIPTIONS.uz, undefined, opts),
+    setMyDescription(BOT_DESCRIPTIONS.uz, "uz", opts),
+    setMyDescription(BOT_DESCRIPTIONS.ru, "ru", opts),
+    setMyDescription(BOT_DESCRIPTIONS.en, "en", opts),
+    setMyShortDescription(BOT_SHORT_DESCRIPTIONS.uz, undefined, opts),
+    setMyShortDescription(BOT_SHORT_DESCRIPTIONS.uz, "uz", opts),
+    setMyShortDescription(BOT_SHORT_DESCRIPTIONS.ru, "ru", opts),
+    setMyShortDescription(BOT_SHORT_DESCRIPTIONS.en, "en", opts),
+  ]);
+  const failed = results.filter((r) => !r.ok);
+  if (failed.length === results.length) {
+    return { ok: false, error: `Bot profili yangilanmadi: ${failed[0]?.ok === false ? failed[0].description : "xato"}` };
+  }
+  return {
+    ok: true,
+    message:
+      failed.length === 0
+        ? "Bot menyusi, tavsifi va profili (UZ / RU / EN) muvaffaqiyatli yangilandi."
+        : `Bot menyusi yangilandi (${results.length - failed.length}/${results.length} qism).`,
+  };
+}
+
 /**
- * setWebhook(<webhookTargetUrl>, secret) + the "/" command menu (uz default,
- * ru, en). Refused on a preview deployment: the one bot must never point at a
- * preview (Deployment Protection answers 401, the bot goes quiet).
+ * setWebhook(<webhookTargetUrl>, secret) + the "/" command menu + profile
+ * descriptions (uz default, ru, en). Refused on a preview deployment: the one
+ * bot must never point at a preview (Deployment Protection answers 401).
  */
 export async function installWebhook(origin: string | null): Promise<Result> {
   if (isPreviewDeployment()) {
@@ -163,14 +195,65 @@ export async function installWebhook(origin: string | null): Promise<Result> {
   }
   const r = await setWebhook(url, secret);
   if (!r.ok) return { ok: false, error: `Telegram rad etdi: ${r.description}` };
-  const menus = await Promise.all([
-    setMyCommands(BOT_COMMANDS.uz, undefined, { timeoutMs: 4000, retries: 0 }),
-    setMyCommands(BOT_COMMANDS.uz, "uz", { timeoutMs: 4000, retries: 0 }),
-    setMyCommands(BOT_COMMANDS.ru, "ru", { timeoutMs: 4000, retries: 0 }),
-    setMyCommands(BOT_COMMANDS.en, "en", { timeoutMs: 4000, retries: 0 }),
-  ]);
-  const menuOk = menus.every((m) => m.ok);
-  return { ok: true, message: `Webhook oʻrnatildi: ${url}${menuOk ? "" : " (buyruqlar menyusi yangilanmadi)"}` };
+  const prof = await syncBotProfile();
+  return { ok: true, message: `Webhook oʻrnatildi: ${url}${prof.ok ? " · menyu va profil yangilandi" : " (menyu yangilanmadi)"}` };
+}
+
+export type BroadcastAudience = "all" | "student" | "teacher" | "parent";
+const VALID_AUDIENCES = new Set<BroadcastAudience>(["all", "student", "teacher", "parent"]);
+
+/** Send a school announcement directly via Telegram to linked chats of the chosen role. */
+export async function sendAdminBroadcast(input: { audience: unknown; message: unknown; title?: unknown }): Promise<Result> {
+  if (!botToken()) return { ok: false, error: "TELEGRAM_BOT_TOKEN oʻrnatilmagan." };
+  const audience = typeof input.audience === "string" && VALID_AUDIENCES.has(input.audience as BroadcastAudience)
+    ? (input.audience as BroadcastAudience)
+    : null;
+  if (!audience) return { ok: false, error: "Auditoriya notoʻgʻri tanlangan." };
+
+  const rawText = typeof input.message === "string" ? input.message.trim() : "";
+  if (rawText.length < 3) return { ok: false, error: "Xabar matni juda qisqa (kamida 3 ta belgi)." };
+  if (rawText.length > 1000) return { ok: false, error: "Xabar matni 1000 ta belgidan oshmasligi kerak." };
+  const rawTitle = typeof input.title === "string" && input.title.trim() ? input.title.trim().slice(0, 120) : "📢 Averna IELTS";
+
+  const where = audience === "all" ? { active: true } : { active: true, role: audience };
+  const rows: { chatId: string; language: string; role: string }[] = await db.telegramLink.findMany({
+    where,
+    select: { chatId: true, language: true, role: true },
+  });
+  const byChat = new Map<string, { chatId: string; language: string; role: string }>();
+  for (const r of rows) {
+    if (!byChat.has(r.chatId)) byChat.set(r.chatId, r);
+  }
+  if (!byChat.size) {
+    return { ok: false, error: "Tanlangan auditoriyada faol ulangan Telegram chatlari yoʻq." };
+  }
+
+  const base = appBaseUrl();
+  const formatted = notificationText(rawTitle, rawText);
+  const out: Outgoing[] = Array.from(byChat.values()).map((r) => {
+    const dest = r.role === "teacher" ? "/teacher/dashboard" : r.role === "admin" ? "/admin/dashboard" : r.role === "student" ? "/dashboard" : null;
+    return {
+      chatId: r.chatId,
+      text: formatted,
+      keyboard: dest ? openAppKeyboard(asLang(r.language), appLink(dest, base)) : undefined,
+    };
+  });
+
+  const deadline = Date.now() + 30_000;
+  const res = await sendBatch(out, {
+    timeoutMs: 4000,
+    retries: 1,
+    deadline: () => deadline,
+    onGone: markChatsInactive,
+  });
+
+  const parts = [`${res.sent}/${out.length} ta chatga yuborildi`];
+  if (res.gone > 0) parts.push(`${res.gone} ta bloklangan`);
+  if (res.failed > 0) parts.push(`${res.failed} ta xato`);
+  if (res.skipped > 0) parts.push(`${res.skipped} ta vaqt yetmadi`);
+  return res.sent > 0
+    ? { ok: true, message: `Eʼlon yuborildi: ${parts.join(", ")}.` }
+    : { ok: false, error: `Yuborilmadi: ${parts.join(", ")}.` };
 }
 
 /** A test message to the signed-in admin's own linked chat. */

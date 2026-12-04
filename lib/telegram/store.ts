@@ -12,7 +12,15 @@ import { appBaseUrl } from "./config";
 import { asLang, displacedNotice, langForRole } from "./messages";
 import { markChatsInactive } from "./notify";
 import { defaultPrefs } from "./prefs";
-import { loadAdminSummary, loadStudentStatus, loadTeacherStatus, loadWeeklyReports } from "./reports";
+import {
+  loadAdminLeads,
+  loadAdminSummary,
+  loadStaffReviewQueue,
+  loadStudentHomeworkList,
+  loadStudentStatus,
+  loadTeacherStatus,
+  loadWeeklyReports,
+} from "./reports";
 import type { BotApi, BotDeps, BotStore, ChatInfo, ChatLink, ParentLinkResult, RedeemResult, StatusData, UserLinkResult } from "./webhook";
 import { asRole, USER_LINK_ROLE, type CodeKind, type Lang, type UserLinkRole } from "./types";
 
@@ -191,9 +199,32 @@ export function createBotStore(): BotStore {
       await db.telegramLink.updateMany({ where: { chatId, role: "parent" }, data: { language } });
     },
 
+    async setChatLanguage(chatId, language) {
+      await db.telegramLink.updateMany({ where: { chatId }, data: { language } });
+    },
+
     async removeParentLinks(chatId, studentId) {
       // Always scoped to this chat: a button press can't reach another chat's links.
       await db.telegramLink.deleteMany({ where: { chatId, role: "parent", ...(studentId ? { studentId } : {}) } });
+    },
+
+    async studentHomework(userId, now) {
+      return loadStudentHomeworkList(userId, now);
+    },
+
+    async staffReviews(userId, role) {
+      return loadStaffReviewQueue(userId, role);
+    },
+
+    async adminLeads() {
+      return loadAdminLeads();
+    },
+
+    async updateLeadStatus(leadId, status) {
+      const existing = await db.financeLead.findUnique({ where: { id: leadId }, select: { id: true, fullName: true } });
+      if (!existing) return { ok: false };
+      await db.financeLead.update({ where: { id: leadId }, data: { status } });
+      return { ok: true, fullName: existing.fullName };
     },
 
     async status(link, now): Promise<StatusData | null> {

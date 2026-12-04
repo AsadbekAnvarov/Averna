@@ -213,3 +213,17 @@ export function getMe(opts: CallOptions = {}): Promise<TgResult<TgUser>> {
 export function setMyCommands(commands: TgCommand[], languageCode?: string, opts: CallOptions = {}): Promise<TgResult<boolean>> {
   return callApi<boolean>("setMyCommands", { commands, ...(languageCode ? { language_code: languageCode } : {}) }, opts);
 }
+
+/** The bot's welcome screen description (shown before /start). */
+export function setMyDescription(description: string, languageCode?: string, opts: CallOptions = {}): Promise<TgResult<boolean>> {
+  return callApi<boolean>("setMyDescription", { description: description.slice(0, 512), ...(languageCode ? { language_code: languageCode } : {}) }, opts);
+}
+
+/** The bot's short About bio (shown on the bot's profile page). */
+export function setMyShortDescription(shortDescription: string, languageCode?: string, opts: CallOptions = {}): Promise<TgResult<boolean>> {
+  return callApi<boolean>(
+    "setMyShortDescription",
+    { short_description: shortDescription.slice(0, 120), ...(languageCode ? { language_code: languageCode } : {}) },
+    opts
+  );
+}
