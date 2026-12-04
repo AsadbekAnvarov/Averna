@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getDashboardHomework, getDashboardStudent } from "@/lib/dashboard/data";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import { StudentAttentionBar } from "@/components/dashboard/student-attention-bar";
 import { DaypartAmbiance } from "@/components/dashboard/daypart-ambiance";
@@ -48,10 +47,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     <div className="min-h-screen premium-gradient dashboard-anim">
       <DaypartAmbiance />
       <SeasonalDecor />
-      <div className="container relative z-10 mx-auto px-4 py-3 sm:py-5 max-w-7xl pb-8 lg:pb-6">
+      <div className="container relative z-10 mx-auto px-4 py-2 sm:py-4 max-w-7xl pb-8 lg:pb-6">
         <h1 className="sr-only">Student dashboard</h1>
         <DashboardHeader
           user={student.user}
+          title="Today"
           tools={
             <>
               <DashboardPreferences />
@@ -60,9 +60,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           }
         />
 
-        {/* What needs you today (swipes sideways on phones) */}
-        <div className="mb-3">
-          <Suspense fallback={<div className="h-8" />}>
+        {/* Compact focus strip */}
+        <div className="mb-3 sm:mb-4">
+          <Suspense fallback={<div className="h-9" />}>
             <StudentAttentionBar
               userId={session.user.id}
               homeworkDue={counts.upcoming}
@@ -83,7 +83,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           </div>
         )}
 
-        <DashboardTabs>{children}</DashboardTabs>
+        <main aria-label="Today" className="tab-stagger space-y-4 sm:space-y-5">
+          {children}
+        </main>
       </div>
       <OnboardingWizard />
       <OnboardingTour />

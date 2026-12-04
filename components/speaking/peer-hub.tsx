@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Loader2, Radio, Search, ShieldCheck, Users, X } from "lucide-react";
+import { Bot, Clock, Loader2, Radio, Search, ShieldCheck, Users, X } from "lucide-react";
 import { MicCheck, type MicState } from "@/components/speaking/mic-check";
 import { FORMAT_INFO } from "@/lib/speaking/formats";
 import { PEER_FORMATS, type PeerFormat } from "@/lib/speaking/matching";
@@ -34,6 +34,31 @@ const POLL_MS = 3000;
 const PRESENCE_MS = 15000;
 const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
 
+/** Computes a calm countdown until the next 19:00 Fergana (UTC+5) Speaking Lobby window. */
+function countdownToSpeakingLobby(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tashkent",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  const nowMin = h * 60 + m;
+  const startMin = 19 * 60;
+  const endMin = 21 * 60;
+  if (nowMin >= startMin && nowMin < endMin) {
+    const left = endMin - nowMin;
+    const lh = Math.floor(left / 60);
+    const lm = left % 60;
+    return lh > 0 ? `${lh}h ${lm}m left tonight` : `${lm}m left tonight`;
+  }
+  const diff = nowMin < startMin ? startMin - nowMin : 24 * 60 - nowMin + startMin;
+  const dh = Math.floor(diff / 60);
+  const dm = diff % 60;
+  return dh > 0 ? `opens in ${dh}h ${dm}m` : `opens in ${dm}m`;
+}
+
 export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initialLooking, speakingTimeLive }: PeerHubProps) {
   const router = useRouter();
   const [format, setFormat] = useState<PeerFormat>("conversation");
@@ -45,8 +70,16 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
   const [error, setError] = useState(paused ? pausedMessage : "");
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [mic, setMic] = useState<MicState>("unknown");
+  const [lobbyCountdown, setLobbyCountdown] = useState<string>("");
   const phaseRef = useRef<Phase>("idle");
   phaseRef.current = phase;
+
+  useEffect(() => {
+    const tick = () => setLobbyCountdown(countdownToSpeakingLobby(new Date()));
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const apply = useCallback(
     (d: MatchStatus, fromWaiting: boolean) => {
@@ -145,25 +178,33 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
   const ss = String(waitingSec % 60).padStart(2, "0");
 
   return (
-    <section aria-labelledby="peer-hero-title" className="av-panel rounded-2xl border border-averna-pink/30 p-4 sm:p-6">
+    <section aria-labelledby="peer-hero-title" className="av-panel rounded-2xl border border-white/10 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-averna-pink">
-          <Users className="h-4 w-4" aria-hidden /> 1-on-1 speaking
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-averna-neon">
+          <Users className="h-4 w-4" aria-hidden /> Daily Speaking Lobby · 19:00–21:00 Fergana
         </p>
-        {speakingTimeLive && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
-            <Radio className="h-3 w-3" aria-hidden /> Speaking Time is live
+        {speakingTimeLive ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-averna-neon/20 border border-averna-neon/40 px-2.5 py-0.5 text-[11px] font-semibold text-averna-neon">
+            <Radio className="h-3 w-3" aria-hidden /> Live now{lobbyCountdown ? ` · ${lobbyCountdown}` : ""}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+            <Clock className="h-3 w-3" aria-hidden /> Next lobby at 19:00{lobbyCountdown ? ` (${lobbyCountdown})` : ""}
           </span>
         )}
-        <span className="ml-auto text-xs text-gray-300" aria-live="polite">
-          {looking === 1 ? "1 student looking right now" : `${looking} students looking right now`}
-        </span>
+        {looking > 0 && (
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-averna-neon/15 px-2.5 py-0.5 text-xs font-medium text-averna-neon" aria-live="polite">
+            {looking === 1 ? "1 classmate ready now" : `${looking} classmates ready now`}
+          </span>
+        )}
       </div>
-      <h1 id="peer-hero-title" className="mt-2 text-2xl font-semibold text-white sm:text-3xl">
+      <h2 id="peer-hero-title" className="mt-2.5 text-xl font-semibold text-white sm:text-2xl">
         Speak with a partner
-      </h1>
+      </h2>
       <p className="mt-1 text-sm text-gray-300">
-        Get paired with another Averna student near your level and practise out loud, with clear roles and timers.
+        {speakingTimeLive
+          ? "Classmates are gathering now — get paired near your level with clear IELTS roles and timers."
+          : "Most classmates join during the 19:00–21:00 Fergana window, or you can test your microphone and match anytime."}
       </p>
       {levelLabel && mode === "student" && (
         <p className="mt-2 text-sm text-averna-cyan">
@@ -192,7 +233,7 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
                 <label
                   key={f}
                   className={`flex min-h-[44px] cursor-pointer gap-3 rounded-xl border p-3 text-sm transition ${
-                    format === f ? "border-averna-pink bg-averna-pink/10" : "border-white/10 hover:border-white/30"
+                    format === f ? "border-averna-neon bg-averna-neon/10" : "border-white/10 hover:border-white/30"
                   }`}
                 >
                   <input
@@ -201,7 +242,7 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
                     value={f}
                     checked={format === f}
                     onChange={() => setFormat(f)}
-                    className="mt-1 accent-averna-pink"
+                    className="mt-1 accent-averna-neon"
                   />
                   <span>
                     <span className="block font-semibold text-white">
@@ -224,7 +265,7 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
                 type="button"
                 onClick={find}
                 disabled={!canFind}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-averna-pink px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-averna-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-averna-light disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {phase === "joining" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Search className="h-4 w-4" aria-hidden />}
                 Find a partner

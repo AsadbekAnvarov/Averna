@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PenTool, FileText, Clock, Target, ArrowRight, Scale, Shuffle, Timer } from "lucide-react";
+import { PenTool, FileText, Clock, Target, ArrowRight, Scale, Shuffle, Timer, ScanLine, BookMarked } from "lucide-react";
 import Link from "next/link";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 
@@ -147,7 +147,7 @@ export default async function WritingPage() {
           {tasks.map((task) => (
             <Card
               key={task.id}
-              className={`glass border-${task.color}-500/30 hover:shadow-neon-green transition-all duration-300 hover:scale-105`}
+              className="glass border-white/10 hover:border-averna-neon/40 transition-colors duration-200"
             >
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -190,6 +190,48 @@ export default async function WritingPage() {
             </Card>
           ))}
         </div>
+
+        {/* Writing AI Tools (direct entry from Writing skill) */}
+        <section aria-label="Writing AI tools" className="mt-6 animate-fade-in">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Writing AI tools</h2>
+              <p className="text-xs text-gray-400">Check an existing essay or review past corrections</p>
+            </div>
+            <Link href="/coach" className="text-xs font-semibold text-averna-neon hover:underline">
+              All AI coaches →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link
+              href="/studio/essay-xray"
+              className="av-panel group flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-averna-neon/40"
+            >
+              <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-averna-neon/15 text-averna-neon">
+                <ScanLine className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-white">Essay X-Ray</span>
+                <span className="block text-xs text-gray-400">Paste any essay for examiner-style diagnosis</span>
+              </span>
+              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            </Link>
+
+            <Link
+              href="/studio/mistakes"
+              className="av-panel group flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-averna-cyan/40"
+            >
+              <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-averna-cyan/15 text-averna-cyan">
+                <BookMarked className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-white">Correction Studio</span>
+                <span className="block text-xs text-gray-400">Rewrite and master your saved writing fixes</span>
+              </span>
+              <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            </Link>
+          </div>
+        </section>
 
         {/* AI Assessment Info */}
         <Card className="glass border-averna-primary/30 mt-6 animate-fade-in">

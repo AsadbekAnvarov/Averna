@@ -15,6 +15,7 @@ vi.mock("@/lib/db", () => ({ db: { student: { findUnique: async () => ({ id: "st
 vi.mock("@/components/theme/theme-provider", () => ({ useTheme: () => ({ mode: "dark", toggleMode: vi.fn() }) }));
 vi.mock("@/components/settings/settings-panel", () => ({ SettingsPanel: ({ account }: { account?: ReactNode }) => <>{account}<p>Display settings</p></> }));
 vi.mock("@/components/settings/telegram-connect", () => ({ TelegramConnect: () => <p>Telegram settings</p> }));
+vi.mock("@/components/dashboard/averna-ai-section", () => ({ AvernaAiSection: () => <p>Averna AI chat</p> }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children?: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 import { STUDIO_TOOLS } from "@/components/studio/studio-tools";
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -131,14 +132,14 @@ describe("AI Coach hub (/coach)", () => {
     m.tutoring = false;
     render(await CoachPage());
     expect(screen.queryByRole("article", { name: /1-on-1 tutoring/ })).toBeNull();
-    expect(screen.getByRole("article", { name: /Speaking partner/ })).toBeTruthy();
-    expect(screen.getByText("Practise with a classmate")).toBeTruthy();
+    expect(screen.getByRole("article", { name: /Speaking Lobby/ })).toBeTruthy();
+    expect(screen.getByText(/daily classmate speaking lobby/i)).toBeTruthy();
     m.tutoring = true;
   });
   it("is linked from the student sidebar and the phone tab bar", () => {
     const { container } = render(<AppSidebar />);
     expect(container.querySelector('aside a[href="/coach"]')?.textContent).toContain("AI Coach");
-    expect(container.querySelector('nav[aria-label="Primary"] a[href="/coach"]')?.textContent).toBe("Coach");
+    expect(container.querySelector('nav[aria-label="Primary"] a[href="/coach"]')?.textContent).toBe("AI");
   });
   it.each([["TEACHER", "/teacher/dashboard"], ["ADMIN", "/admin/dashboard"]])("sends %s to their own dashboard", async (role, destination) => {
     m.auth.mockResolvedValue({ user: { id: "demo", role } });

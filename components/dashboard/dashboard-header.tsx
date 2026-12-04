@@ -1,5 +1,4 @@
 import { signOut } from "@/lib/auth";
-import { Logo } from "@/components/logo";
 import { NotificationBell } from "@/components/notification-bell";
 import { TashkentClock } from "@/components/tashkent-clock";
 import { UserAvatarDropdown } from "@/components/user-avatar-dropdown";
@@ -10,32 +9,32 @@ interface DashboardHeaderProps {
     email: string;
     image: string | null;
   };
-  /** Small page tools (Customize, live refresh…) — left on phones, right on desktop. */
+  /** Optional concise page title shown on the left on desktop (no duplicate logo). */
+  title?: string;
+  /** Compact page tools (Customize, live refresh…). */
   tools?: React.ReactNode;
 }
 
 /**
- * Student dashboard header: logo, page tools, clock, notifications and the
- * avatar menu. The caller (app/dashboard/layout.tsx) passes a fresh user row,
- * read from the DB in this same request, so the avatar is used as-is with no
- * second lookup.
+ * Compact 1-row student dashboard utility header.
+ * The Averna brand already lives in the left sidebar (desktop) and top bar (mobile),
+ * so this row stays calm, slim and focused on utility controls.
  */
-export function DashboardHeader({ user, tools }: DashboardHeaderProps) {
+export function DashboardHeader({ user, title = "Today", tools }: DashboardHeaderProps) {
   return (
-    <header className="flex items-center gap-3 mb-3 lg:mb-4 animate-fade-in">
-      {/* The mobile top app bar already shows the brand — no duplicate logo on phones. */}
-      <div className="hidden lg:block"><Logo href="/dashboard" size={40} className="text-xl" /></div>
+    <header className="flex h-12 sm:h-14 items-center gap-2 sm:gap-3 mb-2 sm:mb-3 animate-fade-in">
+      <div className="hidden lg:flex items-center gap-2 min-w-0">
+        <span className="text-lg font-semibold tracking-tight text-white truncate">{title}</span>
+      </div>
 
-      {tools && <div className="flex min-w-0 items-center gap-4 lg:ml-auto">{tools}</div>}
+      {tools && <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 lg:ml-auto">{tools}</div>}
 
-      <div className="ml-auto lg:ml-0 flex items-center gap-2">
+      <div className="ml-auto lg:ml-0 flex items-center gap-1.5 sm:gap-2">
         <TashkentClock />
         <NotificationBell />
-        {/* Only the fields the client menu needs: the caller's row is the full user record. */}
         <UserAvatarDropdown user={{ name: user.name, email: user.email, image: user.image }} role="STUDENT" />
       </div>
 
-      {/* Hidden sign-out form for the dropdown */}
       <form
         id="signout-form"
         className="hidden"

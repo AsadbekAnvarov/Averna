@@ -11,6 +11,7 @@ export const PROTECTED_PREFIXES = [
   "/learning",
   "/learning-dna",
   "/studio",
+  "/arcade",
   "/coach",
   "/progress",
   "/profile",

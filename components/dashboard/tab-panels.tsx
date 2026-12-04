@@ -5,7 +5,8 @@
  * and the homework list come from React cache (shared with the layout).
  */
 import { Suspense } from "react";
-import { Dumbbell, Gamepad2, Newspaper } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Bot, Dumbbell, Gamepad2, Newspaper, TrendingUp } from "lucide-react";
 import { db } from "@/lib/db";
 import { getGlobalRank } from "@/lib/db-helpers";
 import { BUDGETED_ACTIONS } from "@/lib/engine/xp-engine";
@@ -90,6 +91,52 @@ export async function HomeTab({ student }: TabPanelProps) {
       <Suspense fallback={<ProgressionSkeleton rows={3} />}>
         <ProgressionHome studentId={student.id} homework={<UpcomingHomework homework={hw.shown} counts={hw.counts} />} />
       </Suspense>
+
+      {/* Calm shortcuts to the dedicated hubs (replaces the old redundant dashboard tabs) */}
+      <nav aria-label="Quick hubs" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link
+          href="/coach"
+          className="av-panel group flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-averna-neon/40"
+        >
+          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-averna-neon/12 text-averna-neon">
+            <Bot className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-white">AI Coach</span>
+            <span className="block truncate text-xs text-gray-400">Averna AI, Essay X-Ray & Examiner</span>
+          </span>
+          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
+
+        <Link
+          href="/progress"
+          className="av-panel group flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-averna-cyan/40"
+        >
+          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-averna-cyan/12 text-averna-cyan">
+            <TrendingUp className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-white">Full Progress</span>
+            <span className="block truncate text-xs text-gray-400">Band forecast, skills & Learning DNA</span>
+          </span>
+          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
+
+        <Link
+          href="/arcade"
+          data-gamified=""
+          className="av-panel group flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 p-4 transition-colors hover:border-amber-400/40"
+        >
+          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-400/12 text-amber-400">
+            <Gamepad2 className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-white">Arcade & Rewards</span>
+            <span className="block truncate text-xs text-gray-400">Word games, quests, spin & prizes</span>
+          </span>
+          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
+      </nav>
     </>
   );
 }

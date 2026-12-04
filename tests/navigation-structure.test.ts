@@ -35,8 +35,10 @@ const FORMER_STUDENT_HREFS = [
 const HUB_FILES = [
   "app/coach/page.tsx",
   "app/studio/page.tsx",
+  "app/arcade/page.tsx",
   "app/learning/page.tsx",
   "app/learning/speaking/page.tsx",
+  "app/learning/writing/page.tsx",
   "app/calendar/page.tsx",
   "app/profile/page.tsx",
   "components/inbox-tabs.tsx",
@@ -59,9 +61,15 @@ const paletteHrefs = new Set(STUDENT_COMMANDS.map((c) => c.href && pathOf(c.href
 const search = (q: string) => STUDENT_COMMANDS.filter((c) => commandMatches(c, q.trim().toLowerCase())).map((c) => c.href && pathOf(c.href));
 
 describe("student sidebar structure", () => {
-  it("has at most 5 sections and 16 items, each with a short label", () => {
-    expect(STUDENT_NAV.map((s) => s.label)).toEqual(["Home", "Skills", "Practice", "Coach", "Me"]);
-    expect(sidebar.length).toBeLessThanOrEqual(17);
+  it("has 5 calm sections and concise labels", () => {
+    expect(STUDENT_NAV.map((s) => s.label)).toEqual([
+      "Today",
+      "IELTS Skills",
+      "AI & Practice",
+      "Progress & Class",
+      "Arcade & Rewards",
+    ]);
+    expect(sidebar.length).toBeLessThanOrEqual(19);
     for (const item of sidebar) expect(item.name.split(" ").length).toBeLessThanOrEqual(2);
   });
 
@@ -128,15 +136,15 @@ describe("retired and conditional destinations", () => {
 describe("student phone tab bar", () => {
   it("has exactly 5 tabs, one per section, on existing routes", () => {
     expect(STUDENT_TABS.map((t) => [t.name, t.href])).toEqual([
-      ["Home", "/dashboard"], ["Skills", "/learning"], ["Practice", "/studio"], ["Coach", "/coach"], ["Me", "/progress"],
+      ["Today", "/dashboard"], ["Skills", "/learning"], ["AI", "/coach"], ["Progress", "/progress"], ["Arcade", "/arcade"],
     ]);
     for (const t of STUDENT_TABS) expect(routeExists(t.href), t.href).toBe(true);
   });
 
   it.each([
-    ["/learning/reading/abc", "/learning"], ["/learning/mock-exam/result/1", "/studio"], ["/studio/word-duel", "/studio"],
+    ["/learning/reading/abc", "/learning"], ["/learning/mock-exam/result/1", "/learning"], ["/studio/word-duel", "/arcade"],
     ["/studio/essay-xray", "/coach"], ["/mentor", "/coach"], ["/learning/examiner", "/coach"], ["/rankings/leagues", "/progress"],
-    ["/notifications", "/dashboard"], ["/settings", "/progress"],
+    ["/notifications", "/dashboard"], ["/settings", "/progress"], ["/rewards", "/arcade"],
   ])("highlights the right tab on %s", (path, tab) => {
     expect(activeNavHref(path, STUDENT_TABS)).toBe(tab);
   });
@@ -145,8 +153,9 @@ describe("student phone tab bar", () => {
 describe("active item: longest matching prefix wins", () => {
   it.each([
     ["/dashboard", "/dashboard"], ["/learning", null], ["/learning/speaking/room/r1", "/learning/speaking"],
-    ["/learning/pronunciation", "/learning/speaking"], ["/learning-dna", "/coach"], ["/studio", "/studio"],
+    ["/learning/pronunciation", "/learning/speaking"], ["/learning-dna", "/progress"], ["/studio", "/studio"],
     ["/studio/adventures/series", "/studio"], ["/studio/roleplay", "/coach"], ["/coach", "/coach"],
+    ["/arcade", "/arcade"], ["/studio/word-duel", "/arcade"], ["/rewards", "/rewards"],
     ["/notifications", "/messages"], ["/schedule", "/calendar"], ["/article/food", "/article"],
     ["/learning/placement/result/1", "/learning/mock-exam"], ["/progress/skills", "/progress"], ["/settings", "/profile"],
     ["/dashboardx", null], ["/coaching", null],

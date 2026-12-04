@@ -57,11 +57,10 @@ export async function StudentAttentionBar({
   return (
     <nav
       aria-label="Focus today"
-      // Keep every action visible on phones instead of fading/clipping the last chip.
-      className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5"
+      className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2"
     >
-      <span className="w-full shrink-0 text-xs sm:w-auto sm:text-sm text-gray-400 font-medium flex items-center gap-1.5">
-        <Sparkles className="h-4 w-4 text-averna-neon" aria-hidden /> Focus today:
+      <span className="hidden sm:inline-flex shrink-0 text-xs text-gray-400 font-medium items-center gap-1.5 mr-0.5">
+        <Sparkles className="h-3.5 w-3.5 text-averna-neon" aria-hidden /> Focus today:
       </span>
       {chips.map((c) => {
         const Icon = c.icon;
@@ -69,9 +68,9 @@ export async function StudentAttentionBar({
           <Link
             key={c.label}
             href={c.href}
-            className={`inline-flex min-h-11 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] sm:text-sm font-medium transition-colors ${c.cls}`}
+            className={`inline-flex min-h-9 max-w-full items-center gap-1.5 px-3 py-1 rounded-full border text-xs sm:text-[13px] font-medium transition-colors ${c.cls}`}
           >
-            <Icon className="h-4 w-4" aria-hidden />
+            <Icon className="h-3.5 w-3.5" aria-hidden />
             {c.label}
           </Link>
         );

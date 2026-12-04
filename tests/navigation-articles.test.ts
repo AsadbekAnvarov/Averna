@@ -15,30 +15,28 @@ import { STUDENT_COMMANDS, commandMatches } from "@/components/command-palette";
 
 // Articles back in the student sidebar (.kiro/specs/new-tests-articles-listening-parts, Req 8–9).
 const sidebar = STUDENT_NAV.flatMap((s) => s.items);
-const skills = STUDENT_NAV.find((s) => s.label === "Skills")!.items;
+const skills = STUDENT_NAV.find((s) => s.label === "IELTS Skills")!.items;
 
 describe("Articles in the student sidebar", () => {
-  it("lists 7 Skills items with Articles second, a Newspaper icon and Language above Grammar (8.1)", () => {
-    expect(skills.map((i) => i.name)).toEqual(["Reading", "Articles", "Listening", "Writing", "Speaking", "Grammar", "Vocabulary"]);
+  it("lists 6 IELTS Skills items with Articles second and a Newspaper icon (8.1)", () => {
+    expect(skills.map((i) => i.name)).toEqual(["Reading", "Articles", "Listening", "Writing", "Speaking", "Mock exams"]);
     const articles = skills[1];
     expect(articles.href).toBe("/article");
     expect(articles.icon).toBe(Newspaper);
-    expect(skills.find((i) => i.subgroup)?.name).toBe("Grammar");
-    expect(skills.find((i) => i.subgroup)?.subgroup).toBe("Language");
   });
 
-  it("has 4/7/2/1/3 items, 17 in total, unique hrefs and short labels (8.4)", () => {
-    expect(STUDENT_NAV.map((s) => s.label)).toEqual(["Home", "Skills", "Practice", "Coach", "Me"]);
-    expect(STUDENT_NAV.map((s) => s.items.length)).toEqual([4, 7, 2, 1, 3]);
-    expect(sidebar).toHaveLength(17);
-    expect(new Set(sidebar.map((i) => i.href)).size).toBe(17);
-    for (const item of sidebar) expect(item.name.split(" ").length).toBeLessThanOrEqual(2);
-    // The other 16 items keep their order.
-    expect(sidebar.filter((i) => i.href !== "/article").map((i) => i.href)).toEqual([
-      "/dashboard", "/homework", "/calendar", "/messages",
-      "/learning/reading", "/learning/listening", "/learning/writing", "/learning/speaking", "/grammar", "/flashcards",
-      "/learning/mock-exam", "/studio", "/coach", "/progress", "/rankings", "/profile",
+  it("has 5 calm sections, 19 unique items and short labels (8.4)", () => {
+    expect(STUDENT_NAV.map((s) => s.label)).toEqual([
+      "Today",
+      "IELTS Skills",
+      "AI & Practice",
+      "Progress & Class",
+      "Arcade & Rewards",
     ]);
+    expect(STUDENT_NAV.map((s) => s.items.length)).toEqual([4, 6, 4, 3, 2]);
+    expect(sidebar).toHaveLength(19);
+    expect(new Set(sidebar.map((i) => i.href)).size).toBe(19);
+    for (const item of sidebar) expect(item.name.split(" ").length).toBeLessThanOrEqual(2);
   });
 
   it("never shows a New badge on Articles; only Speaking and AI Coach keep it (8.5)", () => {
@@ -48,9 +46,9 @@ describe("Articles in the student sidebar", () => {
     expect(sidebar.filter((i) => navBadge(i, early)).map((i) => i.name).sort()).toEqual(["AI Coach", "Speaking"]);
   });
 
-  it("leaves the teacher and admin menus and the phone tabs unchanged (8.9)", () => {
+  it("leaves the teacher and admin menus unchanged and aligns phone tabs with the 5 sections (8.9)", () => {
     expect(STUDENT_TABS.map((t) => [t.name, t.href])).toEqual([
-      ["Home", "/dashboard"], ["Skills", "/learning"], ["Practice", "/studio"], ["Coach", "/coach"], ["Me", "/progress"],
+      ["Today", "/dashboard"], ["Skills", "/learning"], ["AI", "/coach"], ["Progress", "/progress"], ["Arcade", "/arcade"],
     ]);
     expect(TEACHER_NAV.flatMap((s) => s.items).some((i) => i.href === "/article")).toBe(false);
     expect(ADMIN_NAV.flatMap((s) => s.items).some((i) => i.href === "/article")).toBe(false);
@@ -72,10 +70,10 @@ describe("Articles in the student sidebar", () => {
 });
 
 describe("Articles in the command palette", () => {
-  it("shows exactly one Articles command in Skills on the empty palette (9.1)", () => {
+  it("shows exactly one Articles command in IELTS Skills on the empty palette (9.1)", () => {
     const visible = STUDENT_COMMANDS.filter((c) => !c.searchOnly && c.label === "Articles");
     expect(visible).toHaveLength(1);
-    expect(visible[0]).toMatchObject({ group: "Skills", href: "/article", icon: Newspaper });
+    expect(visible[0]).toMatchObject({ group: "IELTS Skills", href: "/article", icon: Newspaper });
   });
 
   // Feature: new-tests-articles-listening-parts, Property 42: The palette finds Articles
@@ -90,7 +88,7 @@ describe("Articles in the command palette", () => {
           const cased = [...word].map((ch, i) => (upper[i % upper.length] ? ch.toUpperCase() : ch)).join("");
           const q = `${lead}${cased}${trail}`.trim().toLowerCase();
           const hits = STUDENT_COMMANDS.filter((c) => commandMatches(c, q));
-          expect(hits.some((c) => c.label === "Articles" && c.group === "Skills" && c.href === "/article")).toBe(true);
+          expect(hits.some((c) => c.label === "Articles" && c.group === "IELTS Skills" && c.href === "/article")).toBe(true);
         },
       ),
       { numRuns: 100 },

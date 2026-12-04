@@ -7,18 +7,18 @@ import { AccountNotice } from "@/components/account-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StudioShelf } from "@/components/studio/studio-shelf";
-import { RecordsWall } from "@/components/dashboard/records-wall";
 
 export const metadata = { title: "Practice Studio" };
 
-/** Practice pages that live outside /studio but belong to this hub (they left the sidebar). */
+/** Focused shortcuts connected to Practice Studio. */
 const MORE = [
-  { href: "/learning/mock-exam", label: "Mock exams", desc: "A full timed test with a band", icon: Trophy, tone: "bg-yellow-500/15 text-yellow-400" },
-  { href: "/challenge", label: "Daily Challenge", desc: "Five quick questions, new every day", icon: Zap, tone: "bg-averna-purple/15 text-averna-purple" },
-  { href: "/rewards", label: "Rewards", desc: "Spend the points you earn", icon: Gift, tone: "bg-averna-neon/15 text-averna-neon" },
+  { href: "/learning/mock-exam", label: "Mock exams", desc: "A full timed test with a band", icon: Trophy, tone: "bg-amber-400/15 text-amber-400" },
+  { href: "/challenge", label: "Daily Challenge", desc: "Five quick questions, new every day", icon: Zap, tone: "bg-averna-neon/15 text-averna-neon" },
+  { href: "/arcade", label: "Arcade & Games", desc: "Word games, quests, spin & Study Buddy", icon: Gamepad2, tone: "bg-amber-400/15 text-amber-300" },
+  { href: "/rewards", label: "Rewards Store", desc: "Spend the points you earn", icon: Gift, tone: "bg-averna-neon/15 text-averna-neon" },
 ];
 
-/** Practice Studio: every quick practice tool and word game, one tap away. */
+/** Practice Studio: focused IELTS micro-tools (word games now live cleanly in /arcade). */
 export default async function StudioPage() {
   const { student } = await getPageStudent();
   if (!student) {
@@ -27,13 +27,13 @@ export default async function StudioPage() {
 
   return (
     <div className="min-h-screen premium-gradient">
-      <div className="container mx-auto max-w-5xl px-4 py-4 pb-10 sm:py-6">
+      <main className="container mx-auto max-w-5xl px-4 py-4 pb-10 sm:py-6">
         <PageHeader
-          back={{ href: "/dashboard", label: "Back to Dashboard" }}
+          back={{ href: "/dashboard", label: "Back to Today" }}
           icon={Dumbbell}
-          iconClassName="text-averna-purple"
-          title={<>Practice <span className="neon-text-purple">Studio</span></>}
-          subtitle="Quick tools and games to sharpen your English — pick one and go."
+          iconClassName="text-averna-neon"
+          title="Practice Studio"
+          subtitle="Focused five-minute IELTS drills — pick a tool and practise."
         />
 
         <section className="mb-10">
@@ -41,14 +41,9 @@ export default async function StudioPage() {
           <StudioShelf group="practice" />
         </section>
 
-        <section id="games" className="mb-10 scroll-mt-24" data-gamified>
-          <SectionHeader icon={Gamepad2} title="Word games" subtitle="Beat your own best — every day" accent="text-averna-pink" />
-          <StudioShelf group="games" />
-        </section>
-
-        <section aria-label="More ways to practise" className="mb-10">
-          <SectionHeader icon={ListChecks} title="More ways to practise" subtitle="Full exams, the daily quiz and your rewards" accent="text-averna-cyan" />
-          <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <section aria-label="More ways to practise">
+          <SectionHeader icon={ListChecks} title="Also explore" subtitle="Full timed mocks, daily quiz, word games and rewards" accent="text-averna-cyan" />
+          <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {MORE.map(({ href, label, desc, icon: Icon, tone }) => (
               <li key={href}>
                 <Link
@@ -68,10 +63,7 @@ export default async function StudioPage() {
             ))}
           </ul>
         </section>
-        <div data-gamified>
-          <RecordsWall mysteryCount={student.cosmetics.length} />
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
