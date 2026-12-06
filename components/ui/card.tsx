@@ -38,8 +38,9 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    data-ui="card"
     className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
+      "av-card min-w-0 rounded-2xl border bg-card text-card-foreground shadow-sm",
       className
     )}
     {...props}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AMBIANCE_KEY, SEASONAL_KEY, decorOn } from "@/components/dashboard/decor-prefs";
 import { useEffect, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
 import {
@@ -55,14 +56,14 @@ export function SettingsPanel({
   const { prefs: comfortPrefs, update: updateComfort } = useComfortPrefs();
   const comfort = comfortPrefs ?? DEFAULT_PREFS;
   const [focus, setFocus] = useState(false);
-  const [seasonal, setSeasonal] = useState(true);
-  const [ambiance, setAmbiance] = useState(true);
+  const [seasonal, setSeasonal] = useState(false);
+  const [ambiance, setAmbiance] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     setFocus(localStorage.getItem("averna_focus_mode") === "1");
-    setSeasonal(localStorage.getItem("averna_seasonal") !== "0");
-    setAmbiance(localStorage.getItem("averna_ambiance") !== "0");
+    setSeasonal(decorOn(SEASONAL_KEY));
+    setAmbiance(decorOn(AMBIANCE_KEY));
   }, []);
 
   // The server already knows the student's level: hints elsewhere need not ask again.

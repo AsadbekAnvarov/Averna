@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { Dumbbell, Sparkles, Gamepad2, ListChecks, Trophy, Zap, Clapperboard, Gift, ArrowRight } from "lucide-react";
+import { Dumbbell, Sparkles, Gamepad2, ListChecks, Trophy, Zap, Gift, ArrowRight } from "lucide-react";
 import { getPageStudent } from "@/lib/student-page";
 import { AccountNotice } from "@/components/account-notice";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,7 +15,6 @@ export const metadata = { title: "Practice Studio" };
 const MORE = [
   { href: "/learning/mock-exam", label: "Mock exams", desc: "A full timed test with a band", icon: Trophy, tone: "bg-yellow-500/15 text-yellow-400" },
   { href: "/challenge", label: "Daily Challenge", desc: "Five quick questions, new every day", icon: Zap, tone: "bg-averna-purple/15 text-averna-purple" },
-  { href: "/movies", label: "Movie Time", desc: "Learn English through films", icon: Clapperboard, tone: "bg-averna-pink/15 text-averna-pink" },
   { href: "/rewards", label: "Rewards", desc: "Spend the points you earn", icon: Gift, tone: "bg-averna-neon/15 text-averna-neon" },
 ];
 
@@ -48,8 +47,8 @@ export default async function StudioPage() {
         </section>
 
         <section aria-label="More ways to practise" className="mb-10">
-          <SectionHeader icon={ListChecks} title="More ways to practise" subtitle="Full exams, the daily quiz, movies and your rewards" accent="text-averna-cyan" />
-          <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionHeader icon={ListChecks} title="More ways to practise" subtitle="Full exams, the daily quiz and your rewards" accent="text-averna-cyan" />
+          <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {MORE.map(({ href, label, desc, icon: Icon, tone }) => (
               <li key={href}>
                 <Link

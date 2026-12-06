@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Bot, Sparkles, Users } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { tutoringAvailableFor } from "@/lib/tutoring-availability";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -57,7 +59,10 @@ export default async function CoachPage() {
 
   const now = new Date();
   const ai = COACH_TOOLS.filter((t) => t.group === "ai");
-  const people = COACH_TOOLS.filter((t) => t.group === "people");
+  // Tutoring appears only when a slot can really be booked (or the student holds one).
+  const student = await db.student.findUnique({ where: { userId: session.user.id }, select: { id: true } }).catch(() => null);
+  const tutoring = student ? await tutoringAvailableFor(student.id) : false;
+  const people = COACH_TOOLS.filter((t) => t.group === "people" && (t.onlyWhenAvailable !== "tutoring" || tutoring));
 
   return (
     <div className="min-h-screen premium-gradient">
@@ -80,8 +85,8 @@ export default async function CoachPage() {
         </section>
 
         <section aria-label="People">
-          <SectionHeader icon={Users} title="People" subtitle="Practise with a classmate or a teacher" accent="text-averna-cyan" />
-          <DashRow cols={2} at="md">
+          <SectionHeader icon={Users} title="People" subtitle={tutoring ? "Practise with a classmate or a teacher" : "Practise with a classmate"} accent="text-averna-cyan" />
+          <DashRow cols={2} at="md" className={people.length === 1 ? "md:grid-cols-1" : undefined}>
             {people.map((t) => (
               <CoachCard key={t.href} tool={t} now={now} />
             ))}

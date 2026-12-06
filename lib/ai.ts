@@ -1,5 +1,6 @@
 import { validateWritingAssessment } from "@/lib/assessment-writing";
 import OpenAI from "openai";
+import { aiPaused, aiPauseReason, noteAiResponse } from "@/lib/ai-health";
 import { readingTestSchema, type GeneratedReadingTest } from "@/lib/test-schema";
 // Type-only import: the Learning DNA context is passed IN by the caller, so this
 // module stays free of any database or engine dependency.
@@ -8,16 +9,32 @@ import type { DnaPromptContext } from "@/lib/engine/learning-dna/types";
 // Lazy initialization - only create OpenAI client when actually needed
 let openai: OpenAI | null = null;
 
-/** True only when a real OpenAI key is configured. */
-export function hasOpenAI(): boolean {
+/** True when a real OpenAI key is configured (regardless of whether it works right now). */
+export function hasOpenAIKey(): boolean {
   const key = process.env.OPENAI_API_KEY;
   return !!key && key.length > 20 && !key.includes("placeholder");
 }
 
+/**
+ * True when AI can be used right now: a real key is configured and OpenAI has
+ * not recently refused the account (no credit, bad key, rate limit — see
+ * lib/ai-health.ts). While false, every caller takes its offline fallback.
+ */
+export function hasOpenAI(): boolean {
+  return hasOpenAIKey() && !aiPaused();
+}
+
+/** fetch for the SDK client: records account-level refusals for the circuit breaker. */
+const observedFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  await noteAiResponse(res);
+  return res;
+};
+
 function getOpenAIClient(): OpenAI {
   if (!openai) {
     const apiKey = process.env.OPENAI_API_KEY || "placeholder-key-for-build";
-    openai = new OpenAI({ apiKey });
+    openai = new OpenAI({ apiKey, fetch: observedFetch });
   }
   return openai;
 }
@@ -196,8 +213,10 @@ ${dnaPromptBlock(dna)}`,
 
     return completion.choices[0].message.content || "Sorry, I couldn't process that.";
   } catch (error) {
-    console.error("Error in AI mentor chat:", error);
-    throw new Error("Failed to get response from AI Mentor");
+    // The student still gets a useful answer: the same offline tips used when
+    // no key is configured (the circuit breaker keeps later calls offline too).
+    console.error("Error in AI mentor chat:", error instanceof Error ? error.message : error);
+    return offlineMentorReply(message);
   }
 }
 
@@ -1821,4 +1840,36 @@ export async function translateExplanationL1(text: string, lang: "uz" | "ru"): P
     console.error("Explanation translation failed", e instanceof Error ? e.name : "unknown");
     return null;
   }
+}
+
+// ============================================================
+// Admin status probe
+// ============================================================
+
+export type AiStatus = "ok" | "unconfigured" | "quota" | "auth" | "rate" | "error";
+
+let probeCache: { at: number; status: AiStatus } | null = null;
+const PROBE_TTL_MS = 10 * 60_000;
+
+/**
+ * Whether OpenAI actually answers right now, for the admin System page. A key
+ * can be configured while the account has no credit left — only a real
+ * (one-token) request tells. Cached for 10 minutes per server instance.
+ */
+export async function probeOpenAI(): Promise<AiStatus> {
+  if (!hasOpenAIKey()) return "unconfigured";
+  const paused = aiPauseReason();
+  if (paused) return paused;
+  if (probeCache && Date.now() - probeCache.at < PROBE_TTL_MS) return probeCache.status;
+  let status: AiStatus = "ok";
+  try {
+    await getOpenAIClient().chat.completions.create(
+      { model: "gpt-4o-mini", messages: [{ role: "user", content: "ping" }], max_tokens: 1 },
+      { timeout: 5000, maxRetries: 0 }
+    );
+  } catch {
+    status = aiPauseReason() ?? "error";
+  }
+  probeCache = { at: Date.now(), status };
+  return status;
 }

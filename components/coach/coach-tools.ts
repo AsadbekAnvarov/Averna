@@ -17,6 +17,11 @@ export interface CoachTool {
   fresh?: boolean;
   /** Icon tint (text-*) and its tinted badge background (bg-*). */
   tone: string;
+  /**
+   * Shown only when it can actually be used (see lib/tutoring-availability.ts):
+   * the hub filters it per student and the command palette leaves it out.
+   */
+  onlyWhenAvailable?: "tutoring";
 }
 
 /**
@@ -115,5 +120,6 @@ export const COACH_TOOLS: CoachTool[] = [
     group: "people",
     keywords: "tutoring tutor second teacher book lesson one to one",
     tone: "bg-averna-purple/15 text-averna-purple",
+    onlyWhenAvailable: "tutoring",
   },
 ];

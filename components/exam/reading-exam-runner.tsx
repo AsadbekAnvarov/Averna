@@ -602,10 +602,10 @@ export function ReadingExamRunner(props: ReadingExamRunnerProps) {
       title={`Averna CDI · Reading`}
       subtitle={`${test.title} · ${subtitle}`}
       scopeExtra={mode === "practice" && !homeworkId && test.parts.length > 1 ? (
-        <div className="flex items-center gap-2 overflow-x-auto px-4 py-1 text-sm" aria-label="Reading practice scope">
-          <span className="shrink-0 text-gray-400">Practise:</span>
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 py-1 text-sm lg:gap-1.5 lg:px-0 lg:py-0" aria-label="Reading practice scope">
+          <span className="shrink-0 text-gray-400 lg:sr-only">Practise:</span>
           {[{ label: "Full Reading", href: `/learning/reading/${encodeURIComponent(test.id)}`, selected: single == null }, ...test.parts.map((_, i) => ({ label: `Passage ${i + 1}`, href: `/learning/reading/${encodeURIComponent(test.id)}?part=${i}`, selected: single === i }))].map(item => (
-            <Link key={item.label} href={item.href} aria-current={item.selected ? "page" : undefined} className={cn("inline-flex min-h-[44px] shrink-0 items-center rounded-lg border px-3", item.selected ? "border-averna-neon/50 bg-averna-neon/10 text-averna-neon" : "border-white/15 text-gray-300")} onClick={event => { if (!window.confirm("Start a new practice attempt? Your current answers remain saved in this attempt.")) event.preventDefault(); }}>{item.label}</Link>
+            <Link key={item.label} href={item.href} aria-current={item.selected ? "page" : undefined} className={cn("inline-flex min-h-[44px] shrink-0 items-center rounded-lg border px-3 lg:min-h-9 lg:px-2.5", item.selected ? "border-averna-neon/50 bg-averna-neon/10 text-averna-neon" : "border-white/15 text-gray-300")} onClick={event => { if (!window.confirm("Start a new practice attempt? Your current answers remain saved in this attempt.")) event.preventDefault(); }}>{item.label}</Link>
           ))}
         </div>
       ) : undefined}

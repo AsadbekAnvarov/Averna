@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 150 20% 96%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 3.9%;
@@ -27,7 +27,7 @@
   }
 
   .dark {
-    --background: 200 40% 4%;
+    --background: 165 36% 5%;
     --foreground: 0 0% 98%;
     --card: 200 30% 8%;
     --card-foreground: 0 0% 98%;
@@ -199,6 +199,8 @@ html.light {
 }
 /* Solid white and saturated fills keep white ink (button labels, switch knobs …). */
 html.light .bg-white,
+html.light .bg-brand,
+html.light .bg-brand\/90,
 html.light .bg-averna-primary,
 html.light .bg-averna-primary\/90,
 html.light .bg-averna-primary\/80,
@@ -333,14 +335,13 @@ html.light .bg-orange-500 {
   animation: avernaTwinkle 4s ease-in-out infinite;
 }
 
-/* ===== Premium Neon Gradient Background ===== */
+/* ===== Page background wrapper ===== */
+/* Pages used to paint their own three-colour gradient here (108 of them).
+   The background now lives once on the app canvas (see "App canvas" below),
+   so page wrappers are transparent and every page shares the same calm,
+   single-hue surface in both themes. */
 .premium-gradient {
-  background:
-    radial-gradient(circle at 15% 15%, rgba(0, 255, 148, 0.12), transparent 40%),
-    radial-gradient(circle at 85% 25%, rgba(0, 229, 255, 0.12), transparent 42%),
-    radial-gradient(circle at 50% 95%, rgba(177, 78, 255, 0.12), transparent 45%),
-    linear-gradient(135deg, #04070d 0%, #061318 55%, #04110c 100%);
-  background-attachment: fixed;
+  background: transparent;
 }
 
 /* A subtle animated neon grid accent (optional usage) */
@@ -378,17 +379,7 @@ html.light .bg-orange-500 {
    =================================================================== */
 html.light body {
   color: #1e293b;
-  background: #eef1f6;
-}
-
-/* Soft, calm gradient — gentle brand tints on a clean light canvas */
-html.light .premium-gradient {
-  background:
-    radial-gradient(circle at 12% 12%, rgba(13, 148, 96, 0.07), transparent 38%),
-    radial-gradient(circle at 88% 18%, rgba(14, 165, 200, 0.07), transparent 40%),
-    radial-gradient(circle at 50% 100%, rgba(124, 92, 220, 0.06), transparent 45%),
-    linear-gradient(160deg, #f6f8fb 0%, #eef2f7 60%, #f1f6f3 100%);
-  background-attachment: fixed;
+  background: var(--av-canvas);
 }
 
 /* Clean white cards with soft shadow and crisp hairline border */
@@ -600,19 +591,9 @@ html.text-scale-lg { font-size: 18px; }
 
 
 
-/* ===== Solid, on-brand dashboard background (clean monotone) ===== */
-.brand-bg {
-  background:
-    radial-gradient(circle at 50% -10%, rgba(11, 143, 106, 0.12), transparent 55%),
-    #04110d;
-  background-attachment: fixed;
-}
-html.light .brand-bg {
-  background:
-    radial-gradient(circle at 50% -10%, rgba(13, 148, 96, 0.08), transparent 55%),
-    #eef2f7;
-  background-attachment: fixed;
-}
+/* ===== Dashboard background ===== */
+/* Was a monotone gradient of its own; now shows the shared app canvas. */
+.brand-bg { background: transparent; }
 
 
 
@@ -709,16 +690,7 @@ html.light :focus-visible {
    calm light theme is unaffected.
    =================================================================== */
 
-/* More saturated, colourful ambient background used across all pages */
-.premium-gradient {
-  background:
-    radial-gradient(circle at 12% 12%, rgba(0, 255, 148, 0.20), transparent 42%),
-    radial-gradient(circle at 88% 18%, rgba(0, 229, 255, 0.20), transparent 44%),
-    radial-gradient(circle at 78% 88%, rgba(177, 78, 255, 0.18), transparent 46%),
-    radial-gradient(circle at 22% 92%, rgba(255, 61, 187, 0.14), transparent 46%),
-    linear-gradient(135deg, #04070d 0%, #061318 55%, #04110c 100%);
-  background-attachment: fixed;
-}
+/* (The page background is the single-hue app canvas — see "App canvas".) */
 
 /* Richer, more luminous hero gradient */
 .animated-gradient {
@@ -804,10 +776,11 @@ html.light .text-gradient-animate {
   inset: -30%;
   z-index: -1;
   background:
-    radial-gradient(40% 40% at 20% 30%, rgba(0, 255, 148, 0.22), transparent 60%),
-    radial-gradient(40% 40% at 80% 20%, rgba(0, 229, 255, 0.20), transparent 60%),
-    radial-gradient(45% 45% at 60% 80%, rgba(177, 78, 255, 0.20), transparent 60%);
-  filter: blur(30px);
+    radial-gradient(40% 40% at 20% 30%, rgba(16, 185, 129, 0.20), transparent 60%),
+    radial-gradient(40% 40% at 80% 20%, rgba(16, 185, 129, 0.10), transparent 60%),
+    radial-gradient(45% 45% at 60% 80%, rgba(16, 185, 129, 0.08), transparent 60%);
+  /* No blur filter: the radial falloff is already soft, and a 30px blur over
+     a 160%-size layer was the most expensive paint on budget phones. */
   animation: aurora-drift 18s ease-in-out infinite alternate;
 }
 .aurora-bg::after {
@@ -824,8 +797,8 @@ html.light .aurora-bg::before,
 html.light .aurora-bg::after {
   background:
     radial-gradient(40% 40% at 20% 30%, rgba(13, 148, 96, 0.12), transparent 60%),
-    radial-gradient(40% 40% at 80% 20%, rgba(14, 165, 200, 0.10), transparent 60%),
-    radial-gradient(45% 45% at 60% 80%, rgba(124, 92, 220, 0.10), transparent 60%);
+    radial-gradient(40% 40% at 80% 20%, rgba(13, 148, 96, 0.07), transparent 60%),
+    radial-gradient(45% 45% at 60% 80%, rgba(13, 148, 96, 0.06), transparent 60%);
 }
 
 /* Soft brand glow ring — for icons / avatars / featured tiles */
@@ -1373,3 +1346,101 @@ html.contrast-high .reading-ruler__band { border-color: rgb(var(--hc-focus)); }
 /* --- Native-language hints inside the Mock CDI: its own muted ink, no chip. */
 .mock-cdi .l1-hint { color: var(--mc-muted); }
 .mock-cdi .l1-hint__tag { border-color: var(--mc-border); color: var(--mc-muted); }
+
+
+/* ===== App canvas (Averna 2.0) ===== */
+/*
+ * One calm, single-hue background for every page, painted once here instead
+ * of per page. Built for long study sessions:
+ *   - one brand hue (emerald) — no competing colours behind the content;
+ *   - a soft light falling from the top and a faint dot grid that fades out
+ *     toward the reading area, so the page has depth without drawing the eye;
+ *   - completely static: no animation, no blur filters, a fixed layer that the
+ *     compositor never repaints on scroll (fine on budget phones);
+ *   - dark: deep green-black, never pure #000 (less halation for white text);
+ *     light: a warm green-tinted off-white, never pure #fff (less glare).
+ * Exam screens keep their own neutral surface (--c-exam-bg) on top of this.
+ */
+:root {
+  --av-canvas: #08110f;
+  --av-canvas-glow: rgba(16, 185, 129, 0.11);
+  --av-canvas-glow-far: rgba(16, 185, 129, 0.045);
+  --av-canvas-dot: rgba(167, 243, 208, 0.05);
+}
+html.light {
+  --av-canvas: #f3f7f5;
+  --av-canvas-glow: rgba(5, 150, 105, 0.085);
+  --av-canvas-glow-far: rgba(5, 150, 105, 0.035);
+  --av-canvas-dot: rgba(6, 78, 59, 0.07);
+}
+
+body {
+  background-color: var(--av-canvas);
+}
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Light from above + a faint echo in the bottom corner. */
+body::before {
+  background:
+    radial-gradient(120% 70% at 50% -20%, var(--av-canvas-glow), transparent 62%),
+    radial-gradient(60% 45% at 100% 100%, var(--av-canvas-glow-far), transparent 70%);
+}
+/* Dot grid, strongest at the top edge and gone by mid-screen. */
+body::after {
+  background-image: radial-gradient(var(--av-canvas-dot) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.35) 35%, transparent 70%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.35) 35%, transparent 70%);
+}
+@media print {
+  body::before, body::after { display: none; }
+  body { background: #fff; }
+}
+
+/* Heavy decorative drift is off on the lite graphics tier as well. */
+html[data-gfx="lite"] .aurora-bg::before,
+html[data-gfx="lite"] .aurora-bg::after { animation: none; }
+
+/* ===== Page enter (app/template.tsx) ===== */
+/* Opacity only (see template.tsx). Starts with the first paint of the server
+   HTML — no JavaScript needed for the page to appear.
+   Fill mode BACKWARDS, never both/forwards: a finished animation that keeps
+   applying its end value leaves the wrapper as a stacking context forever, and
+   then full-screen exam shells (fixed, z-[70]) can no longer rise above the
+   app sidebar (z-40) — the sidebar covered Reading and Mock exams. */
+@keyframes av-page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-enter {
+  animation: av-page-enter 220ms ease-out backwards;
+}
+/* Full-screen exams open instantly: no fade, so the shell is never layered under the app chrome. */
+.page-enter:has(.exam-shell, .mock-cdi) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}
+/* Matched widget/tile grids. Opt-in only: exam panes, tables and forms stay content-sized. */
+.av-card-grid { align-items: stretch; }
+.av-card-grid > * { min-width: 0; }
+.av-card-grid .av-card { border-radius: 1rem; }
+@media (min-width: 768px) {
+  .av-card-grid > * { height: 100%; }
+  .av-card-grid > * > .av-card:only-child,
+  .av-card-grid > * > .av-panel:only-child { height: 100%; }
+  .av-card-grid-feature > .av-card { min-height: 320px; }
+}
+/* Calm, narrow rail scrollbar instead of the page's bright decorative thumb. */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.3) transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 5px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,.3); border-radius: 8px; }
+.sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.5); }
+.av-card-grid .glass:hover { transform: none; }

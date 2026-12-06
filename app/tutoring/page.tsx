@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { tutoringAvailableFor } from "@/lib/tutoring-availability";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CalendarClock, UserCheck, Sparkles, X } from "lucide-react";
@@ -79,6 +80,9 @@ export default async function TutoringPage() {
       />
     );
   }
+
+  // Nothing to book and nothing booked: no dead end, back to the AI Coach hub.
+  if (!(await tutoringAvailableFor(student.id))) redirect("/coach");
 
   const secondTeachers = await db.teacher.findMany({
     where: { isSecondTeacher: true },

@@ -3,6 +3,7 @@ import { ExamThemeToggle } from "./exam-preferences";
 import { ReviewDialog } from "./exam-review-dialog";
 import { MockCdiShell, useMockCdi } from "./mock-cdi-interface";
 import { MockSaveStatus } from "./mock-save-status";
+import "./exam-paper.css";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -48,6 +49,13 @@ export interface ExamShellProps {
   headerExtra?: React.ReactNode;
   /** Practice scope only. Never supplied in Mock. */
   scopeExtra?: React.ReactNode;
+  /** Shown right under the header, above the panes (Listening: the audio player, as on the CD test). */
+  topExtra?: React.ReactNode;
+  /**
+   * "Paper" look of the computer-delivered test: white sheet, Arial, grey part
+   * banner, full-width answer rows (exam-paper.css). Follows the light/dark theme.
+   */
+  paper?: boolean;
   reviewDescription?: React.ReactNode;
   itemLabel?: "questions" | "tasks";
   /** Shown above the navigator (e.g. audio progress). */
@@ -207,6 +215,8 @@ function AvernaExamShell(props: ExamShellProps) {
     children,
     headerExtra,
     scopeExtra,
+    topExtra,
+    paper,
     reviewDescription,
     itemLabel = "questions",
     footerExtra,
@@ -272,9 +282,9 @@ function AvernaExamShell(props: ExamShellProps) {
   const fontIdx = Math.max(0, FONT_STEPS.indexOf(fontScale));
 
   return (
-    <div className="exam-shell fixed inset-0 z-[70] flex flex-col bg-exam-bg pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-gray-100">
+    <div className={cn("exam-shell fixed inset-0 z-[70] flex flex-col bg-exam-bg pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-gray-100", paper && "exam-paper")}>
       {/* Header */}
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap border-b border-white/10 bg-exam-bar/95 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur sm:gap-3 sm:px-5">
+      <header className={cn("relative z-20 flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/10 bg-exam-bar/95 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur sm:gap-3 sm:px-5 lg:pb-1.5 lg:pt-[calc(0.375rem+env(safe-area-inset-top))]", scopeExtra ? "lg:flex-nowrap" : "sm:flex-nowrap")}>
         {exitHref && (
           <Link
             href={exitHref}
@@ -288,6 +298,12 @@ function AvernaExamShell(props: ExamShellProps) {
           <p className="truncate text-sm font-bold text-white sm:text-base">{title}</p>
           {subtitle && <p className="truncate text-xs text-gray-400">{subtitle}</p>}
         </div>
+        {/* Practice scope (Full / Part 1 …): its own row on narrow screens, inline in the header on desktop so the passage keeps the height. */}
+        {scopeExtra && (
+          <div className="order-last -mx-2 basis-[calc(100%+1rem)] border-t border-white/10 pt-1 sm:-mx-5 sm:basis-[calc(100%+2.5rem)] lg:order-none lg:mx-0 lg:min-w-0 lg:shrink lg:basis-auto lg:border-t-0 lg:pt-0">
+            {scopeExtra}
+          </div>
+        )}
         {headerExtra}
         <TimerPill remainingMs={remainingMs} />
         <div className="hidden items-center rounded-full border border-white/15 sm:flex" role="group" aria-label="Text size">
@@ -324,7 +340,7 @@ function AvernaExamShell(props: ExamShellProps) {
         </button>
       </header>
 
-      {scopeExtra && <div className="shrink-0 border-b border-white/10 bg-exam-bar">{scopeExtra}</div>}
+      {topExtra && <div className="exam-top-extra relative z-10 shrink-0 border-b border-white/10 bg-exam-bar">{topExtra}</div>}
 
       {/* Mobile pane switcher */}
       {left && (
@@ -435,7 +451,7 @@ function AvernaExamShell(props: ExamShellProps) {
                     onClick={() => onPartChange(i)}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "min-h-[44px] whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition",
+                      "qn-part min-h-[44px] whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition",
                       active ? "bg-averna-neon/15 text-averna-neon" : "text-gray-400 hover:text-white"
                     )}
                   >
@@ -455,8 +471,9 @@ function AvernaExamShell(props: ExamShellProps) {
                             onClick={() => jump(n)}
                             aria-label={`Question ${n}${answered.has(n) ? ", answered" : ", not answered"}${flagged.has(n) ? ", flagged" : ""}`}
                             aria-current={isCur ? "true" : undefined}
+                            data-answered={answered.has(n) || undefined}
                             className={cn(
-                              "relative h-11 min-w-[2.75rem] rounded-md border px-1 text-sm font-semibold transition",
+                              "qn-btn relative h-11 min-w-[2.75rem] rounded-md border px-1 text-sm font-semibold transition",
                               answered.has(n)
                                 ? "border-averna-cyan/40 bg-averna-cyan/15 text-white"
                                 : "border-white/15 bg-transparent text-gray-400 hover:text-white",

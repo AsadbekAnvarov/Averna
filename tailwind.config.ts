@@ -46,6 +46,24 @@ const config: Config = {
         // white, grey, bright accent shades and the Averna brand colours
         // (neon green, cyan, purple, pink …) — dark/light values in lib/theme-tokens.json.
         ...tokenColors,
+        // Semantic names for new code (aliases of the tokens above, so both
+        // themes stay in sync). Say what a colour MEANS, not what it looks
+        // like in dark mode: prefer `text-ink` over `text-white`,
+        // `text-ink-muted` over `text-gray-400`, `border-line` over `border-white/10`.
+        ink: {
+          DEFAULT: "rgb(var(--c-white) / <alpha-value>)", // headings, body text
+          soft: "rgb(var(--c-gray-300) / <alpha-value>)", // long paragraphs
+          muted: "rgb(var(--c-gray-400) / <alpha-value>)", // secondary text, captions
+          subtle: "rgb(var(--c-gray-500) / <alpha-value>)", // hints, placeholders
+        },
+        line: {
+          DEFAULT: "rgb(var(--c-white) / 0.1)", // hairline borders and dividers
+          strong: "rgb(var(--c-white) / 0.18)",
+        },
+        brand: {
+          DEFAULT: "rgb(var(--c-averna-primary) / <alpha-value>)", // filled buttons, solid accents
+          ink: "rgb(var(--c-averna-neon) / <alpha-value>)", // brand-coloured text and icons
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

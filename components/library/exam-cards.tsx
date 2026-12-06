@@ -3,6 +3,7 @@ import { ArrowRight, Clock, MessageCircle, Quote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { READING_FULL, rangeLabel } from "@/lib/ielts/format";
 import type { ExamTestSummary } from "@/lib/ielts/types";
+import { listeningCardModel } from "@/lib/ielts/parts";
 import type { SpeakingSetSummary } from "@/lib/ielts/catalog";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { SkillIcon, type SkillLike } from "@/components/progression/ui";
@@ -140,50 +141,69 @@ export function ReadingExamCard({ exam }: { exam: ExamTestSummary }) {
 // ---------------------------------------------------------------------------
 
 export function ListeningExamCard({ exam }: { exam: ExamTestSummary }) {
-  const href = `/learning/listening/${slug(exam.id)}`;
-  const multi = exam.partInfo.length > 1 && exam.recordingMode !== "whole";
-  const perPart = Math.max(1, Math.round(exam.timeLimit / Math.max(1, exam.partInfo.length)));
-  const parts = `${exam.parts} ${exam.parts === 1 ? "part" : "parts"}`;
+  const model = listeningCardModel(exam);
+  const all = exam.partInfo.length > 0 && exam.partInfo[exam.partInfo.length - 1].to > 0
+    ? rangeLabel(exam.partInfo[0].from, exam.partInfo[exam.partInfo.length - 1].to).replace(/^Questions? /, "Q")
+    : null;
+  const meta = [`${exam.questions} questions`, all, `~${exam.timeLimit} min`, exam.difficulty].filter(Boolean).join(" · ");
+  // Part chips link to one-part practice only when the recording can really be split.
+  const chips = exam.partInfo.map((p, i) => ({
+    short: `P${i + 1}`,
+    label: `Part ${i + 1}`,
+    range: p.to > 0 ? `${p.from}–${p.to}` : null,
+    href: model.rows[i]?.href,
+  }));
 
+  /*
+   * Compact on purpose (Averna 2.0): a student scanning dozens of tests needs the
+   * name, how many questions and which numbers — not a page of detail per test.
+   */
   return (
-    <SpotlightCard as="li" className={CARD}>
-      <CardHead skill="LISTENING" title={exam.title} meta={`${parts} · ${exam.questions} questions · ~${exam.timeLimit} min`} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        <DifficultyBadge difficulty={exam.difficulty} />
-        <SourceBadge source={exam.source} />
-      </div>
-      {exam.description && <p className="mt-3 line-clamp-2 text-sm text-gray-300">{exam.description}</p>}
-
-      {exam.partInfo.length > 0 && (
-        <div className="mt-4">
-          <SectionLabel>{exam.recordingMode === "whole" ? "One complete recording · Parts 1–4" : multi ? "Parts · practise one at a time" : "Recording"}</SectionLabel>
-          <ol role="list" className="mt-2 space-y-2">
-            {exam.partInfo.map((p, i) => {
-              const custom = p.title && !/^part\s*\d+$/i.test(p.title.trim()) ? p.title : null;
-              const detail = [custom, range(p), multi ? `~${perPart} min` : null].filter(Boolean).join(" · ");
-              return (
-                <li key={`${i}-${p.title}`}>
-                  <PartRow
-                    n={i + 1}
-                    href={multi ? `${href}?part=${i}` : undefined}
-                    title={multi ? `Practise Part ${i + 1}` : custom ?? `Part ${i + 1}`}
-                    detail={detail || `${exam.questions} questions`}
-                    tone="bg-averna-purple/10 text-averna-purple"
-                  />
-                </li>
-              );
-            })}
-          </ol>
+    <li className="av-panel glow-hover flex flex-col gap-2.5 rounded-xl p-3.5">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[15px] font-semibold leading-snug text-white" title={exam.title}>
+            {exam.title}
+          </h3>
+          <p className="mt-0.5 truncate text-xs text-gray-400">{meta}</p>
         </div>
+        <Link
+          href={model.cta.href}
+          className="glow-cta inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-averna-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-averna-light"
+        >
+          Start
+          <span className="sr-only">: {model.cta.label}, {exam.title}</span>
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      </div>
+      {chips.length > 1 && (
+        <ol role="list" aria-label="Parts" className="grid grid-cols-4 gap-1.5">
+          {chips.map((c) => {
+            const body = (
+              <>
+                <span className="font-semibold" aria-hidden>{c.short}</span>
+                <span className="sr-only">{c.label}, questions</span>
+                {c.range && <span className="tabular-nums text-gray-400">{c.range}</span>}
+              </>
+            );
+            const chip = "flex min-h-[32px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-white/10 px-1 text-xs text-gray-200";
+            return (
+              <li key={c.label}>
+                {c.href ? (
+                  <Link href={c.href} className={cn(chip, "transition-colors hover:border-averna-neon/50 hover:text-white")} title={`Practise ${c.label} only`}>
+                    {body}
+                  </Link>
+                ) : (
+                  <span className={chip}>{body}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
-
-      {exam.recordingMode === "whole" && <p className="mt-3 text-sm text-gray-400">Original, uncut audio. Separate part playback is unavailable until recording boundaries are verified.</p>}
-      <KindChips kinds={exam.kinds} className="mt-4" />
-      <CardCta href={href} label={exam.full ? "Start full test" : "Start practice test"} context={exam.title} />
-    </SpotlightCard>
+    </li>
   );
 }
-
 // ---------------------------------------------------------------------------
 // Speaking
 // ---------------------------------------------------------------------------

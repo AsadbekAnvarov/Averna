@@ -467,6 +467,49 @@ export function parseFreeEntry(raw: unknown, word: string): DictEntry | null {
 }
 
 /**
+ * Wiktionary definitions (MediaWiki REST `page/definition/{word}`) → DictEntry.
+ * Backup for dictionaryapi.dev, which refuses some server IP ranges. The API
+ * returns HTML snippets: only the top-level sense text is kept (nested <ol>
+ * sub-senses, tags and entities are dropped), then the usual normaliser and
+ * content check apply, exactly as for the other sources. English only; null
+ * when there is no usable English sense.
+ */
+export function parseWiktionaryEntry(raw: unknown, word: string): DictEntry | null {
+  if (!isObj(raw) || !Array.isArray(raw.en)) return null;
+  const blocks = (raw.en as unknown[]).filter(
+    (b): b is Obj => isObj(b) && Array.isArray(b.definitions) && b.definitions.length > 0
+  );
+  const block = blocks[0];
+  if (!block) return null;
+
+  const senseList = (block.definitions as unknown[]).map((d) => {
+    if (!isObj(d) || typeof d.definition !== "string") return null;
+    const definition = wikiText(d.definition);
+    // Sub-sense rows repeat a parent sense; very short leftovers are labels only.
+    if (definition.length < 3) return null;
+    const examples = Array.isArray(d.examples) ? d.examples : [];
+    const example = examples.map((e) => (typeof e === "string" ? wikiText(e) : "")).find((e) => e.length > 0) ?? "";
+    return { definition, translation: "", example };
+  });
+  const pos = typeof block.partOfSpeech === "string" ? block.partOfSpeech.toLowerCase() : "";
+  const entry = normalizeEntry({ headword: word, lemma: word, pos, ipa: "" }, word, senseList);
+  return entry.senses.length && entryIsClean(entry) ? entry : null;
+}
+
+const WIKI_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'" };
+
+/** A Wiktionary HTML snippet → plain text of its first line (no nested lists, tags or entities). */
+function wikiText(html: string): string {
+  return html
+    .split(/<ol[\s>]|<ul[\s>]|<dl[\s>]|\n/i)[0]
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(#39|amp|lt|gt|quot|apos|nbsp);/g, (_, e: string) => WIKI_ENTITIES[e] ?? "")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * A cached row's `data` → DictEntry, or null when it isn't one — or no longer
  * passes the content check — so it is never shown and the cache is refreshed.
  * Extra keys in `data` (e.g. the failed-upgrade stamp) are ignored.

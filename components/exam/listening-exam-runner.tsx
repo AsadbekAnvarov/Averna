@@ -33,6 +33,7 @@ import type { LineRef } from "@/lib/ielts/audio/timeline";
 import { nextAfterPart, partCantBeHeard, readScriptLines, runContext, scriptUrl, scriptWaitMs } from "@/lib/ielts/audio/script";
 import type { ScriptContext } from "@/lib/ielts/audio/script";
 import { ExamShell } from "./exam-shell";
+import { ListeningPracticeScope } from "./listening-practice-scope";
 import type { ExamPartNav } from "./exam-shell";
 import { QuestionGroupView } from "./question-group";
 import { QuestionHighlights, clearQuestionHighlights } from "./question-highlights";
@@ -44,6 +45,10 @@ import { focusQuestion, useDeadline, useExamAnswers, useLeaveGuard } from "./use
 import type { ListeningExamRunnerProps } from "./types";
 import { cn } from "@/lib/utils";
 import { SaveListeningOffline } from "@/components/offline/save-listening-offline";
+import { loadSegmentClip, type PlayableSegment } from "./segment-clip";
+
+/** Shown when a part of a whole recording was submitted after its boundaries stopped being verified (409 part_unavailable). */
+export const PART_GONE_TEXT = "This part can no longer be practised on its own. Take the full test instead.";
 
 /**
  * Computer-delivered IELTS Listening. Every part in scope plays either
@@ -295,10 +300,39 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   const router = useRouter();
   const practice = mode === "practice";
   const recordingsOnly = props.recordingsOnly === true;
-  const wholeRecording = test.fullRecording;
   const suppliedWhole = test.recordingMode === "whole";
-  const practicePart = mode === "practice" && !suppliedWhole && typeof partIndex === "number" && Number.isInteger(partIndex) && partIndex >= 0 && partIndex < test.parts.length ? partIndex : undefined;
+  const validPart = typeof partIndex === "number" && Number.isInteger(partIndex) && partIndex >= 0 && partIndex < test.parts.length;
+  // A whole recording can be practised one part at a time in two verified ways:
+  //  - original clips cut from the supplied file (recordingParts): every part carries its own audio file;
+  //  - a verified segment of the full file (listening_part_segments): the server sends it, and no fullRecording.
+  const suppliedClips = suppliedWhole && test.parts.length > 0 && test.parts.every((p) => !!p.audio && !p.audio.segment);
+  const segment = validPart && suppliedWhole && !test.fullRecording ? test.parts[partIndex]?.audio?.segment : undefined;
+  const hasPracticeParts = !suppliedWhole || suppliedClips || !!segment;
+  const practicePart = mode === "practice" && validPart && (!suppliedWhole || !!segment || suppliedClips) ? partIndex : undefined;
   const single = practicePart != null;
+  /** The part clip of a whole recording (frame-exact Blob, or the full file with a window). */
+  const [clip, setClip]: State<PlayableSegment | null> = useState<PlayableSegment | null>(null);
+  const [clipProgress, setClipProgress]: State<number> = useState(0);
+  const segmentUrl = segment ? test.parts[partIndex as number]?.audio?.url : undefined;
+  useEffect(() => {
+    if (!segment || !segmentUrl) return;
+    const ctl = new AbortController();
+    let made: string | null = null;
+    void loadSegmentClip({ ...segment, url: segmentUrl }, {
+      signal: ctl.signal,
+      onProgress: (loaded, total) => setClipProgress(total > 0 ? Math.min(99, Math.floor((loaded * 100) / total)) : 0),
+    }).then((c) => {
+      if (ctl.signal.aborted) return;
+      if (c.mode === "clip") made = c.url;
+      setClip(c);
+    }, () => undefined);
+    return () => {
+      ctl.abort();
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [segment, segmentUrl]);
+  const clipLoading = !!segment && !clip;
+  const wholeRecording = single ? undefined : test.fullRecording;
   const scriptContext: ScriptContext = props.context ?? runContext(mode, test.id);
 
   /** Scripts fetched for recorded parts that browser voices read instead (part index in the full test → script). */
@@ -316,11 +350,20 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
     return picked.map(({ part, i }) => ({
       part: wholeRecording
         ? { ...part, script: [], audio: i === 0 ? wholeRecording : undefined }
-        : voiced[i] ? { ...part, script: voiced[i], audio: undefined } : part,
+        : segment && part.audio
+          ? {
+              ...part,
+              script: [],
+              // Positions run from 0 to the part's length either way (a clip, or the file's window).
+              audio: clip
+                ? { url: clip.url, durationMs: clip.durationMs, timeline: [], segment, window: clip.mode === "window" ? clip.window : undefined }
+                : part.audio,
+            }
+          : voiced[i] ? { ...part, script: voiced[i], audio: undefined } : part,
       no: i + 1,
       numbers: partNumbers(part),
     }));
-  }, [test, practicePart, voiced, wholeRecording]);
+  }, [test, practicePart, voiced, wholeRecording, segment, clip]);
 
   const readingSeconds = mode === "mock" || !single ? EXAM_READING_SECONDS : PRACTICE_READING_SECONDS;
   const checkMinutes = single ? 1 : LISTENING_FULL.reviewMinutes;
@@ -372,6 +415,8 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   const [checkEndsAt, setCheckEndsAt]: State<number | null> = useState<number | null>(null);
   const [submitting, setSubmitting]: State<boolean> = useState(false);
   const [submitError, setSubmitError]: State<string | null> = useState<string | null>(null);
+  /** The server said this part of a whole recording can no longer be practised alone (boundaries unverified). */
+  const [partGone, setPartGone]: State<boolean> = useState(false);
   const [finished, setFinished]: State<boolean> = useState(false);
   const [audioError, setAudioError]: State<string | null> = useState<string | null>(null);
   const [showTranscript, setShowTranscript]: State<boolean> = useState(false);
@@ -671,7 +716,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   function startPart(pos: number, fromScript = false, fromMs?: number, resume?: VoiceResume) {
     const entry = scopeRef.current[pos];
     if (!entry || doneRef.current) return;
-    if (suppliedWhole && !wholeRecording) {
+    if (suppliedWhole && !wholeRecording && !(single && entry.part.audio)) {
       setAudioError("The supplied full recording is unavailable. Ask your teacher to check the library; no generated voice is used.");
       return;
     }
@@ -819,6 +864,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
       durationMs: audio.durationMs,
       startMs,
       endAtMs,
+      window: audio.window,
       rate: practice ? rateRef.current : 1,
       lockControls: !practice,
       title: wholeRecording ? `${test.title} · Full recording` : `${test.title} · Part ${entry.no}`,
@@ -1093,7 +1139,11 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
           ...(homeworkId ? { homeworkId } : {}),
         }),
       });
-      const data = (await res.json().catch(() => null)) as { testId?: unknown; error?: unknown } | null;
+      const data = (await res.json().catch(() => null)) as { testId?: unknown; error?: unknown; code?: unknown } | null;
+      if (res.status === 409 && data?.code === "part_unavailable") {
+        setPartGone(true);
+        throw new Error(PART_GONE_TEXT);
+      }
       const id = data?.testId;
       if (!res.ok || (typeof id !== "string" && typeof id !== "number") || String(id) === "") {
         throw new Error(typeof data?.error === "string" && data.error ? data.error : "The server didn't confirm your submission.");
@@ -1168,6 +1218,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
         durationMs: audio.durationMs,
         startMs: 0,
         endAtMs,
+        window: audio.window,
         rate: practice ? rateRef.current : 1,
         onEnd: () => {
           if (fileSoundRef.current !== player) return;
@@ -1416,7 +1467,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   /** Try again can't help a part without a recording in a browser without speech. */
   const retryUseless = supported === false && !playingEntry.part.audio;
 
-  const footer = finished ? null : (
+  const footer = finished || !submitError ? null : (
     <>
       {submitError && (
         <div role="alert" className="error-surface mx-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 sm:mx-5">
@@ -1424,47 +1475,59 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
           <p className="min-w-0 flex-1 text-sm text-red-200">
             Your answers weren&apos;t submitted. {submitError} They&apos;re still saved on this device.
           </p>
+          {partGone && (
+            <a
+              href={`/learning/listening/${encodeURIComponent(test.id)}`}
+              className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-semibold text-white underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-cyan"
+            >
+              Take the full test
+            </a>
+          )}
           <button type="button" onClick={() => void submit(timeUp)} disabled={submitting} className={dangerBtn}>
             {submitting ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <RotateCcw className="h-4 w-4" aria-hidden />}
             Try again
           </button>
         </div>
       )}
-      <AudioBar
-        mode={mode}
-        status={barStatus}
-        partLabel={wholeRecording ? "Full recording · Parts 1–4" : `Part ${barEntry.no}`}
-        partPosition={wholeRecording ? 1 : (phase === "intro" ? startPos : playingPos) + 1}
-        partCount={wholeRecording ? 1 : scope.length}
-        line={barLine}
-        lines={barLines}
-        silenceEndsAt={barAudio ? null : snap.silenceEndsAt}
-        silenceLeftMs={barAudio ? fileGapLeftMs : snap.silenceLeftMs}
-        rate={rate}
-        rates={barAudio ? FILE_RATES : undefined}
-        onRateChange={practice ? changeRate : undefined}
-        onTogglePause={practice ? togglePause : undefined}
-        onReplay={practice ? (fileLive ? replayFile : () => startPart(playingPos, true)) : undefined}
-        onSkip={
-          practice && reading
-            ? fileLive
-              ? () => {
-                  if (fileInfo?.gap) seekFile(Math.max(0, fileInfo.gap.endMs - 200));
-                }
-              : () => playerRef.current?.skipSilence()
-            : undefined
-        }
-        onStart={submitting ? undefined : barStart}
-        startLabel={barStartLabel}
-        startDisabled={barAudio ? false : supported == null}
-        message={barStatus === "error" ? recordingsOnly ? "Recording unavailable. The clock continues." : audioError ?? (barAudio ? fileErrorText(fileSnap.error ?? "") : audioErrorText("")) : null}
-        timeMs={barAudio ? (phase === "intro" ? resumeAtMs ?? 0 : fileSnap.positionMs) : undefined}
-        durationMs={barAudio ? barAudio.durationMs : undefined}
-        bufferedMs={fileLive ? fileSnap.bufferedMs : undefined}
-        onSeek={practice && fileLive ? seekFile : undefined}
-        onSeekBy={practice && fileLive ? seekFileBy : undefined}
-      />
     </>
+  );
+
+  /** The player sits under the header, as on the computer-delivered test. */
+  const player = finished ? null : (
+    <AudioBar
+      mode={mode}
+      status={barStatus}
+      partLabel={wholeRecording ? "Full recording · Parts 1–4" : `Part ${barEntry.no}`}
+      partPosition={wholeRecording ? 1 : (phase === "intro" ? startPos : playingPos) + 1}
+      partCount={wholeRecording ? 1 : scope.length}
+      line={barLine}
+      lines={barLines}
+      silenceEndsAt={barAudio ? null : snap.silenceEndsAt}
+      silenceLeftMs={barAudio ? fileGapLeftMs : snap.silenceLeftMs}
+      rate={rate}
+      rates={barAudio ? FILE_RATES : undefined}
+      onRateChange={practice ? changeRate : undefined}
+      onTogglePause={practice ? togglePause : undefined}
+      onReplay={practice ? (fileLive ? replayFile : () => startPart(playingPos, true)) : undefined}
+      onSkip={
+        practice && reading
+          ? fileLive
+            ? () => {
+                if (fileInfo?.gap) seekFile(Math.max(0, fileInfo.gap.endMs - 200));
+              }
+            : () => playerRef.current?.skipSilence()
+          : undefined
+      }
+      onStart={submitting ? undefined : barStart}
+      startLabel={barStartLabel}
+      startDisabled={barAudio ? false : supported == null}
+      message={barStatus === "error" ? recordingsOnly ? "Recording unavailable. The clock continues." : audioError ?? (barAudio ? fileErrorText(fileSnap.error ?? "") : audioErrorText("")) : null}
+      timeMs={barAudio ? (phase === "intro" ? resumeAtMs ?? 0 : fileSnap.positionMs) : undefined}
+      durationMs={barAudio ? barAudio.durationMs : undefined}
+      bufferedMs={fileLive ? fileSnap.bufferedMs : undefined}
+      onSeek={practice && fileLive ? seekFile : undefined}
+      onSeekBy={practice && fileLive ? seekFileBy : undefined}
+    />
   );
 
   const partsWord = wholeRecording ? "one complete recording covering all four parts" :
@@ -1473,7 +1536,20 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
   return (
     <ExamShell
       title="Averna CDI · Listening"
-      subtitle={mode === "mock" ? `${examName} · Listening` : single ? `Listening practice · Part ${scope[0].no}` : "Listening practice"}
+      subtitle={mode === "mock" ? `${examName} · Listening` : `${test.title} · ${single ? `Part ${scope[0].no} practice` : "Full Listening practice"}`}
+      scopeExtra={practice && !homeworkId ? (
+        <ListeningPracticeScope testId={test.id} partCount={test.parts.length} partIndex={practicePart}
+          wholeRecording={suppliedWhole && !hasPracticeParts} disabled={submitting || finished}
+          beforeSwitch={() => {
+            try {
+              localStorage.setItem(`averna-exam:listening:${test.id}:${attemptId}`, JSON.stringify({ answers: answersRef.current, flagged: Array.from(flagged), savedAt: Date.now() }));
+              return true;
+            } catch {
+              window.alert("This browser could not save your current attempt. Stay in this attempt or submit your answers before changing practice mode.");
+              return false;
+            }
+          }} />
+      ) : undefined}
       remainingMs={shownMs}
       parts={navParts}
       activePart={activePart}
@@ -1485,11 +1561,14 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
       fontScale={fontScale}
       onFontScale={setFontScale}
       footerExtra={footer}
+      topExtra={player}
+      paper
       onSubmit={() => submit(false)}
       submitting={submitting || finished}
       exitHref={exitHref}
     >
-      <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 sm:px-6">
+      {/* Full-width sheet, as on the CD test: the part banner spans the screen, text sits on the left (exam-paper.css). */}
+      <div className="paper-sheet w-full px-4 pb-8 pt-4 sm:px-5">
         <div ref={topRef} className="scroll-mt-4" aria-hidden />
         <p className="sr-only" aria-live="polite">
           {announce}
@@ -1594,10 +1673,10 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
                 </p>
                 <ul className="mt-3 space-y-2 text-sm text-gray-300">
                   {[
-                    `Each part starts with a short introduction, then ${introReadingSeconds} seconds to look at the questions${
+                    suppliedWhole ? "The original recording includes its own instructions and reading time. No generated voice is used." : `Each part starts with a short introduction, then ${introReadingSeconds} seconds to look at the questions${
                       practice && startEntry.part.audio ? " (press Skip to start sooner)" : ""
                     }.`,
-                    "Answer while you listen. You can move between parts and change answers at any time.",
+                    single ? "Answer while you listen. This practice attempt covers only the selected part." : "Answer while you listen. You can move between question parts and change answers at any time.",
                     `When the recording ends you have ${minutesPhrase(checkMinutes)} to check your answers — then the test is submitted automatically.`,
                   ].map((t) => (
                     <li key={t} className="flex gap-2.5">
@@ -1619,16 +1698,18 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
               <button
                 type="button"
                 onClick={() => beginRun(startPos, resumeFrom != null)}
-                disabled={(!startEntry.part.audio && supported == null) || submitting}
+                disabled={(!startEntry.part.audio && supported == null) || submitting || clipLoading}
                 className={primaryBtn}
               >
-                <Play className="h-4 w-4" aria-hidden />
-                {resumeFrom != null ? wholeRecording ? "Continue the recording" : `Continue from Part ${startEntry.no}` : "Start the test"}
+                {clipLoading ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
+                {clipLoading
+                  ? `Loading the Part ${startEntry.no} recording… ${clipProgress}%`
+                  : resumeFrom != null ? wholeRecording ? "Continue the recording" : `Continue from Part ${startEntry.no}` : "Start the test"}
               </button>
               <button
                 type="button"
                 onClick={toggleSoundCheck}
-                disabled={!startEntry.part.audio && supported == null}
+                disabled={(!startEntry.part.audio && supported == null) || clipLoading}
                 aria-pressed={soundPlaying}
                 className={secondaryBtn}
               >
@@ -1654,7 +1735,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
             )}
             {/* One recorded practice part: its recording and questions for the offline library (idea 7). */}
             {practicePart != null && test.parts[practicePart]?.audio && (
-              <SaveListeningOffline className="mt-4" test={test} partIndex={practicePart} />
+              <SaveListeningOffline className="mt-4" test={test} partIndex={practicePart} clip={clip?.mode === "clip" ? clip.bytes : null} />
             )}
 
             <div className="mt-5 border-t border-white/10 pt-4">
@@ -1795,15 +1876,14 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
 
         {/* Questions of the part on screen */}
         <section aria-labelledby="listening-part-heading">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="paper-part-header mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-[0.75em] font-semibold uppercase tracking-[0.16em] text-averna-neon/80">Part {activeEntry.no}</p>
-              <h2 id="listening-part-heading" className="text-[1.2em] font-bold text-white">
-                {activeRange ? rangeLabel(activeRange.from, activeRange.to) : "Questions"}
+              <h2 id="listening-part-heading" className="font-bold text-white">
+                Part {activeEntry.no}
               </h2>
-              {activeRange && (
-                <p className="text-[0.9em] text-gray-400">Listen and answer {rangeLabel(activeRange.from, activeRange.to).toLowerCase()}.</p>
-              )}
+              <p className="text-gray-200">
+                {activeRange ? `Listen and answer ${rangeLabel(activeRange.from, activeRange.to).toLowerCase()}.` : "Listen and answer the questions."}
+              </p>
             </div>
             {phase === "playing" && playingPos === activePart && !audioError && (
               <span className="inline-flex items-center gap-2 rounded-full border border-averna-neon/30 bg-averna-neon/10 px-3 py-1 text-[0.8em] font-semibold text-averna-neon">
@@ -1837,6 +1917,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
             </div>
           )}
 
+          <div className="paper-questions">
           <QuestionHighlights attemptId={attemptId} scope={`listening:${test.id}:${activeEntry.part.id}`}>
           {activeEntry.part.groups.map((g, gi) => (
             <QuestionGroupView
@@ -1854,6 +1935,7 @@ export function ListeningExamRunner(props: ListeningRunnerProps) {
           ))}
           {!activeEntry.part.groups.length && <p className="text-gray-400">This part has no questions.</p>}
           </QuestionHighlights>
+          </div>
         </section>
       </div>
     </ExamShell>

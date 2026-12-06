@@ -52,7 +52,8 @@ export async function ProgressionHome({ studentId, homework }: { studentId: stri
       </Reveal>
 
       <Reveal>
-        <DashRow at="md">
+        {/* Gamified: hidden by Focus mode like the rest of the game layer. */}
+        <DashRow at="md" data-gamified>
           <ChallengesCard daily={p.daily} weekly={p.weekly} />
           <RecentBadges badges={p.badges} recent={p.recentBadges} />
         </DashRow>
