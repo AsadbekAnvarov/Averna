@@ -57,15 +57,19 @@
 .muted { color: var(--admin-muted); }
 
 .dashboard :global(.glass),
-.dashboard :global(.glass-strong) {
+.dashboard :global(.glass-strong),
+:global(html.light) .dashboard :is(:global(.glass), :global(.glass-strong)) {
   background: var(--admin-surface);
   box-shadow: 0 7px 20px var(--admin-shadow);
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Leave warning and destructive borders alone. */
 .dashboard :global(.glass):not([class*="border-red-"], [class*="border-amber-"], [class*="border-orange-"]),
-.dashboard :global(.glass-strong) {
+.dashboard :global(.glass-strong),
+:global(html.light) .dashboard :global(.glass):not([class*="border-red-"], [class*="border-amber-"], [class*="border-orange-"]),
+:global(html.light) .dashboard :global(.glass-strong) {
   border-color: var(--admin-line);
 }
 
