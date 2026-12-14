@@ -23,6 +23,17 @@ async function signIn(page, email, password, path) {
   ]);
 }
 
+async function assertRoleRedirect(page, path, expected) {
+  // Check the actual middleware reply with the signed-in browser's cookies.
+  // A page.url() immediately after a client sign-in can capture a competing
+  // router refresh, which does not tell us whether the private URL was denied.
+  const res = await page.request.get(url(path), { maxRedirects: 0 });
+  const location = res.headers().location;
+  const target = location ? new URL(location, base).pathname : "(no Location)";
+  assert.ok([302, 303, 307, 308].includes(res.status()) && target === expected,
+    path + " must redirect to " + expected + "; got HTTP " + res.status() + " and " + target);
+}
+
 const visit = async (page, path, title) => {
   const response = await page.goto(url(path));
   assert.equal(response?.ok(), true, `Could not load ${path}`);
@@ -44,8 +55,7 @@ try {
     stage = "Student sign-in";
     await signIn(page, "student1@averna.com", "student123", "/dashboard");
     stage = "Student role boundary";
-    await page.goto(url("/teacher/toolkit"));
-    assert.equal(new URL(page.url()).pathname, "/dashboard", "Student cannot access teacher tools");
+    await assertRoleRedirect(page, "/teacher/toolkit", "/dashboard");
     let attemptId = "ci-smoke-placeholder";
     let unexpectedWrite = false;
     await page.route("**/api/mock/active", (route) => route.fulfill({ json: { attemptId } }));
@@ -83,8 +93,7 @@ try {
     ]);
     await page.getByRole("heading", { name: "Lesson workshop" }).first().waitFor();
     stage = "Teacher role boundary";
-    await page.goto(url("/admin/toolkit"));
-    assert.equal(new URL(page.url()).pathname, "/teacher/dashboard", "Teacher cannot access admin tools");
+    await assertRoleRedirect(page, "/admin/toolkit", "/teacher/dashboard");
     console.log("Teacher: lesson workshop navigation + admin role boundary.");
   } finally { await teacher.close(); }
 
