@@ -66,6 +66,11 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     const warmup = container.querySelector("#reading-warmup");
     expect(warmup?.querySelector('a[href="/try"]')).toBeNull();
     const hero = screen.getByRole("region", { name: t.hero.titleLead + " " + t.hero.titleAccent });
+    const art = hero.querySelector("svg:has(path)");
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+    expect(art?.getAttribute("focusable")).toBe("false");
+    expect(hero.querySelector('[data-av-public-action="trial"]')?.getAttribute("href")).toBe("#trial");
+    expect(hero.querySelector('[data-av-public-action="quiz"]')?.getAttribute("href")).toBe("/try");
     expect(hero.querySelectorAll("a.bg-brand")).toHaveLength(1);
     expect(hero.querySelector("a.bg-brand")?.getAttribute("href")).toBe("#trial");
     expect(hero.querySelector("a.bg-brand")?.classList.contains("av-press")).toBe(true);

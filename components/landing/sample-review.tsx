@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import type { LandingLang } from "@/lib/landing-lang";
 import { edits, TRY_COPY } from "./try-copy";
+import styles from "./reading-motion.module.css";
 
 const starts = [0, 7, 15, 23];
 const duration = 30;
@@ -52,12 +53,14 @@ export function SampleReview({ lang }: { lang: LandingLang }) {
           <span className="text-sm tabular-nums text-ink-muted">{clock(elapsed)} / {clock(duration)}</span>
         </div>
         <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-          <div className="h-full bg-brand-ink" style={{ width: `${100 * elapsed / duration}%` }} />
+          <div data-playing={playing} className={styles.timeline + " h-full bg-brand-ink"} style={{ transform: `scaleX(${elapsed / duration})` }} />
         </div>
-        <div aria-live="polite" aria-atomic="true" className="mt-5 min-h-44 space-y-3">
-          <p className="text-sm font-semibold text-amber-400">{stage + 1}. {t.steps[stage]}</p>
-          <p lang="en" className="text-pretty text-xl font-medium leading-relaxed text-ink">{edits[stage]}</p>
-          <p className="border-l-2 border-amber-400/70 pl-3 text-sm leading-relaxed text-ink-soft">{t.notes[stage]}</p>
+        <div aria-live="polite" aria-atomic="true" className="mt-5 min-h-44">
+          <div key={stage} className={(stage > 0 || playing ? styles.enter + " " : "") + "space-y-3"}>
+            <p className="text-sm font-semibold text-amber-400">{stage + 1}. {t.steps[stage]}</p>
+            <p lang="en" className="text-pretty text-xl font-medium leading-relaxed text-ink">{edits[stage]}</p>
+            <p className="border-l-2 border-amber-400/70 pl-3 text-sm leading-relaxed text-ink-soft">{t.notes[stage]}</p>
+          </div>
         </div>
         <div role="group" aria-label={t.jump} className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {starts.map((sec, i) => (

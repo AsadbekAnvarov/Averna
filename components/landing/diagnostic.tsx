@@ -13,7 +13,7 @@ const secondary = "av-press inline-flex min-h-11 items-center justify-center gap
 // No account, timer or persistence: a shared classroom computer starts clean on reload.
 export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingLabel: string }) {
   const t = TRY_COPY[lang];
-  const [index, setIndex] = useState(0);
+  const [{ index, direction }, setStep] = useState({ index: 0, direction: "forward" });
   const [answers, setAnswers] = useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef(false);
@@ -29,7 +29,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
 
   function go(step: number) {
     focusNext.current = true;
-    setIndex(step);
+    setStep({ index: step, direction: step < index ? "back" : "forward" });
   }
 
   return (
@@ -52,14 +52,14 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
         ) : (
           <>
             <ReadingText title={t.story} />
-            <fieldset key={index} className={styles.enter + " min-w-0"} aria-describedby="reading-instruction">
+            <fieldset key={index} data-direction={direction} className={styles.enter + " min-w-0"} aria-describedby="reading-instruction">
               <legend className="text-lg font-semibold leading-snug text-ink" lang="en">{item.prompt}</legend>
               <p id="reading-instruction" className="mt-2 text-sm leading-relaxed text-ink-muted">{index === 0 ? t.fact : t.classify}</p>
               <div className="mt-4 grid gap-2 sm:grid-cols-3" lang="en">
                 {item.choices.map((label, i) => {
                   const checked = answers[index] === i;
                   return (
-                    <label key={label} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium text-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-ink ${checked ? "border-brand-ink bg-brand/10" : "border-line-strong hover:border-brand-ink/60"}`}>
+                    <label key={label} data-selected={checked} className={`${styles.choice} flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium text-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-ink ${checked ? "border-brand-ink bg-brand/10" : "border-line-strong hover:border-brand-ink/60"}`}>
                       <input type="radio" name="reading-answer" value={i} checked={checked}
                         onChange={() => setAnswers((prev) => { const next = [...prev]; next[index] = i; return next; })}
                         className="size-4 shrink-0 accent-brand" />

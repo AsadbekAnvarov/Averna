@@ -3,6 +3,8 @@
   position: relative;
   isolation: isolate;
   --studio-gold: 214 181 108;
+  --studio-jade: 102 226 166;
+  --studio-out: cubic-bezier(.18, .72, .22, 1);
 }
 
 .stage::before {
@@ -11,8 +13,8 @@
   inset: 3% 0 4%;
   border-radius: 2.5rem;
   background:
-    radial-gradient(ellipse at 73% 56%, rgb(var(--studio-gold) / .10), transparent 62%),
-    radial-gradient(ellipse at 18% 68%, rgb(var(--studio-gold) / .035), transparent 53%);
+    radial-gradient(ellipse at 75% 57%, rgb(var(--studio-jade) / .09), transparent 63%),
+    radial-gradient(ellipse at 30% 78%, rgb(var(--studio-gold) / .055), transparent 54%);
   content: "";
   pointer-events: none;
 }
@@ -22,7 +24,7 @@
   z-index: -1;
   right: 0;
   bottom: 1%;
-  width: 65%;
+  width: 76%;
   height: 88%;
   overflow: hidden;
   pointer-events: none;
@@ -36,9 +38,15 @@
   opacity: .30;
 }
 
-.ribbons path:nth-child(2) { opacity: .48; }
+.ribbons path:nth-child(2) { opacity: .42; }
 .ribbons path:nth-child(3) { opacity: .21; }
-.ribbons circle { fill: currentColor; opacity: .66; }
+.ribbons circle { fill: currentColor; opacity: .62; }
+.ribbons .glint {
+  stroke: rgb(var(--studio-jade));
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+}
 
 .accent {
   text-decoration-line: underline;
@@ -53,8 +61,8 @@
   min-width: 0;
   padding: 1px;
   border-radius: 1.12rem;
-  background: linear-gradient(132deg, rgb(var(--studio-gold) / .55), transparent 32%, transparent 68%, rgb(var(--studio-gold) / .22));
-  box-shadow: 0 22px 48px -35px rgb(var(--studio-gold) / .30);
+  background: linear-gradient(132deg, rgb(var(--studio-jade) / .52), transparent 29%, transparent 68%, rgb(var(--studio-gold) / .34));
+  box-shadow: 0 20px 48px -32px rgb(var(--studio-jade) / .29);
 }
 
 .cardFrame > section { border-radius: 1.05rem; }
@@ -65,35 +73,94 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Animate the edge, not the text behind a bright overlay. */
-  :global(html:not([data-gfx="lite"])) .stage :global(.av-spotlight-cta)::after {
-    inset: auto .6rem 0;
+  :global(html:not([data-gfx="lite"])) .bookAction,
+  :global(html:not([data-gfx="lite"])) .quizAction {
+    transition: scale .18s var(--studio-out), translate .18s var(--studio-out),
+      border-color .18s ease, background-color .18s ease, box-shadow .24s ease, filter .18s ease;
+  }
+  :global(html:not([data-gfx="lite"])) .bookAction { position: relative; }
+  :global(html:not([data-gfx="lite"])) .bookAction::after {
+    content: "";
+    position: absolute;
+    inset: auto .7rem 0;
     height: 2px;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, transparent, rgb(var(--studio-jade)), transparent);
+    pointer-events: none;
+    opacity: 0;
+  }
+  :global(html:not([data-gfx="lite"])) .bookAction:focus-visible::after {
+    animation: action-edge .48s var(--studio-out) 1;
   }
 
-  :global(html:not([data-gfx="lite"])) .intro {
-    animation: studio-in 560ms cubic-bezier(.2,.66,.24,1) both;
+  /* The story reads in one beat: title, context, action, then the live card.
+     Nothing starts at zero opacity or holds back an interactive target. */
+  :global(html:not([data-gfx="lite"])) .intro > h1 {
+    animation: studio-rise .50s var(--studio-out) backwards;
+  }
+  :global(html:not([data-gfx="lite"])) .intro > p {
+    animation: studio-rise .52s var(--studio-out) .055s backwards;
+  }
+  :global(html:not([data-gfx="lite"])) .intro > div {
+    animation: studio-rise .53s var(--studio-out) .11s backwards;
   }
   :global(html:not([data-gfx="lite"])) .cardFrame {
-    animation: studio-in 650ms cubic-bezier(.2,.72,.21,1) 65ms both;
+    animation: studio-card .66s var(--studio-out) .085s backwards;
   }
-  :global(html:not([data-gfx="lite"])) .ribbons path {
+  :global(html:not([data-gfx="lite"])) .ribbons path:not(.glint) {
     stroke-dasharray: 1;
-    animation: studio-draw 1020ms cubic-bezier(.2,.68,.24,1) both;
+    animation: studio-draw .92s var(--studio-out) backwards;
   }
-  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(2) { animation-delay: 80ms; }
-  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(3) { animation-delay: 135ms; }
+  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(2) { animation-delay: .08s; }
+  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(3) { animation-delay: .13s; }
+  :global(html:not([data-gfx="lite"])) .ribbons .glint {
+    stroke-dasharray: .12 1.12;
+    animation: jade-glint .9s var(--studio-out) .31s 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :global(html:not([data-gfx="lite"])) .bookAction:hover:not(:active),
+  :global(html:not([data-gfx="lite"])) .quizAction:hover:not(:active) {
+    translate: 0 -2px;
+  }
+  :global(html:not([data-gfx="lite"])) .bookAction:hover {
+    box-shadow: 0 9px 21px -10px rgb(var(--studio-jade) / .68);
+  }
+  :global(html:not([data-gfx="lite"])) .quizAction:hover {
+    background-color: rgb(var(--studio-jade) / .07);
+  }
+  :global(html:not([data-gfx="lite"])) .bookAction:hover::after {
+    animation: action-edge .48s var(--studio-out) 1;
+  }
 }
 
 @media (forced-colors: active) {
   .stage::before, .ribbons { display: none; }
   .cardFrame { background: transparent; box-shadow: none; }
   .accent { text-decoration-color: currentColor; }
+  .bookAction::after { display: none; }
 }
 
-@keyframes studio-in {
-  from { opacity: .76; transform: translateY(9px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes studio-rise {
+  from { opacity: .84; transform: translateY(9px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes studio-card {
+  from { opacity: .84; transform: translateY(13px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes jade-glint {
+  0% { stroke-dashoffset: .13; opacity: 0; }
+  22% { opacity: .94; }
+  75% { opacity: .78; }
+  100% { stroke-dashoffset: -1.04; opacity: 0; }
+}
+
+@keyframes action-edge {
+  0% { opacity: 0; transform: scaleX(.2); }
+  38% { opacity: .78; }
+  100% { opacity: 0; transform: scaleX(1); }
 }
 
 @keyframes studio-draw {

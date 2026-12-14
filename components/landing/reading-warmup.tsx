@@ -31,7 +31,8 @@ const copy = {
 } as const;
 
 const options = ["True", "False", "Not Given"] as const;
-const passage = "A school installed solar panels to supply electricity to its classrooms.";
+const passageLead = "A school installed solar panels";
+const evidence = "to supply electricity to its classrooms";
 
 export function ReadingWarmup({ lang }: { lang: LandingLang }) {
   const t = copy[lang];
@@ -49,43 +50,50 @@ export function ReadingWarmup({ lang }: { lang: LandingLang }) {
       </header>
       <div className="space-y-3 p-4 sm:px-6 sm:pb-5">
         <p lang="en" className="border-l-2 border-brand-ink/40 pl-3 text-sm leading-relaxed text-ink-soft">
-          {picked === null ? passage : <mark className={styles.evidence + " rounded-sm bg-brand/15 text-ink"}>{passage}</mark>}
+          {passageLead}{" "}{picked === null ? evidence : <mark className={styles.evidence + " rounded-sm bg-brand/15 text-ink"}>{evidence}</mark>}.
         </p>
         <p id="warmup-instruction" className="sr-only">{t.instruction}</p>
-        <fieldset className="min-w-0" aria-describedby="warmup-instruction">
-          <legend lang="en" className="text-base font-semibold leading-snug text-ink">The school received a grant to buy the solar panels.</legend>
-          <div className="mt-2.5 grid grid-cols-3 gap-2" lang="en">
-            {options.map((option) => (
-              <button key={option} type="button" aria-pressed={picked === option} onClick={() => setPicked(option)}
-                className={styles.choice + " av-press min-h-11 rounded-xl border px-1 py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink sm:px-2 sm:text-sm " +
-                  (picked !== null && option === "Not Given"
-                    ? "border-brand-ink bg-brand/15"
-                    : picked === option
-                      ? "border-amber-400 bg-amber-400/10"
-                      : "border-line-strong hover:border-brand-ink/60")}>
-                {option}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div role="status" aria-atomic="true" className={picked === null ? "sr-only" : "border-t border-line pt-3"}>
-          {picked !== null && (
-            <div key={picked} className={styles.feedback}>
-              <p className={`flex items-center gap-2 text-sm font-semibold ${correct ? "text-brand-ink" : "text-ink"}`}>
-                <Icon className={correct ? "size-4 shrink-0" : "size-4 shrink-0 text-amber-400"} aria-hidden="true" />
-                {correct ? t.correct : t.incorrect}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                {picked === "True" ? t.trueHint + " " : picked === "False" ? t.falseHint + " " : ""}{t.explain}
-              </p>
+        <div>
+          <fieldset className="min-w-0" aria-describedby="warmup-instruction">
+            <legend lang="en" className="text-base font-semibold leading-snug text-ink">The school received a grant to buy the solar panels.</legend>
+            <div className="mt-2.5 grid grid-cols-3 gap-2" lang="en">
+              {options.map((option) => (
+                <button key={option} type="button" aria-pressed={picked === option} onClick={() => setPicked(option)}
+                  data-outcome={picked === null ? undefined : option === "Not Given" ? "correct" : option === picked ? "wrong" : undefined}
+                  className={styles.choice + " av-press min-h-11 rounded-xl border px-1 py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink sm:px-2 sm:text-sm " +
+                    (picked !== null && option === "Not Given"
+                      ? "border-brand-ink bg-brand/15"
+                      : picked === option
+                        ? "border-amber-400 bg-amber-400/10"
+                        : "border-line-strong hover:border-brand-ink/60")}>
+                  {option}
+                </button>
+              ))}
             </div>
-          )}
+          </fieldset>
+          <div className={styles.response} data-open={picked !== null}>
+            <div className={styles.responseClip}>
+              <div role="status" aria-atomic="true">
+                {picked !== null && (
+                  <div key={picked} data-outcome={correct ? "correct" : "wrong"} className={styles.feedback + " mt-3 rounded-lg p-3"}>
+                    <p className={`flex items-center gap-2 text-sm font-semibold ${correct ? "text-brand-ink" : "text-ink"}`}>
+                      <Icon className={correct ? "size-4 shrink-0" : "size-4 shrink-0 text-amber-400"} aria-hidden="true" />
+                      {correct ? t.correct : t.incorrect}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                      {picked === "True" ? t.trueHint + " " : picked === "False" ? t.falseHint + " " : ""}{t.explain}
+                    </p>
+                  </div>
+                )}
+              </div>
+              {picked !== null && (
+                <Link href="/try" className="av-press mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-brand-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-ink">
+                  {t.next}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
-        {picked !== null && (
-          <Link href="/try" className="av-press inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-brand-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
-            {t.next}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
-        )}
       </div>
     </section>
   );

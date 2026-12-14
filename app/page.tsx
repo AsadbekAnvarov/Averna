@@ -88,6 +88,7 @@ export default async function HomePage() {
             <path pathLength="1" d="M145 369C277 290 289 132 451 114C531 105 619 134 659 88" />
             <circle cx="426" cy="96" r="4" />
             <circle cx="613" cy="65" r="2.5" />
+            <path className={studio.glint} pathLength="1" d="M11 359C141 300 214 95 400 78C496 70 565 119 656 25" />
           </svg>
           <div className={studio.intro + " min-w-0 lg:pt-7"}>
             <h1 id="averna-home-title" className="max-w-xl text-balance text-[clamp(2rem,6vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-ink">
@@ -95,10 +96,10 @@ export default async function HomePage() {
             </h1>
             <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{t.hero.subtitle}</p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <a href="#trial" className="av-press av-spotlight-cta inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+              <a href="#trial" data-av-public-action="trial" className={studio.bookAction + " av-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink"}>
                 {t.hero.ctaPrimary}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
               </a>
-              <Link href="/try" className="av-press inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+              <Link href="/try" data-av-public-action="quiz" className={studio.quizAction + " av-press inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink"}>
                 {TRY_COPY[lang].link}
               </Link>
             </div>

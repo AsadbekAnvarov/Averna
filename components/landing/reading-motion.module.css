@@ -3,25 +3,55 @@
 .progressFill[data-filled="true"] { transform: scaleX(1); }
 :global([dir="rtl"]) .progressFill { transform-origin: right; }
 
+.response {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.response[data-open="true"] { grid-template-rows: 1fr; }
+.responseClip { min-height: 0; overflow: hidden; }
+
+.feedback {
+  --feedback-ink: var(--c-averna-neon);
+  border-inline-start: 2px solid rgb(var(--feedback-ink) / .75);
+  background-color: rgb(var(--feedback-ink) / .075);
+}
+.feedback[data-outcome="wrong"] { --feedback-ink: var(--c-amber-400); }
+
+.enter[data-direction="back"] { --reading-offset: -9px; }
+.timeline { transform-origin: left; }
+:global([dir="rtl"]) .timeline { transform-origin: right; }
+
+
 @media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-gfx="lite"])) .response {
+    transition: grid-template-rows .29s cubic-bezier(.24,.77,.24,1);
+  }
+
   :global(html:not([data-gfx="lite"])) .enter {
-    animation: reading-enter 300ms cubic-bezier(.2,.75,.25,1) both;
+    animation: reading-enter .29s cubic-bezier(.22,.74,.26,1) backwards;
   }
 
   :global(html:not([data-gfx="lite"])) .feedback {
-    animation: feedback-enter 360ms cubic-bezier(.18,.78,.23,1) both;
+    animation: feedback-enter .32s cubic-bezier(.19,.76,.24,1) backwards;
   }
 
   :global(html:not([data-gfx="lite"])) .evidence {
-    animation: evidence-enter 500ms cubic-bezier(.18,.8,.3,1) both;
+    animation: evidence-enter .43s cubic-bezier(.18,.8,.3,1) backwards;
     background-image: linear-gradient(rgb(var(--c-averna-primary) / .35), rgb(var(--c-averna-primary) / .35));
     background-size: 100% 100%;
     background-repeat: no-repeat;
     background-color: transparent;
   }
 
-  :global(html:not([data-gfx="lite"])) .choice[aria-pressed="true"] {
-    animation: selection-confirm 260ms cubic-bezier(.22,.75,.28,1) both;
+  :global(html:not([data-gfx="lite"])) .choice[aria-pressed="true"],
+  :global(html:not([data-gfx="lite"])) .choice[data-selected="true"] {
+    animation: selection-confirm .27s cubic-bezier(.22,.75,.28,1) backwards;
+  }
+  :global(html:not([data-gfx="lite"])) .choice[data-outcome="correct"]:not([aria-pressed="true"]) {
+    animation: answer-reveal .33s cubic-bezier(.2,.74,.28,1) backwards;
+  }
+  :global(html:not([data-gfx="lite"])) .timeline[data-playing="true"] {
+    transition: transform .35s cubic-bezier(.2,.74,.28,1);
   }
 
   :global(html:not([data-gfx="lite"])) .progressFill {
@@ -30,22 +60,28 @@
 }
 
 @keyframes reading-enter {
-  from { opacity: .45; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: .78; transform: translateX(var(--reading-offset, 9px)); }
+  to   { opacity: 1; transform: none; }
 }
 
 @keyframes feedback-enter {
-  from { opacity: .4; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: .82; transform: translateY(7px); }
+  to   { opacity: 1; transform: none; }
 }
 
 @keyframes evidence-enter {
-  from { opacity: .55; background-size: 0 100%; }
-  to   { opacity: 1; background-size: 100% 100%; }
+  from { background-size: 0 100%; }
+  to   { background-size: 100% 100%; }
 }
 
 @keyframes selection-confirm {
-  from { transform: scale(.95); }
-  55%  { transform: scale(1.015); }
-  to   { transform: scale(1); }
+  from { transform: scale(.97); }
+  58%  { transform: scale(1.02); }
+  to   { transform: none; }
+}
+
+@keyframes answer-reveal {
+  from { box-shadow: inset 0 0 0 0 transparent; }
+  52% { box-shadow: inset 0 0 0 2px rgb(var(--c-averna-neon) / .48); }
+  to { box-shadow: inset 0 0 0 0 transparent; }
 }
