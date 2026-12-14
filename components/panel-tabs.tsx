@@ -27,6 +27,22 @@ export interface PanelTab {
   active: string;
 }
 
+function rememberTab(key: string, tab: string) {
+  try { sessionStorage.setItem(key, tab); } catch { /* Navigation works without browser storage. */ }
+}
+
+function readTab(key: string) {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+
+function scrollToTabFragment(hash: string) {
+  const literal = hash.slice(1);
+  let id = literal;
+  try { id = decodeURIComponent(literal); } catch { /* An incomplete escape is a literal ID. */ }
+  if (!id) return;
+  document.getElementById(id)?.scrollIntoView?.({ behavior: appMotionDisabled() ? "instant" : "smooth", block: "start" });
+}
+
 /**
  * Reusable tabbed shell for the teacher & admin panels. Tab content is
  * pre-rendered on the server and passed via `content`, so switching is instant.
@@ -59,13 +75,12 @@ export function PanelTabs({
     const tabParam = requestedTab ? aliases?.[requestedTab] ?? requestedTab : null;
     if (tabParam && tabs.some((t) => t.key === tabParam)) {
       setActive(tabParam);
-      sessionStorage.setItem(storageKey, tabParam);
+      rememberTab(storageKey, tabParam);
       restored.current = true;
       const hash = window.location.hash;
       if (hash.length > 1) {
-        setTimeout(() => {
-          document.querySelector(hash)?.scrollIntoView({ behavior: appMotionDisabled() ? "instant" : "smooth", block: "start" });
-        }, 80);
+        const timer = window.setTimeout(() => scrollToTabFragment(hash), 80);
+        return () => window.clearTimeout(timer);
       }
       return;
     }
@@ -74,18 +89,18 @@ export function PanelTabs({
     // the first tab (overview).
     if (!restored.current) {
       restored.current = true;
-      const requestedSaved = sessionStorage.getItem(storageKey);
+      const requestedSaved = readTab(storageKey);
       const saved = requestedSaved ? aliases?.[requestedSaved] ?? requestedSaved : null;
       if (saved && tabs.some((t) => t.key === saved)) {
         setActive(saved);
-        if (saved !== requestedSaved) sessionStorage.setItem(storageKey, saved);
+        if (saved !== requestedSaved) rememberTab(storageKey, saved);
       }
     }
   }, [searchParams, storageKey, tabs, aliases]);
 
   const select = (k: string) => {
     setActive(k);
-    sessionStorage.setItem(storageKey, k);
+    rememberTab(storageKey, k);
     if (typeof window !== "undefined" && window.scrollY > 200) {
       window.scrollTo({ top: 0, behavior: appMotionDisabled() ? "instant" : "smooth" });
     }

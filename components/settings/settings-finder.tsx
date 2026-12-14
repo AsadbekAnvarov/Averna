@@ -10,7 +10,7 @@ const groups = [
   { id: "account", label: "Account", detail: "Edit profile and view notifications", aliases: "name avatar photo alerts browser allow permission email профиль аккаунт уведомления profil bildirishnoma" },
   { id: "telegram", label: "Telegram", detail: "Connect your account and choose alerts", aliases: "bot notifications homework reminders телеграм бот уведомления xabar" },
   { id: "effects", label: "Comfort & effects", detail: "Focus mode, seasonal effects and ambiance", aliases: "decorations time of day motion фокус эффекты diqqat" },
-  { id: "sound", label: "Sound", detail: "Volume, interface sounds and ambient music", aliases: "notifications chime audio mute rain ocean звук музыка громкость ovoz musiqa" },
+  { id: "sound", label: "Sound", detail: "Volume, interface sounds and ambient music", aliases: "notifications chime audio mute play pause piano rain ocean background звук музыка громкость тишина пауза шум дождь пианино ovoz musiqa toʻxtatish yomgʻir" },
 ];
 
 const normalize = (s: string) => s.toLowerCase().replace(/['‘’ʻ`]/g, "").trim();
