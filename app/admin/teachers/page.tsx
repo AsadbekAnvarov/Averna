@@ -196,7 +196,7 @@ export default async function AdminTeachersPage(
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Vaqtinchalik parol</Label>
-                <Input id="password" name="password" placeholder="kamida 6 belgi" className="bg-background/50" required />
+                <Input id="password" name="password" type="password" autoComplete="new-password" minLength={6} placeholder="kamida 6 belgi" className="bg-background/50" required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="specialty">Mutaxassislik</Label>
@@ -230,9 +230,9 @@ export default async function AdminTeachersPage(
               const students = t.groups.reduce((s, g) => s + g.students.length, 0);
               return (
                 <div key={t.id} className="p-3 rounded-lg bg-white/5 border border-white/10">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-white font-medium truncate flex items-center gap-2">
+                      <p className="flex flex-wrap items-center gap-2 break-words font-medium text-ink">
                         {t.user.name}
                         {t.ieltsBand != null && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-averna-neon/15 text-averna-neon border border-averna-neon/40 shrink-0">
@@ -241,7 +241,7 @@ export default async function AdminTeachersPage(
                         )}
                         {t.isSecondTeacher && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-averna-pink/20 text-averna-pink border border-averna-pink/30 shrink-0">1-on-1</span>}
                       </p>
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="break-words text-xs text-ink-muted">
                         {t.user.username ? `@${t.user.username} · ` : ""}
                         {t.user.email} · {t.specialty ?? "IELTS oʻqituvchisi"}
                       </p>
@@ -255,19 +255,21 @@ export default async function AdminTeachersPage(
                         <input type="hidden" name="teacherId" value={t.id} />
                         <ConfirmButton
                           message={`${t.user.name}ni oʻchirasizmi? Uning guruhlari olib tashlanadi va ${students} ta oʻquvchi biriktirilmagan holatga oʻtadi (oʻchirilmaydi). Buni qaytarib boʻlmaydi.`}
-                          title="Oʻqituvchini oʻchirish"
-                          className="h-8 w-8 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                          title={`${t.user.name ?? "Oʻqituvchi"}: oʻchirish`}
+                          className="size-11 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20"
                         >
                           <Trash2 className="h-4 w-4" />
                         </ConfirmButton>
                       </form>
                     </div>
                   </div>
-                  <form action={updateTeacherBand} className="mt-2 flex items-center gap-2 border-t border-white/5 pt-2">
+                  <form action={updateTeacherBand} aria-label={`${t.user.name ?? "Oʻqituvchi"}: IELTS balini tahrirlash`} className="mt-2 flex flex-wrap items-end gap-2 border-t border-line pt-2">
                     <input type="hidden" name="teacherId" value={t.id} />
-                    <label className="text-[11px] text-gray-500">IELTS bali:</label>
-                    <Input name="ieltsBand" type="number" min="0" max="9" step="0.5" defaultValue={t.ieltsBand ?? ""} placeholder="—" className="h-8 w-24 bg-background/50 text-sm" />
-                    <Button type="submit" size="sm" variant="outline" className="h-8 border-averna-neon/40 text-averna-neon">Saqlash</Button>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`teacher-band-${t.id}`}>IELTS bali</Label>
+                      <Input id={`teacher-band-${t.id}`} name="ieltsBand" type="number" min="0" max="9" step="0.5" defaultValue={t.ieltsBand ?? ""} placeholder="—" className="min-h-11 w-24 bg-background/70 text-sm" />
+                    </div>
+                    <Button type="submit" size="sm" variant="outline" className="min-h-11">Saqlash</Button>
                   </form>
                 </div>
               );

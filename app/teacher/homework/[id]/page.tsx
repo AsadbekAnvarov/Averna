@@ -366,7 +366,12 @@ export default async function TeacherHomeworkDetailPage(props: { params: Promise
                 const attempt = sub?.testId ? attemptByTest.get(sub.testId) : undefined;
                 const review = isReviewed(sub);
                 return (
-                  <li key={r.studentId} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+                  <li
+                    key={r.studentId}
+                    id={sub ? `submission-${sub.id}` : undefined}
+                    tabIndex={sub ? -1 : undefined}
+                    className="scroll-mt-20 flex flex-col gap-2 p-4 target:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+                  >
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-white">
                         {r.name}
@@ -423,7 +428,7 @@ export default async function TeacherHomeworkDetailPage(props: { params: Promise
                     </div>
                     {!kind && sub && (
                       <details className="w-full text-sm sm:basis-full">
-                        <summary className="cursor-pointer text-xs text-averna-cyan hover:underline">Read the answer</summary>
+                        <summary className="min-h-11 cursor-pointer py-3 text-sm text-brand-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">Read the answer</summary>
                         <p className="mt-2 max-h-72 overflow-y-auto whitespace-pre-line break-words rounded-lg border border-white/5 bg-white/[0.02] p-3 text-gray-300">
                           {sub.content}
                         </p>

@@ -17,34 +17,8 @@ import { awardXp } from "@/lib/engine/xp-engine";
 import { latestPlacementByStudent } from "@/lib/placement/placement";
 import { PlacementLevelBadge } from "@/components/placement/level-badge";
 
-async function blacklistStudent(formData: FormData) {
-  "use server";
-  const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-  const teacher = await db.teacher.findUnique({
-    where: { userId: session.user.id },
-    include: { groups: { include: { students: { select: { id: true, userId: true } } } } },
-  });
-  if (!teacher) return;
-
-  const studentId = formData.get("studentId") as string;
-  const reason = (formData.get("reason") as string)?.trim() || "Repeatedly missing homework";
-  const owns = teacher.groups.some((g) => g.students.some((s) => s.id === studentId));
-  if (!owns) return;
-
-  await db.student.update({ where: { id: studentId }, data: { blacklisted: true, blacklistReason: reason } });
-
-  const target = teacher.groups.flatMap((g) => g.students).find((s) => s.id === studentId);
-  if (target) {
-    await notifyUser(target.userId, {
-      type: "system",
-      title: "⚠️ You were added to the blacklist",
-      message: `Reason: ${reason}. Please speak to your teacher.`,
-      link: "/dashboard",
-    });
-  }
-  revalidatePath("/teacher/students");
-}
+import { confirmStudentBlacklist } from "./blacklist-action";
+import { BlacklistConfirm } from "@/components/teacher/blacklist-confirm";
 
 async function unblacklistStudent(formData: FormData) {
   "use server";
@@ -146,11 +120,11 @@ export default async function TeacherStudentsPage() {
           <Card className="glass border-red-500/40 mb-6">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-red-400">
-                <Ban className="h-5 w-5" /> Blacklist ({blacklistedAll.length})
+                <Ban className="h-5 w-5" /> Conduct flags ({blacklistedAll.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-xs text-gray-400 mb-2">Students flagged for not doing homework or dishonest behaviour.</p>
+              <p className="text-xs text-gray-400 mb-2">Students with an active conduct flag.</p>
               {blacklistedAll.map((s) => (
                 <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-red-500/10 border border-red-500/20">
                   <div>
@@ -203,7 +177,7 @@ export default async function TeacherStudentsPage() {
                               <PlacementLevelBadge info={placements.get(student.id)} />
                               {student.blacklisted && (
                                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/30 text-red-300 border border-red-500/40">
-                                  blacklisted
+                                  Conduct flag
                                 </span>
                               )}
                             </p>
@@ -236,17 +210,11 @@ export default async function TeacherStudentsPage() {
                             <form action={unblacklistStudent}>
                               <input type="hidden" name="studentId" value={student.id} />
                               <Button type="submit" size="sm" variant="outline" className="border-averna-neon/50 text-averna-neon">
-                                Remove from blacklist
+                                Remove conduct flag
                               </Button>
                             </form>
                           ) : (
-                            <form action={blacklistStudent} className="flex gap-2">
-                              <input type="hidden" name="studentId" value={student.id} />
-                              <Input name="reason" placeholder="Reason (optional)" className="bg-background/50 h-9 text-xs w-40" />
-                              <Button type="submit" size="sm" variant="outline" className="border-red-500/50 text-red-300">
-                                <Ban className="h-4 w-4 mr-1" /> Blacklist
-                              </Button>
-                            </form>
+                            <BlacklistConfirm studentId={student.id} name={student.user.name ?? "Student"} action={confirmStudentBlacklist} />
                           )}
                         </div>
                       </div>

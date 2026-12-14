@@ -20,8 +20,8 @@ const MODULE_COLOR: Record<string, string> = {
 };
 
 /**
- * "Needs grading" inbox — the most recent ungraded submissions across all of
- * the teacher's classic homework, with a one-click jump to the grading hub.
+ * "Needs grading" inbox — the oldest ungraded submissions across all of
+ * the teacher's classic homework, with a direct link to the student’s row in the assignment.
  * Exam homework (contentKind set) is left out: Writing / Speaking attempts wait
  * in the review queue (PendingReviewsCard) and Reading / Listening are marked
  * automatically.
@@ -32,7 +32,7 @@ export async function GradingInbox({ teacherId }: { teacherId: string }) {
     where,
     include: {
       student: { include: { user: { select: { name: true } } } },
-      homework: { select: { title: true, module: true, group: { select: { name: true } } } },
+      homework: { select: { id: true, title: true, module: true, group: { select: { name: true } } } },
     },
     orderBy: { submittedAt: "asc" }, // oldest first — grade these first
     take: 6,
@@ -63,7 +63,7 @@ export async function GradingInbox({ teacherId }: { teacherId: string }) {
                 return (
                   <Link
                     key={s.id}
-                    href="/teacher/homework"
+                    href={`/teacher/homework/${encodeURIComponent(s.homework.id)}#submission-${encodeURIComponent(s.id)}`}
                     className="group flex items-center gap-3 p-3 rounded-lg bg-amber-400/5 border border-amber-400/15 hover:border-amber-400/40 transition-colors"
                   >
                     <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${color}`}>
@@ -72,7 +72,7 @@ export async function GradingInbox({ teacherId }: { teacherId: string }) {
                     <div className="min-w-0 flex-1">
                       <p className="text-white font-medium text-sm truncate">
                         {s.student.user.name ?? "Student"}
-                        <span className="text-gray-500 font-normal"> · {s.homework.title}</span>
+                        <span className="text-ink-muted font-normal"> · {s.homework.title}</span>
                       </p>
                       <p className="text-xs text-gray-400 truncate">
                         {s.homework.group.name} · submitted {timeAgo(s.submittedAt)}

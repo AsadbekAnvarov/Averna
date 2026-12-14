@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DASH_CARD } from "@/components/ui/dash-row";
 import { Button } from "@/components/ui/button";
@@ -12,101 +12,116 @@ interface GroupOption {
   count: number;
 }
 
-/**
- * Lets a teacher send a quick broadcast message/reminder to every student in
- * one of their groups. Posts to /api/teacher/broadcast.
- */
+/** Confirm the group and exact message before invoking the existing broadcast. */
 export function GroupBroadcast({ groups }: { groups: GroupOption[] }) {
-  const [groupId, setGroupId] = useState(groups[0]?.id ?? "");
+  const id = useId();
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const groupControl = useRef<HTMLSelectElement>(null);
+  const [groupId, setGroupId] = useState("");
   const [message, setMessage] = useState("");
+  const [review, setReview] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [sentCount, setSentCount] = useState(0);
 
-  const selected = groups.find((g) => g.id === groupId);
+  const selected = groups.find(g => g.id === groupId);
+  const ready = !!selected && selected.count > 0 && message.trim().length > 0;
+  const busy = status === "sending";
+
+  useEffect(() => {
+    if (review) previewHeading.current?.focus();
+  }, [review]);
 
   const send = async () => {
-    if (!groupId || !message.trim()) return;
+    if (!review || !ready || !selected || busy) return;
     setStatus("sending");
     try {
       const res = await fetch("/api/teacher/broadcast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ groupId, message }),
+        body: JSON.stringify({ groupId: selected.id, message: message.trim() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed");
       setSentCount(data.sent ?? 0);
       setStatus("sent");
       setMessage("");
-      setTimeout(() => setStatus("idle"), 4000);
+      setGroupId("");
+      setReview(false);
     } catch {
       setStatus("error");
-      setTimeout(() => setStatus("idle"), 4000);
     }
   };
 
   return (
-    <Card className={`${DASH_CARD} glass border-averna-pink/30`}>
+    <Card className={`${DASH_CARD} glass border-line`}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-averna-pink">
-          <Megaphone className="h-5 w-5" /> Message a Group
+        <CardTitle className="flex items-center gap-2 text-ink">
+          <Megaphone className="h-5 w-5 text-brand-ink" aria-hidden /> Message a Group
         </CardTitle>
       </CardHeader>
       <CardContent>
         {groups.length === 0 ? (
-          <p className="text-sm text-gray-400">You have no groups to message yet.</p>
+          <p className="text-sm text-ink-muted">You have no groups to message yet.</p>
         ) : (
           <div className="space-y-3">
-            <select
-              value={groupId}
-              onChange={(e) => setGroupId(e.target.value)}
-              className="w-full rounded-md border border-input bg-background/60 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-averna-pink"
-            >
-              {groups.map((g) => (
-                <option key={g.id} value={g.id} className="bg-averna-dark">
-                  {g.name} ({g.count} students)
-                </option>
-              ))}
-            </select>
-
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              maxLength={1000}
-              rows={3}
-              placeholder={`Send a reminder to ${selected?.name ?? "the group"}… e.g. "Don't forget homework is due tomorrow!"`}
-              className="w-full resize-none rounded-md border border-input bg-background/60 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-averna-pink"
-            />
-
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs min-h-[1rem]">
-                {status === "sent" && (
-                  <span className="text-averna-neon flex items-center gap-1">
-                    <CheckCircle2 className="h-4 w-4" /> Sent to {sentCount} student{sentCount === 1 ? "" : "s"}!
-                  </span>
-                )}
-                {status === "error" && <span className="text-red-400">Something went wrong. Try again.</span>}
-                {(status === "idle" || status === "sending") && (
-                  <span className="text-gray-500">{message.length}/1000</span>
-                )}
+            {!review ? (
+              <>
+                <div className="space-y-1.5">
+                  <label htmlFor={`${id}-group`} className="block text-sm font-medium text-ink">Group</label>
+                  <select
+                    ref={groupControl}
+                    id={`${id}-group`}
+                    value={groupId}
+                    onChange={e => { setGroupId(e.target.value); setStatus("idle"); }}
+                    className="min-h-11 w-full rounded-md border border-input bg-background/60 px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink"
+                  >
+                    <option value="">Choose a group</option>
+                    {groups.map(g => (
+                      <option key={g.id} value={g.id} className="bg-background" disabled={!g.count}>
+                        {g.name} ({g.count} students)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor={`${id}-message`} className="block text-sm font-medium text-ink">Message</label>
+                  <textarea
+                    id={`${id}-message`}
+                    value={message}
+                    onChange={e => { setMessage(e.target.value); setStatus("idle"); }}
+                    maxLength={1000}
+                    rows={3}
+                    aria-describedby={`${id}-length`}
+                    className="w-full resize-y rounded-md border border-input bg-background/60 px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span id={`${id}-length`} className="text-xs tabular-nums text-ink-muted">{message.length}/1000 characters</span>
+                  <Button type="button" onClick={() => { setReview(true); setStatus("idle"); }} disabled={!ready} className="min-h-11">
+                    Review message
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3 rounded-xl border border-line bg-white/5 p-3">
+                <div className="space-y-1">
+                  <h4 ref={previewHeading} tabIndex={-1} className="text-sm font-semibold text-ink">Check before sending</h4>
+                  <p className="break-words text-sm text-ink-soft">To {selected?.name} ({selected?.count} students)</p>
+                </div>
+                <p className="whitespace-pre-wrap break-words rounded-lg border border-line p-3 text-sm text-ink">{message.trim()}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" onClick={() => { setReview(false); setStatus("idle"); requestAnimationFrame(() => groupControl.current?.focus()); }} disabled={busy} variant="outline" className="min-h-11">
+                    Edit message
+                  </Button>
+                  <Button type="button" onClick={send} disabled={busy || !ready} className="min-h-11">
+                    {busy ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Send className="mr-2 h-4 w-4" aria-hidden />}
+                    {busy ? "Sending…" : "Send to this group"}
+                  </Button>
+                </div>
               </div>
-              <Button
-                onClick={send}
-                disabled={status === "sending" || !message.trim() || !groupId}
-                size="sm"
-                className="neon-button bg-averna-primary hover:bg-averna-light"
-              >
-                {status === "sending" ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending…
-                  </>
-                ) : (
-                  <>
-                    <Send className="mr-2 h-4 w-4" /> Send
-                  </>
-                )}
-              </Button>
-            </div>
+            )}
+            {status === "sent" && <p role="status" className="flex items-center gap-2 text-sm text-brand-ink"><CheckCircle2 className="h-4 w-4" aria-hidden /> Sent to {sentCount} {sentCount === 1 ? "student" : "students"}.</p>}
+            {status === "error" && <p role="alert" className="text-sm text-red-400">The message could not be sent. Check the preview before you retry.</p>}
           </div>
         )}
       </CardContent>

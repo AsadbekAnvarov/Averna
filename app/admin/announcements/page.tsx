@@ -23,7 +23,7 @@ async function postGlobal(formData: FormData) {
 
   const title = (formData.get("title") as string)?.trim();
   const body = (formData.get("body") as string)?.trim();
-  if (!title || !body) return;
+  if (!title || !body || formData.get("confirmAudience") !== "yes") return;
 
   await db.announcement.create({
     data: { authorId: session.user.id, authorName: session.user.name ?? "Admin", scope: "ALL", title, body },
@@ -68,11 +68,11 @@ export default async function AdminAnnouncementsPage(props: { searchParams: Prom
           back={{ href: "/admin/dashboard", label: "Admin paneliga qaytish" }}
           icon={Megaphone}
           iconClassName="text-averna-neon"
-          title={<>Umumiy <span className="neon-text">eʼlonlar</span></>}
+          title="Umumiy eʼlonlar"
           subtitle="Markazdagi hammaga — barcha oʻquvchilar va oʻqituvchilarga xabar yuboring."
         />
 
-        {searchParams.saved && <div className="mb-6 p-3 rounded-lg bg-averna-neon/10 border border-averna-neon/30 text-averna-neon">✓ Hammaga yuborildi va bildirishnoma joʻnatildi!</div>}
+        {searchParams.saved && <div role="status" className="mb-6 rounded-lg border border-line bg-white/5 p-3 text-ink">Umumiy eʼlon joylandi.</div>}
 
         <Card className="glass border-averna-neon/30 mb-6">
           <CardHeader><CardTitle className="flex items-center gap-2 text-averna-neon"><Send className="h-5 w-5" /> Yangi umumiy eʼlon</CardTitle></CardHeader>
@@ -87,7 +87,11 @@ export default async function AdminAnnouncementsPage(props: { searchParams: Prom
                 <textarea id="body" name="body" rows={4} placeholder="Hamma uchun eʼloningizni yozing..."
                   className="w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-averna-neon" required />
               </div>
-              <Button type="submit" className="w-full neon-button bg-averna-primary hover:bg-averna-light">Hammaga yuborish</Button>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line bg-white/5 p-3 text-sm text-ink-soft">
+                <input type="checkbox" name="confirmAudience" value="yes" required className="mt-0.5 size-4 shrink-0 accent-brand" />
+                Bu eʼlon barcha foydalanuvchilarga yuborilishini tasdiqlayman. Ulangan Telegram hisoblarida ham bildirishnoma chiqishi mumkin.
+              </label>
+              <Button type="submit" className="min-h-11 w-full">Hammaga yuborish</Button>
             </form>
           </CardContent>
         </Card>
@@ -103,7 +107,7 @@ export default async function AdminAnnouncementsPage(props: { searchParams: Prom
                   <div key={a.id} className="p-3 rounded-lg bg-white/5 border border-white/10">
                     <p className="text-white font-medium">{a.title}</p>
                     <p className="text-sm text-gray-400 mt-1 whitespace-pre-line break-words">{a.body}</p>
-                    <p className="text-[11px] text-gray-500 mt-1">muallif: {a.authorName} · {formatDateTime(a.createdAt)}</p>
+                    <p className="mt-1 text-xs text-ink-muted">muallif: {a.authorName} · {formatDateTime(a.createdAt)}</p>
                   </div>
                 ))}
               </div>

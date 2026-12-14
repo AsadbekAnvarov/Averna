@@ -36,6 +36,7 @@ import { TeacherTwinSection } from "@/components/teacher/teacher-twin-section";
 import { TodayPanel } from "@/components/teacher/today-panel";
 import { GradingInbox } from "@/components/teacher/grading-inbox";
 import { PendingReviewsCard } from "@/components/review/pending-reviews-card";
+import { pendingReviewSummary } from "@/lib/review/queue";
 import { GroupPulse } from "@/components/teacher/group-pulse";
 import { GroupBroadcast } from "@/components/teacher/group-broadcast";
 import { TeacherAttentionBar } from "@/components/teacher/attention-bar";
@@ -82,6 +83,7 @@ export default async function TeacherDashboard() {
     0
   );
 
+  const reviews = pendingReviewSummary({ id: session.user.id, role: session.user.role }, 3).catch(() => null);
   const firstName = (session.user.name ?? "Teacher").split(" ")[0];
 
   const groupOptions = teacher.groups.map((g) => ({
@@ -102,7 +104,7 @@ export default async function TeacherDashboard() {
       icon: BookOpen,
     },
     {
-      label: "Pending Grading",
+      label: "Homework to Grade",
       value: pendingGrading,
       icon: CheckSquare,
     },
@@ -294,7 +296,7 @@ export default async function TeacherDashboard() {
         {/* What needs attention today: work counts, then the students who need a hand (idea 10). */}
         <div className="mb-4">
           <Suspense fallback={<div className="h-10" />}>
-            <TeacherAttentionBar teacherId={teacher.id} userId={session.user.id} />
+            <TeacherAttentionBar toGrade={pendingGrading} userId={session.user.id} reviews={reviews} />
           </Suspense>
         </div>
         <div className="mb-6">
@@ -328,7 +330,7 @@ export default async function TeacherDashboard() {
                         <GradingInbox teacherId={teacher.id} />
                       </Suspense>
                       <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                        <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
+                        <PendingReviewsCard summary={reviews} />
                       </Suspense>
                       <div className="lg:col-span-2">
                         <GroupBroadcast groups={groupOptions} />

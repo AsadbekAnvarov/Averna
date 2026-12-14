@@ -327,6 +327,8 @@ function GroupCard({
 }) {
     const collator = new Intl.Collator("uz");
     const count = g.students.length + g.rosterMembers.length;
+    const field = (name: string) => `group-${g.id}-${name}`;
+    const input = "min-h-11 w-full rounded-md border border-input bg-background/70 px-2.5 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink";
 
     // One merged, alphabetical member list — the truthful roster, with each row
     // marked as having an account or not.
@@ -350,34 +352,43 @@ function GroupCard({
     ].sort((a, b) => collator.compare(a.name, b.name));
 
     return (
-      <div className="rounded-lg bg-white/5 border border-white/10">
+      <section aria-labelledby={field("name")} className="min-w-0 rounded-xl border border-line bg-white/5">
         {/* Group settings */}
-        <form action={updateGroup} className="p-3 space-y-2">
+        <form action={updateGroup} aria-label={`${g.name}: guruh sozlamalari`} className="space-y-3 p-3">
           <input type="hidden" name="id" value={g.id} />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-white font-medium truncate">{g.name}</p>
+            <h3 id={field("name")} className="min-w-0 break-words text-base font-semibold text-ink">{g.name}</h3>
             <span className="text-xs text-gray-400 flex items-center gap-1 shrink-0"><Users className="h-3 w-3" /> {count}</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select name="teacherId" defaultValue={g.teacherId} className="rounded-md border border-input bg-background/60 px-2 py-2 text-xs text-white">
-              {teachers.map((t) => <option key={t.id} value={t.id} className="bg-averna-dark">{t.user.name}</option>)}
-            </select>
-            <select name="level" defaultValue={g.level ?? ""} className="rounded-md border border-input bg-background/60 px-2 py-2 text-xs text-white">
-              <option value="" className="bg-averna-dark">— Daraja —</option>
-              {LEVELS.map((l) => <option key={l} value={l} className="bg-averna-dark">{l}</option>)}
-            </select>
-            <Input name="schedule" defaultValue={g.schedule ?? ""} placeholder="Jadval" className="bg-background/50 h-9 text-xs" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor={field("teacher")}>Oʻqituvchi</Label>
+              <select id={field("teacher")} name="teacherId" defaultValue={g.teacherId} className={input} required>
+                {teachers.map(t => <option key={t.id} value={t.id} className="bg-background">{t.user.name}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor={field("level")}>Daraja</Label>
+              <select id={field("level")} name="level" defaultValue={g.level ?? ""} className={input}>
+                <option value="" className="bg-background">Belgilanmagan</option>
+                {LEVELS.map(l => <option key={l} value={l} className="bg-background">{l}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor={field("schedule")}>Jadval</Label>
+              <Input id={field("schedule")} name="schedule" defaultValue={g.schedule ?? ""} placeholder="Dush, Chor, Jum · 18:00–20:00" className="min-h-11 bg-background/70" />
+            </div>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Button type="submit" size="sm" variant="outline" className="border-averna-cyan/40 text-averna-cyan">Oʻzgarishlarni saqlash</Button>
-            <button formAction={duplicateGroup} className="text-xs px-3 py-1.5 rounded-md border border-averna-purple/40 text-averna-purple hover:bg-averna-purple/10">
+            <Button type="submit" size="sm" variant="outline" className="min-h-11">Oʻzgarishlarni saqlash</Button>
+            <button type="submit" formAction={duplicateGroup} className="min-h-11 rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
               Nusxalash
             </button>
             <ConfirmButton
               formAction={deleteGroup}
               message={`"${g.name}" guruhini oʻchirasizmi? Uning uy vazifalari, davomat va dars yozuvlari olib tashlanadi, ${g.students.length} ta hisobli oʻquvchi biriktirilmagan holatga oʻtadi (oʻchirilmaydi), va ${g.rosterMembers.length} ta hisobsiz oʻquvchi roʻyxatdan oʻchiriladi. Buni qaytarib boʻlmaydi.`}
               title="Guruhni oʻchirish"
-              className="ml-auto text-xs px-3 py-1.5 rounded-md border border-red-500/30 text-red-400 hover:bg-red-500/10"
+              className="min-h-11 rounded-md border border-red-500/30 px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 sm:ml-auto"
             >
               <Trash2 className="h-3.5 w-3.5" /> Oʻchirish
             </ConfirmButton>
@@ -386,24 +397,24 @@ function GroupCard({
 
         {/* Full roster — collapsible so the page stays tidy with many groups */}
         <details className="group border-t border-white/10">
-          <summary className="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer list-none text-sm text-gray-300 hover:text-white select-none">
+          <summary className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-2 cursor-pointer list-none text-sm text-ink-soft hover:text-ink select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
             <span className="inline-flex items-center gap-2">
               <Users className="h-4 w-4 text-averna-cyan" />
               Oʻquvchilar roʻyxati ({count})
             </span>
-            <span className="text-[11px] text-gray-500 group-open:hidden">koʻrsatish ▾</span>
-            <span className="text-[11px] text-gray-500 hidden group-open:inline">yashirish ▴</span>
+            <span className="text-xs text-ink-muted group-open:hidden">koʻrsatish ▾</span>
+            <span className="text-xs text-ink-muted hidden group-open:inline">yashirish ▴</span>
           </summary>
 
           <div className="px-3 pb-3 space-y-3">
             {members.length === 0 ? (
-              <p className="text-xs text-gray-500">Bu guruhda hali oʻquvchi yoʻq.</p>
+              <p className="text-sm text-ink-muted">Bu guruhda hali oʻquvchi yoʻq.</p>
             ) : (
               <ol className="space-y-1.5">
                 {members.map((m, i) => (
                   <li
                     key={m.key}
-                    className="flex items-center gap-2.5 rounded-md bg-averna-dark/40 border border-white/5 px-2.5 py-1.5"
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-background/55 px-2.5 py-2"
                   >
                     <span className="w-5 shrink-0 text-right text-[11px] tabular-nums text-gray-500">{i + 1}.</span>
                     {m.account ? (
@@ -411,9 +422,9 @@ function GroupCard({
                     ) : (
                       <UserRoundX className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                     )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm text-white truncate">{m.name}</p>
-                      {m.sub && <p className="text-[11px] text-gray-500 truncate">{m.sub}</p>}
+                    <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)] sm:basis-auto">
+                      <p className="break-words text-sm text-ink">{m.name}</p>
+                      {m.sub && <p className="break-words text-xs text-ink-muted">{m.sub}</p>}
                     </div>
                     <span
                       className={
@@ -429,8 +440,8 @@ function GroupCard({
                         <input type="hidden" name="id" value={m.rosterId} />
                         <ConfirmButton
                           message={`"${m.name}"ni roʻyxatdan oʻchirasizmi?`}
-                          title="Roʻyxatdan oʻchirish"
-                          className="h-7 w-7 rounded-md border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                          title={`${m.name}: roʻyxatdan oʻchirish`}
+                          className="size-11 rounded-md border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </ConfirmButton>
@@ -450,19 +461,19 @@ function GroupCard({
               <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-averna-cyan">
                 <UserPlus className="h-3.5 w-3.5" /> Hisobsiz oʻquvchi qoʻshish
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                <Input name="fullName" placeholder="Toʻliq ism *" required className="bg-background/50 h-9 text-xs sm:col-span-2" />
-                <Input name="age" type="number" min="1" max="119" placeholder="Yosh" className="bg-background/50 h-9 text-xs" />
-                <Input name="phone" placeholder="Telefon" className="bg-background/50 h-9 text-xs" />
-                <Input name="parentName" placeholder="Ota-ona ismi" className="bg-background/50 h-9 text-xs sm:col-span-2" />
-                <Input name="note" placeholder="Izoh (ixtiyoriy)" className="bg-background/50 h-9 text-xs sm:col-span-2" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label htmlFor={field("fullName")}>Toʻliq ism *</Label><Input id={field("fullName")} name="fullName" required className="min-h-11 bg-background/70" /></div>
+                <div className="space-y-1.5"><Label htmlFor={field("age")}>Yosh</Label><Input id={field("age")} name="age" type="number" min="1" max="119" className="min-h-11 bg-background/70" /></div>
+                <div className="space-y-1.5"><Label htmlFor={field("phone")}>Telefon</Label><Input id={field("phone")} name="phone" type="tel" className="min-h-11 bg-background/70" /></div>
+                <div className="space-y-1.5"><Label htmlFor={field("parent")}>Ota-ona ismi</Label><Input id={field("parent")} name="parentName" className="min-h-11 bg-background/70" /></div>
+                <div className="space-y-1.5 sm:col-span-2"><Label htmlFor={field("note")}>Izoh (ixtiyoriy)</Label><Input id={field("note")} name="note" className="min-h-11 bg-background/70" /></div>
               </div>
-              <Button type="submit" size="sm" variant="outline" className="border-averna-cyan/40 text-averna-cyan">
+              <Button type="submit" size="sm" variant="outline" className="min-h-11">
                 Roʻyxatga qoʻshish
               </Button>
             </form>
           </div>
         </details>
-      </div>
+      </section>
     );
 }

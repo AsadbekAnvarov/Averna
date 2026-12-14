@@ -1,29 +1,33 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { CheckSquare, MessageSquare, CheckCircle2 } from "lucide-react";
+import type { PendingReviewSummary } from "@/lib/review/queue";
+import { CheckSquare, MessageSquare, CheckCircle2, ClipboardCheck } from "lucide-react";
 
-/**
- * "What needs your attention today" — a compact row of work counts at the very
- * top of the teacher dashboard (homework to grade, unread messages). Each chip
- * deep-links to where the work happens. The per-student "at risk" chip it used
- * to carry became the "Who needs help today" list right below it (idea 10),
- * which names each student and why.
- */
-export async function TeacherAttentionBar({ teacherId, userId }: { teacherId: string; userId: string }) {
-  const [toGrade, unread] = await Promise.all([
-    // Classic homework only: exam homework waiting for a teacher is counted by the review queue card.
-    db.homeworkSubmission.count({ where: { status: "SUBMITTED", homework: { teacherId, contentKind: null } } }),
-    db.message.count({ where: { receiverId: userId, read: false } }),
+/** The same review summary powers the detailed card; failed reads never become zero. */
+export async function TeacherAttentionBar({ toGrade, userId, reviews }: {
+  toGrade: number;
+  userId: string;
+  reviews: Promise<PendingReviewSummary | null>;
+}) {
+  const [unread, exam] = await Promise.all([
+    db.message.count({ where: { receiverId: userId, read: false } }).catch(() => null),
+    reviews,
   ]);
-
+  const needsRefresh = unread === null || !exam || exam.noTeacherProfile;
   const chips = [
     toGrade > 0 && {
       href: "/teacher/homework",
       icon: CheckSquare,
-      label: `${toGrade} to grade`,
+      label: `${toGrade} homework to grade`,
       cls: "border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60",
     },
-    unread > 0 && {
+    !!exam && (exam.total > 0 || exam.truncated) && {
+      href: "/teacher/reviews",
+      icon: ClipboardCheck,
+      label: `${exam.total}${exam.truncated ? "+" : ""} Writing / Speaking to review`,
+      cls: "border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60",
+    },
+    unread !== null && unread > 0 && {
       href: "/messages",
       icon: MessageSquare,
       label: `${unread} new message${unread === 1 ? "" : "s"}`,
@@ -34,9 +38,9 @@ export async function TeacherAttentionBar({ teacherId, userId }: { teacherId: st
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <span className="text-sm text-gray-400 font-medium">Needs attention:</span>
-      {chips.length === 0 ? (
+      {chips.length === 0 && !needsRefresh ? (
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-averna-neon/30 bg-averna-neon/10 text-averna-neon text-sm">
-          <CheckCircle2 className="h-4 w-4" /> Nothing to grade or read
+          <CheckCircle2 className="h-4 w-4" /> No pending homework, recent reviews or unread messages
         </span>
       ) : (
         chips.map((c) => {
@@ -53,6 +57,7 @@ export async function TeacherAttentionBar({ teacherId, userId }: { teacherId: st
           );
         })
       )}
+      {needsRefresh && <p role="status" className="text-sm text-amber-300">Some counts are unavailable. <Link href="/teacher/reviews" className="underline">Open the review queue</Link></p>}
     </div>
   );
 }
