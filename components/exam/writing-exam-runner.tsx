@@ -6,6 +6,7 @@ import { ExamShell, type ExamPartNav } from "./exam-shell";
 import { useDeadline, useLeaveGuard } from "./use-exam";
 import type { WritingEssays, WritingExamRunnerProps } from "./types";
 import { Task1Chart } from "@/components/learning/task1-chart";
+import { Task1Image } from "@/components/learning/task1-image";
 import type { WritingPrompt } from "@/lib/writing-data";
 import { cn } from "@/lib/utils";
 import { L1Hint } from "@/components/l1/l1-hint";
@@ -298,17 +299,7 @@ const TaskPrompt = memo(function TaskPrompt({ n, prompt, minutes, showType }: Ta
           <Task1Chart charts={chart} />
         </div>
       )}
-      {image && (
-        <figure className="mt-5 overflow-hidden rounded-xl border border-white/10 bg-[#f4f7f5] p-2 sm:p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={image}
-            alt={`Writing Task 1 visual: ${prompt.title}`}
-            decoding="async"
-            className="mx-auto h-auto max-h-[70vh] w-auto max-w-full"
-          />
-        </figure>
-      )}
+      {image && <Task1Image src={image} alt={`Writing Task 1 visual: ${prompt.title}`} />}
 
       {extra && (
         <div className="mt-5 whitespace-pre-wrap rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[0.9em] leading-relaxed text-gray-300">

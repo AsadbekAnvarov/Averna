@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { toast } from "@/components/ui/toast";
 import { Task1Chart } from "@/components/learning/task1-chart";
+import { Task1Image } from "@/components/learning/task1-image";
 import { formatDateTime } from "@/lib/utils";
 import { AccountDraftPanel, useAccountDraft } from "./account-draft-panel";
 import type { Task1ChartData } from "@/lib/writing-data";
@@ -209,9 +210,7 @@ export default function WritingEditor({ prompt, config, userId, homework, cloudD
         <p className="mt-4 whitespace-pre-line leading-relaxed text-gray-200">{prompt.prompt}</p>
         {/* The prompt's standard rubric sentences only; the topic stays English. */}
         <L1Hint text={writingInstructionText(prompt.prompt)} fit="em" />
-        {/* Original supplied image: avoid transformations of exam diagrams. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {prompt.imageUrl && <img src={prompt.imageUrl} alt="Original Task 1 diagram" className="mt-5 h-auto w-full rounded-lg border border-white/15 bg-white" />}
+        {config.type === "task1" && prompt.imageUrl && <Task1Image src={prompt.imageUrl} alt="Original Task 1 diagram" />}
         {prompt.chart && <Task1Chart charts={prompt.chart} />}
         <p className="mt-4 text-gray-300">
           Write at least {config.wordCount} words.

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { writingImageUrl } from "@/lib/writing-images/registry";
 import { compareTestTitles, sequentialCatalogTitles } from "@/lib/ielts/catalog-order";
 import { type WritingPrompt } from "@/lib/writing-data";
 import { writingPromptSchema, writingTask1Schema, importedWritingPromptSchema } from "@/lib/test-schema";
@@ -18,8 +19,11 @@ export async function getWritingPrompts(taskType: "task1" | "task2"): Promise<Wr
       .map((r) => {
         const supplied = importedWritingPromptSchema.safeParse(r.data);
         if (supplied.success) {
-          if (taskType === "task1" && !supplied.data.imageUrl) return null;
-          return { ...supplied.data, type: supplied.data.type.replace(/Imported CDI/gi, "Averna CDI"), id: r.id } as WritingPrompt;
+          const imageUrl = taskType === "task1"
+            ? writingImageUrl(supplied.data.imageUrl, supplied.data.imported.sha256)
+            : supplied.data.imageUrl;
+          if (taskType === "task1" && !imageUrl) return null;
+          return { ...supplied.data, imageUrl, type: supplied.data.type.replace(/Imported CDI/gi, "Averna CDI"), id: r.id } as WritingPrompt;
         }
         const parsed =
           taskType === "task1"

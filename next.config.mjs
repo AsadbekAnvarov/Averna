@@ -34,6 +34,7 @@ const nextConfig = {
   // so they must ship with that serverless function.
   outputFileTracingIncludes: {
     "/api/articles/lesson/[slug]": ["./content/articles/intermediate/*.html"],
+    "/api/writing/charts/*": ["./content/private-writing-charts/*.webp"],
   },
   images: {
     // Serve modern, smaller image formats when next/image is used.

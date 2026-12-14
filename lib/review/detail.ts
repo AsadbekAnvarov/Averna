@@ -12,6 +12,7 @@ import { canReviewStudent, type Viewer } from "@/lib/access";
 import { getSpeakingSet, getWritingTask } from "@/lib/ielts/catalog";
 import { audioNotKeptReason } from "@/lib/speaking/recording";
 import type { Task1ChartData } from "@/lib/writing-data";
+import { writingImageUrl } from "@/lib/writing-images/registry";
 import {
   aiBandOf,
   aiCriteriaOf,
@@ -282,7 +283,7 @@ async function writingDetail(
     prompt: str(a.prompt) || prompt?.prompt || "",
     promptType: prompt?.type || null,
     chart,
-    imageUrl: taskType === "task1" && !chart ? (typeof a.groupSessionId === "string" && typeof a.imageUrl === "string" ? a.imageUrl : prompt?.imageUrl ?? null) : null,
+    imageUrl: taskType === "task1" && !chart ? (typeof a.groupSessionId === "string" && typeof a.imageUrl === "string" ? writingImageUrl(a.imageUrl) ?? null : prompt?.imageUrl ?? null) : null,
     essay,
     words: num(ai.wordCount) ?? countWords(essay),
     minWords: MIN_TASK_WORDS[taskType ?? "task2"],

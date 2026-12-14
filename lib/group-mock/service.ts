@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { writingImageUrl } from "@/lib/writing-images/registry";
 import { listListeningExams, listReadingExams, listWritingTasks, getListeningExam, getWritingTask } from "@/lib/ielts/catalog";
 import { mockListeningLibrary, mockReadingLibrary } from "@/lib/ielts/mock-library";
 import { listeningClientContent } from "@/lib/ielts/audio/client";
@@ -94,6 +95,14 @@ export async function readSession(userId:string,sessionId:string,participantId?:
  if(teacher)await collectExpired(s.id);
  const all=await db.mockParticipant.findMany({where:{sessionId,student:{groupId:s.groupId,blacklisted:false,user:{role:"STUDENT"}},...(!teacher?{studentId:student!.id}:{})},select:{id:true,attemptId:true,ordinal:true,ready:true,version:true,publishedAt:true,student:{select:{user:{select:{name:true}}}},attempt:{select:{current:true,status:true,sectionDeadline:true,updatedAt:true,results:true}}},orderBy:{ordinal:"asc"}});
  let detail=null;if(teacher&&participantId){detail=await db.mockParticipant.findFirst({where:{id:participantId,sessionId,student:{groupId:s.groupId,blacklisted:false,user:{role:"STUDENT"}}},select:{id:true,version:true,work:true,review:true,publishedAt:true}});if(!detail)throw new GroupMockError(404,"Participant unavailable.");}
+ // Restore an older saved diagram by exact content address only, without rewriting historical work.
+ if(detail) {
+   const work=rec(detail.work), task1=rec(work.task1);
+   if(typeof task1.imageUrl==="string") {
+     const imageUrl=writingImageUrl(task1.imageUrl);
+     if(imageUrl) detail={...detail,work:{...work,task1:{...task1,imageUrl}}};
+   }
+ }
  const mine=!teacher?all[0]:null;let audioUrl:string|undefined;
  if(mine&&s.state==="lobby"){const attempt=await db.mockAttempt.findUnique({where:{id:mine.attemptId},select:{papers:true}});const t=await getListeningExam(rec(attempt?.papers).listening);const c=t?await listeningClientContent(t,{recordingsOnly:true}):null;audioUrl=c?.fullRecording?.url??c?.parts[0]?.audio?.url;}
  return {serverNow:Date.now(),id:s.id,title:s.title,groupName:s.group.name,state:s.state,version:s.version,code:teacher?s.code:undefined,distribution:s.distribution,capacity:s.distribution==="unique"?capacity(s.pool as PaperPool):30,uniqueCapacity:capacity(s.pool as PaperPool),startedAt:s.startedAt?.toISOString()??null,endedAt:s.endedAt?.toISOString()??null,teacher,participants:all.map(p=>({...p,name:p.student.user.name,student:undefined,attempt:teacher||p.publishedAt?p.attempt:{...p.attempt,results:undefined}})),detail,audioUrl};

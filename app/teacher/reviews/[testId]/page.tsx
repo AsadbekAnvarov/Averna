@@ -26,6 +26,7 @@ import { auth } from "@/lib/auth";
 import { TeacherHeader } from "@/components/teacher/teacher-header";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { Task1Chart } from "@/components/learning/task1-chart";
+import { Task1Image } from "@/components/learning/task1-image";
 import { WritingHeatmap } from "@/components/learning/writing-heatmap";
 import { ReviewForm } from "@/components/review/review-form";
 import { AiDraftReview } from "@/components/review/ai-draft-review";
@@ -291,12 +292,7 @@ function WritingWork({ attempt, w, filters }: { attempt: ReviewAttempt; w: Writi
             <Task1Chart charts={w.chart} />
           </div>
         )}
-        {w.imageUrl && (
-          <div className="mt-4 overflow-hidden rounded-lg border border-white/10">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={w.imageUrl} alt="Task 1 visual shown to the student" className="h-auto w-full" />
-          </div>
-        )}
+        {w.imageUrl && <Task1Image src={w.imageUrl} alt="Task 1 visual shown to the student" />}
       </section>
 
       <section aria-labelledby="rv-essay" className={CARD}>
