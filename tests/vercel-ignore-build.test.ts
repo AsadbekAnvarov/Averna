@@ -95,3 +95,23 @@ describe("CLI exit codes (Vercel: 1 = build, 0 = skip)", () => {
     expect(run({ VERCEL_ENV: "production", VERCEL_GIT_COMMIT_MESSAGE: "fix: typo" }).status).toBe(1);
   });
 });
+
+describe("staff audit preview requires isolated staging", () => {
+  it("skips the staff audit branch even when preview is requested without isolation", () => {
+    expect(shouldBuild({
+      VERCEL_ENV: "preview",
+      VERCEL_GIT_COMMIT_REF: "feat/averna-audit-role-fixes",
+      VERCEL_GIT_COMMIT_MESSAGE: "test [preview]",
+      AVERNA_FORCE_PREVIEW: "1",
+    })).toBe(false);
+  });
+
+  it("allows the explicitly isolated staff preview", () => {
+    expect(shouldBuild({
+      VERCEL_ENV: "preview",
+      VERCEL_GIT_COMMIT_REF: "feat/averna-audit-role-fixes",
+      VERCEL_GIT_COMMIT_MESSAGE: "test [preview]",
+      AVERNA_ISOLATED_PREVIEW: "1",
+    })).toBe(true);
+  });
+});

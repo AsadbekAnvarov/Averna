@@ -31,6 +31,11 @@ const PREVIEW_TAG = /\[preview\]/i;
 export function buildDecision(env) {
   try {
     if (env.VERCEL_ENV === "production") return { build: true, reason: "Production deployment: building" };
+    // Staff verification uses synthetic accounts on a disposable database.
+    // A normal protected preview is not proof that its database is isolated.
+    if (env.VERCEL_GIT_COMMIT_REF === "feat/averna-audit-role-fixes" && env.AVERNA_ISOLATED_PREVIEW !== "1") {
+      return { build: false, reason: "Staff audit preview requires an isolated database" };
+    }
     const message = env.VERCEL_GIT_COMMIT_MESSAGE;
     if (typeof message !== "string" || message.trim() === "") {
       return { build: true, reason: "No commit message (deploy hook, CLI or redeploy): building" };
