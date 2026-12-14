@@ -1,0 +1,62 @@
+/* The legacy neon utility also arrives via className. Replace its looping
+   hover transform and shadow on shared controls only. Keep the focus ring
+   even over the light theme's !important hover shadow. */
+.control:global(.av-press.neon-button):hover {
+  animation: none;
+  transform: none;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent) !important;
+}
+
+/* Neutralise the existing av-press gesture, including its arrow, in Focus
+   Mode. A slotted anchor with a disabled attribute can still match :active. */
+:global(html body.focus-mode) .control:global(.av-press),
+:global(html body.focus-mode) .control:global(.av-press) [data-av-arrow] {
+  transition: none;
+}
+:global(html body.focus-mode) .control:global(.av-press):active,
+:global(html body) .control:global(.av-press):is([disabled], [aria-disabled="true"], [aria-busy="true"]):active {
+  scale: none;
+}
+:global(html body.focus-mode) .control:global(.av-press):hover [data-av-arrow],
+:global(html body) .control:global(.av-press):is([disabled], [aria-disabled="true"], [aria-busy="true"]):hover [data-av-arrow] {
+  translate: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* av-press owns the actual scale (including touch) and arrow motion.
+     A short press and a longer release give the button a tactile stop. */
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .surface:not(:global(.av-spotlight-cta)) {
+    transition: translate 190ms cubic-bezier(.2,.8,.25,1), scale 160ms cubic-bezier(.2,.8,.25,1),
+      background-color 140ms ease, border-color 140ms ease, color 140ms ease, filter 140ms ease;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .surface:not(:global(.av-spotlight-cta)):active {
+    transition-duration: 65ms;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* A stationary edge fades in behind the label. No clipping of rings,
+     extra children for Slot, or decoration over the pointer target. */
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .surface:not(:global(.av-spotlight-cta))::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(118deg, rgb(167 243 208 / .16), transparent 45%, rgb(6 95 70 / .16));
+    box-shadow: inset 0 1px rgb(209 250 229 / .22), 0 7px 18px -10px rgb(5 150 105 / .6);
+    opacity: var(--av-button-accent, 0);
+    transition: opacity 170ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .surface:not(:global(.av-spotlight-cta)):hover:not(:active, :disabled, [disabled], [aria-disabled="true"], [aria-busy="true"]) {
+    --av-button-accent: 1;
+    translate: 0 -2px;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .surface:active::before {
+    transition-duration: 65ms;
+  }
+}

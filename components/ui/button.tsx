@@ -2,9 +2,10 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import styles from "./button.module.css";
 
 const buttonVariants = cva(
-  "av-press min-h-11 sm:min-h-0 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  [styles.control, "av-press min-h-11 sm:min-h-0 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"],
   {
     variants: {
       variant: {
@@ -26,6 +27,13 @@ const buttonVariants = cva(
         icon: "h-11 w-11 sm:h-10 sm:w-10",
       },
     },
+    compoundVariants: [
+      {
+        variant: ["default", "neon", "secondary", "outline"],
+        size: ["default", "sm", "lg"],
+        className: ["relative isolate", styles.surface],
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
