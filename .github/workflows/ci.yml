@@ -80,3 +80,21 @@ jobs:
       - run: npm run build
       # One Vercel function bundle per deployment (docs/vercel-resources.md).
       - run: node scripts/function-size.mjs --max-mb 60 --max-configs 1
+      # Opt-in browser check: the job only receives the disposable Postgres URL above.
+      - name: Smoke test the three demo roles
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[role-smoke]')
+        env:
+          AVERNA_ROLE_SMOKE: "1"
+        run: |
+          npm run db:seed
+          npm i --no-save --package-lock=false playwright@1.48.2
+          npx playwright install --with-deps chromium
+          node_modules/.bin/next start -H 127.0.0.1 -p 3000 > /tmp/averna-role-smoke.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..45}; do
+            if curl --silent --fail --max-time 2 http://localhost:3000/auth/signin >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail --max-time 10 http://localhost:3000/auth/signin >/dev/null
+          node e2e/staff-role-smoke.mjs
