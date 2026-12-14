@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import {
   ArrowRight,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { PublicHeader, PublicFooter, CentreContacts } from "@/components/landing/public-shell";
 import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang, type LandingLang } from "@/components/landing/copy";
+import { ReadingWarmup } from "@/components/landing/reading-warmup";
 import { TRY_COPY } from "@/components/landing/try-copy";
 import { TrialForm } from "@/components/landing/trial-form";
 import { getLandingStats } from "@/lib/landing-stats";
@@ -94,39 +94,13 @@ export default async function HomePage() {
                 {t.hero.ctaPrimary}
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </a>
-              <Link href="/try" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
+              <a href="#reading-warmup" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
                 {TRY_COPY[lang].link}
-              </Link>
+              </a>
             </div>
           </div>
 
-          {/* A synthetic teaching example, never a student's answer or score. */}
-          <figure className="min-w-0 overflow-hidden rounded-3xl border border-line-strong bg-white/[0.025]">
-            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 sm:px-7">
-              <span lang="en" className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                <PenLine className="size-4 text-brand-ink" aria-hidden="true" /> Writing · Task 1
-              </span>
-              <span className="text-xs font-medium text-ink-muted">{t.sample.title}</span>
-            </figcaption>
-            <div className="space-y-5 p-5 sm:p-7">
-              <div className="grid gap-2 text-xs font-medium tabular-nums text-ink-soft" aria-hidden="true">
-                <div className="flex items-center gap-3"><span>2019</span><span className="h-2 w-1/3 rounded-full bg-amber-400" />20%</div>
-                <div className="flex items-center gap-3"><span>2024</span><span className="h-2 w-7/12 rounded-full bg-brand-ink" />35%</div>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-ink-muted">{t.sample.before}</p>
-                <p lang="en" className="mt-1 text-base text-ink">The share of online sales <span className="border-b-2 border-amber-400/70">increased a lot</span>.</p>
-                <p className="mt-3 border-l-2 border-amber-400/70 pl-3 text-sm leading-relaxed text-ink-soft">{t.sample.why}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-brand-ink">{t.sample.after}</p>
-                <p lang="en" className="mt-1 text-base leading-relaxed text-ink">The share of online sales rose <strong>from 20% in 2019 to 35% in 2024</strong>.</p>
-              </div>
-              <p className="border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
-                <span className="font-semibold text-ink">{t.sample.task}: </span>{t.sample.next}
-              </p>
-            </div>
-          </figure>
+          <ReadingWarmup lang={lang} />
         </section>
 
         {/* Honest numbers */}
@@ -247,6 +221,35 @@ export default async function HomePage() {
               </a>
             </div>
           </div>
+        </section>
+        <section className="mx-auto max-w-3xl px-4 pb-12 sm:px-6 sm:pb-16">
+          {/* A synthetic teaching example, never a student's answer or score. */}
+          <figure className="min-w-0 overflow-hidden rounded-3xl border border-line-strong bg-white/[0.025]">
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 sm:px-7">
+              <span lang="en" className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                <PenLine className="size-4 text-brand-ink" aria-hidden="true" /> Writing · Task 1
+              </span>
+              <span className="text-xs font-medium text-ink-muted">{t.sample.title}</span>
+            </figcaption>
+            <div className="space-y-5 p-5 sm:p-7">
+              <div className="grid gap-2 text-xs font-medium tabular-nums text-ink-soft" aria-hidden="true">
+                <div className="flex items-center gap-3"><span>2019</span><span className="h-2 w-1/3 rounded-full bg-amber-400" />20%</div>
+                <div className="flex items-center gap-3"><span>2024</span><span className="h-2 w-7/12 rounded-full bg-brand-ink" />35%</div>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-ink-muted">{t.sample.before}</p>
+                <p lang="en" className="mt-1 text-base text-ink">The share of online sales <span className="border-b-2 border-amber-400/70">increased a lot</span>.</p>
+                <p className="mt-3 border-l-2 border-amber-400/70 pl-3 text-sm leading-relaxed text-ink-soft">{t.sample.why}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">{t.sample.after}</p>
+                <p lang="en" className="mt-1 text-base leading-relaxed text-ink">The share of online sales rose <strong>from 20% in 2019 to 35% in 2024</strong>.</p>
+              </div>
+              <p className="border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
+                <span className="font-semibold text-ink">{t.sample.task}: </span>{t.sample.next}
+              </p>
+            </div>
+          </figure>
         </section>
       </main>
 

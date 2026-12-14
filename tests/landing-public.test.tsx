@@ -60,6 +60,9 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     expect(screen.getByRole("link", { name: t.hero.ctaPrimary }).getAttribute("href")).toBe("#trial");
     const trial = container.querySelectorAll<HTMLElement>("#trial");
     expect(trial).toHaveLength(1);
+    const warmup = container.querySelector("#reading-warmup");
+    expect(warmup?.querySelector('a[href="/try"]')).not.toBeNull();
+    expect(warmup!.compareDocumentPosition(trial[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const name = within(trial[0]).getByLabelText(t.form.name);
     expect(name.closest("form")).not.toBeNull();
     expect(name.compareDocumentPosition(screen.getByRole("heading", { name: t.steps.title })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -82,7 +85,7 @@ it("keeps admissions contacts available through a failed trial request and retry
   fireEvent.change(screen.getByLabelText(form.phone), { target: { value: "+998 90 123 45 67" } });
   fireEvent.click(screen.getByRole("button", { name: form.times.evening }));
   fireEvent.click(screen.getByRole("button", { name: form.submit }));
-  expect((await screen.findByRole("status")).textContent).toContain(form.successTitle);
+  expect((await within(container.querySelector("#trial")!).findByRole("status")).textContent).toContain(form.successTitle);
   expect(post).toHaveBeenCalledTimes(2);
   expect(post.mock.calls[1][0]).toBe("/api/public/trial");
   expect(JSON.parse(post.mock.calls[1][1].body)).toMatchObject({ name: "Test", time: "evening" });

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, RotateCcw, Search } from "lucide-react";
 import type { LandingLang } from "@/lib/landing-lang";
 import { passage, questions, TRY_COPY } from "./try-copy";
+import styles from "./reading-motion.module.css";
 
 const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink";
@@ -49,7 +50,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
         ) : (
           <>
             <ReadingText title={t.story} />
-            <fieldset key={index} className="min-w-0" aria-describedby="reading-instruction">
+            <fieldset key={index} className={styles.enter + " min-w-0"} aria-describedby="reading-instruction">
               <legend className="text-lg font-semibold leading-snug text-ink" lang="en">{item.prompt}</legend>
               <p id="reading-instruction" className="mt-2 text-sm leading-relaxed text-ink-muted">{index === 0 ? t.fact : t.classify}</p>
               <div className="mt-4 grid gap-2 sm:grid-cols-3" lang="en">
@@ -67,7 +68,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
               </div>
             </fieldset>
             <div className="flex flex-wrap items-center gap-3">
-              {index > 0 && <button type="button" className={secondary} onClick={() => go(index - 1)}>{t.back}</button>}
+              {index > 0 && <button type="button" className={secondary + " " + styles.press} onClick={() => go(index - 1)}>{t.back}</button>}
               <button type="button" className={`${primary} ml-auto`} disabled={answers[index] === undefined} onClick={() => go(index + 1)}>
                 {index === questions.length - 1 ? t.finish : t.next} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </button>
@@ -77,7 +78,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
         {complete && (
           <div className="flex flex-wrap gap-3">
             <Link href="/#trial" className={primary}>{bookingLabel} <ArrowRight className="size-4 shrink-0" aria-hidden="true" /></Link>
-            <button type="button" className={secondary} onClick={() => { setAnswers([]); go(0); }}>
+            <button type="button" className={secondary + " " + styles.press} onClick={() => { setAnswers([]); go(0); }}>
               <RotateCcw aria-hidden="true" className="size-4" /> {t.retry}
             </button>
           </div>
@@ -107,7 +108,7 @@ function Report({ lang, answers }: { lang: LandingLang; answers: number[] }) {
     : firstMiss === 1 ? t.assessment.contradiction : t.assessment.unknown;
   return (
     <>
-      <div role="status">
+      <div role="status" className={styles.enter}>
         <p className="text-sm font-semibold text-brand-ink">{t.correct}: {right.filter(Boolean).length} / {questions.length}</p>
         <p className="mt-2 text-xl font-semibold tracking-tight text-ink">{assessment}</p>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
