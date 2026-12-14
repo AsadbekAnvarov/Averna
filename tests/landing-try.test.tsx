@@ -38,6 +38,7 @@ describe.each(LANDING_LANGS)("public diagnostic in %s", (lang) => {
     vi.stubGlobal("fetch", noNetwork);
     const t = TRY_COPY[lang];
     const { container } = render(await TryPage());
+    expect(container.querySelectorAll('[data-filled="true"]')).toHaveLength(1);
     expect((await generateMetadata()).title).toBe(t.title);
     expect(container.firstElementChild?.getAttribute("lang")).toBe(lang);
     expect(screen.getByRole("heading", { level: 1, name: t.title })).toBeTruthy();

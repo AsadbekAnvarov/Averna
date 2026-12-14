@@ -1480,3 +1480,49 @@ html[data-gfx="lite"] .av-press, html[data-gfx="lite"] .av-press [data-av-arrow]
   from { opacity: .72; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* A more visible, single-use gesture on the main public action only. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-gfx="lite"]) .av-spotlight-cta {
+    position: relative;
+    isolation: isolate;
+    transition: scale 220ms cubic-bezier(.22,1.4,.5,1), filter 170ms ease;
+  }
+  html:not([data-gfx="lite"]) .av-spotlight-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 20%, rgba(255,255,255,.29) 50%, transparent 78%);
+    background-size: 265% 100%;
+    background-position: 100% 0;
+    opacity: 0;
+  }
+  html:not([data-gfx="lite"]) .av-spotlight-cta:focus-visible::after {
+    animation: av-cta-sweep 540ms ease-out 1;
+  }
+  html:not([data-gfx="lite"]) .av-spotlight-cta:active {
+    scale: .94;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-gfx="lite"]) .av-spotlight-cta:hover::after {
+    animation: av-cta-sweep 540ms ease-out 1;
+  }
+  html:not([data-gfx="lite"]) .av-spotlight-cta:hover:not(:active) {
+    scale: 1.025;
+  }
+  html:not([data-gfx="lite"]) .av-spotlight-cta:hover [data-av-arrow] {
+    translate: 5px 0;
+  }
+}
+
+@keyframes av-cta-sweep {
+  0% { background-position: 100% 0; opacity: 0; }
+  22% { opacity: 1; }
+  85% { opacity: .8; }
+  100% { background-position: 0 0; opacity: 0; }
+}

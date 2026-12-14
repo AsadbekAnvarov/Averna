@@ -1,21 +1,51 @@
-/* Route-local motion: no render delays, no scrolling effects. */
+/* Feedback moves once per action; text, controls and layout exist immediately. */
+.progressFill { transform-origin: left; transform: scaleX(0); }
+.progressFill[data-filled="true"] { transform: scaleX(1); }
+:global([dir="rtl"]) .progressFill { transform-origin: right; }
+
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not([data-gfx="lite"])) .enter {
-    animation: reading-enter 180ms cubic-bezier(.2,.7,.3,1) both;
+    animation: reading-enter 300ms cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  :global(html:not([data-gfx="lite"])) .feedback {
+    animation: feedback-enter 360ms cubic-bezier(.18,.78,.23,1) both;
   }
 
   :global(html:not([data-gfx="lite"])) .evidence {
-    animation: evidence-enter 180ms ease-out both;
+    animation: evidence-enter 500ms cubic-bezier(.18,.8,.3,1) both;
+    background-image: linear-gradient(rgb(var(--c-averna-primary) / .35), rgb(var(--c-averna-primary) / .35));
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-color: transparent;
   }
 
+  :global(html:not([data-gfx="lite"])) .choice[aria-pressed="true"] {
+    animation: selection-confirm 260ms cubic-bezier(.22,.75,.28,1) both;
+  }
+
+  :global(html:not([data-gfx="lite"])) .progressFill {
+    transition: transform 340ms cubic-bezier(.25,.75,.2,1);
+  }
 }
 
 @keyframes reading-enter {
-  from { opacity: .65; transform: translateY(4px); }
+  from { opacity: .45; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes feedback-enter {
+  from { opacity: .4; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes evidence-enter {
-  from { opacity: .72; }
-  to   { opacity: 1; }
+  from { opacity: .55; background-size: 0 100%; }
+  to   { opacity: 1; background-size: 100% 100%; }
+}
+
+@keyframes selection-confirm {
+  from { transform: scale(.95); }
+  55%  { transform: scale(1.015); }
+  to   { transform: scale(1); }
 }

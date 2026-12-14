@@ -40,7 +40,9 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
         </h2>
         <div aria-hidden="true" className="flex gap-1.5">
           {questions.map((q, i) => (
-            <span key={q.prompt} className={`h-1.5 w-8 rounded-full ${i <= index ? "bg-brand-ink" : "bg-white/15"}`} />
+            <span key={q.prompt} className="h-1.5 w-8 overflow-hidden rounded-full bg-brand-ink/15">
+              <span data-filled={i <= index} className={styles.progressFill + " block size-full rounded-full bg-brand-ink"} />
+            </span>
           ))}
         </div>
       </div>
