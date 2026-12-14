@@ -18,6 +18,7 @@ import { ReadingWarmup } from "@/components/landing/reading-warmup";
 import { TRY_COPY } from "@/components/landing/try-copy";
 import { TrialForm } from "@/components/landing/trial-form";
 import { getLandingStats } from "@/lib/landing-stats";
+import studio from "@/components/landing/hero-studio.module.css";
 
 const DESKTOP_RELEASES = "https://github.com/AsadbekAnvarov/averna-desktop/releases/latest";
 const DESKTOP_WIN_URL = "https://github.com/AsadbekAnvarov/averna-desktop/releases/download/v1.1.0/Averna-Setup-1.1.0.exe";
@@ -78,10 +79,17 @@ export default async function HomePage() {
     <div lang={lang} className="min-h-screen">
       <PublicHeader lang={lang} />
       <main>
-        <section aria-labelledby="averna-home-title" className="mx-auto grid max-w-6xl gap-6 px-4 pb-9 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-16 lg:py-16">
-          <div className="min-w-0 lg:pt-7">
+        <section aria-labelledby="averna-home-title" className={studio.stage + " mx-auto grid max-w-6xl gap-6 px-4 pb-9 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-16 lg:py-16"}>
+          <svg aria-hidden="true" focusable="false" className={studio.ribbons} viewBox="0 0 660 376" fill="none">
+            <path pathLength="1" d="M11 359C141 300 214 95 400 78C496 70 565 119 656 25" />
+            <path pathLength="1" d="M66 371C201 314 244 106 426 96C513 91 589 127 659 57" />
+            <path pathLength="1" d="M145 369C277 290 289 132 451 114C531 105 619 134 659 88" />
+            <circle cx="426" cy="96" r="4" />
+            <circle cx="613" cy="65" r="2.5" />
+          </svg>
+          <div className={studio.intro + " min-w-0 lg:pt-7"}>
             <h1 id="averna-home-title" className="max-w-xl text-balance text-[clamp(2rem,6vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-ink">
-              {t.hero.titleLead}{" "}<span className="text-brand-ink">{t.hero.titleAccent}</span>
+              {t.hero.titleLead}{" "}<span className={studio.accent + " text-brand-ink"}>{t.hero.titleAccent}</span>
             </h1>
             <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{t.hero.subtitle}</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -94,7 +102,9 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <ReadingWarmup lang={lang} />
+          <div className={studio.cardFrame}>
+            <ReadingWarmup lang={lang} />
+          </div>
         </section>
 
         {/* Honest numbers */}

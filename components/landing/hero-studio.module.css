@@ -1,0 +1,97 @@
+/* Public landing artwork only. Nothing intercepts input or scroll. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  --studio-gold: rgb(var(--c-averna-primary));
+  --studio-line: rgb(var(--c-averna-neon));
+}
+
+.stage::before {
+  position: absolute;
+  z-index: -2;
+  inset: 3% 0 4%;
+  border-radius: 2.5rem;
+  background:
+    radial-gradient(ellipse at 73% 56%, rgb(var(--c-averna-primary) / .14), transparent 62%),
+    radial-gradient(ellipse at 18% 68%, rgb(var(--c-averna-primary) / .075), transparent 53%);
+  content: "";
+  pointer-events: none;
+}
+
+.ribbons {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 1%;
+  width: 65%;
+  height: 88%;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--studio-line);
+  opacity: .65;
+}
+
+.ribbons path {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: .30;
+}
+
+.ribbons path:nth-child(2) { opacity: .48; }
+.ribbons path:nth-child(3) { opacity: .21; }
+.ribbons circle { fill: currentColor; opacity: .66; }
+
+.accent {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(var(--c-averna-primary) / .43);
+  text-decoration-thickness: .055em;
+  text-underline-offset: .17em;
+}
+
+.cardFrame {
+  position: relative;
+  align-self: start;
+  min-width: 0;
+  padding: 1px;
+  border-radius: 1.12rem;
+  background: linear-gradient(132deg, rgb(var(--c-averna-neon) / .52), transparent 32%, transparent 68%, rgb(var(--c-averna-primary) / .30));
+  box-shadow: 0 22px 48px -35px rgb(var(--c-averna-primary) / .63);
+}
+
+.cardFrame > section { border-radius: 1.05rem; }
+
+@media (max-width: 1023px) {
+  .ribbons { right: 0; bottom: 0; width: 100%; height: 62%; opacity: .52; }
+  .stage::before { inset: 4% 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-gfx="lite"])) .intro {
+    animation: studio-in 560ms cubic-bezier(.2,.66,.24,1) both;
+  }
+  :global(html:not([data-gfx="lite"])) .cardFrame {
+    animation: studio-in 650ms cubic-bezier(.2,.72,.21,1) 65ms both;
+  }
+  :global(html:not([data-gfx="lite"])) .ribbons path {
+    stroke-dasharray: 1;
+    animation: studio-draw 1020ms cubic-bezier(.2,.68,.24,1) both;
+  }
+  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(2) { animation-delay: 80ms; }
+  :global(html:not([data-gfx="lite"])) .ribbons path:nth-child(3) { animation-delay: 135ms; }
+}
+
+@media (forced-colors: active) {
+  .stage::before, .ribbons { display: none; }
+  .cardFrame { background: transparent; box-shadow: none; }
+  .accent { text-decoration-color: currentColor; }
+}
+
+@keyframes studio-in {
+  from { opacity: .76; transform: translateY(9px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes studio-draw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
