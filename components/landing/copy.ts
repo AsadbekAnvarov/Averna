@@ -51,7 +51,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     hero: {
       titleLead: "Fargʻonada",
       titleAccent: "IELTS tayyorgarligi",
-      subtitle: "Ustoz bilan dars qiling, uyda shaxsiy reja bo‘yicha mashqni davom ettiring.",
+      subtitle: "Ustoz bilan dars qiling, uyda shaxsiy reja boʻyicha mashqni davom ettiring.",
       ctaPrimary: "Bepul darsga yozilish",
       more: "Averna haqida",
     },
