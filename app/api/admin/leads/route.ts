@@ -49,7 +49,11 @@ export async function POST(request: Request) {
     if (search.success) {
       // Keep search terms (including phone numbers) out of URLs and audit logs.
       const { q, stage, page } = search.data;
-      return reply(await listAdminLeads(undefined, { q, stage, page }));
+      try {
+        return reply(await listAdminLeads(undefined, { q, stage, page }));
+      } catch {
+        return reply({ error: "Qidiruv natijalarini yuklab boʻlmadi. Qayta urinib koʻring." }, 503);
+      }
     }
     const command = leadCommand.safeParse(raw);
     if (!command.success) return reply({ error: "Qabul maʼlumotlarini tekshiring." }, 400);
