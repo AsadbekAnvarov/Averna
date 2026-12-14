@@ -30,12 +30,20 @@ const visit = async (page, path, title) => {
   await page.getByRole("heading", { name: title }).first().waitFor();
 };
 
-const browser = await chromium.launch();
+let stage = "Launch Chromium";
+function reportFailure(error) {
+  const detail = String(error?.message ?? error).split(/\r?\n/)[0];
+  const safe = (value) => value.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  if (process.env.GITHUB_ACTIONS === "true") console.error('::error title=Browser smoke ' + stage + '::' + safe(detail));
+}
+const browser = await chromium.launch().catch((error) => { reportFailure(error); throw error; });
 try {
   const student = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     const page = await student.newPage();
+    stage = "Student sign-in";
     await signIn(page, "student1@averna.com", "student123", "/dashboard");
+    stage = "Student role boundary";
     await page.goto(url("/teacher/toolkit"));
     assert.equal(new URL(page.url()).pathname, "/dashboard", "Student cannot access teacher tools");
     let attemptId = "ci-smoke-placeholder";
@@ -46,12 +54,14 @@ try {
       unexpectedWrite = true;
       return route.abort();
     });
+    stage = "Student Mock lock";
     await page.goto(url("/dashboard"));
     const dialog = page.getByRole("dialog", { name: "Your Mock is still running" });
     await dialog.waitFor();
     await page.locator("[data-mock-background][inert][aria-hidden=true]").waitFor({ state: "attached" });
     assert.equal(await dialog.getByRole("link", { name: "Return to Mock" }).getAttribute("href"), "/learning/mock-exam/ci-smoke-placeholder");
 
+    stage = "Student Mock release";
     attemptId = null;
     await page.evaluate(() => window.dispatchEvent(new Event("averna:mock-check")));
     await dialog.waitFor({ state: "detached" });
@@ -63,13 +73,16 @@ try {
   const teacher = await browser.newContext();
   try {
     const page = await teacher.newPage();
+    stage = "Teacher sign-in";
     await signIn(page, "teacher@averna.com", "teacher123", "/teacher/dashboard");
+    stage = "Teacher lesson workshop";
     await visit(page, "/teacher/toolkit", "Teaching tools");
     await Promise.all([
       page.waitForURL(url("/teacher/lesson-workshop")),
       page.getByRole("link", { name: "Open: Lesson workshop" }).click(),
     ]);
     await page.getByRole("heading", { name: "Lesson workshop" }).first().waitFor();
+    stage = "Teacher role boundary";
     await page.goto(url("/admin/toolkit"));
     assert.equal(new URL(page.url()).pathname, "/teacher/dashboard", "Teacher cannot access admin tools");
     console.log("Teacher: lesson workshop navigation + admin role boundary.");
@@ -78,12 +91,19 @@ try {
   const admin = await browser.newContext();
   try {
     const page = await admin.newPage();
+    stage = "Admin sign-in";
     await signIn(page, "admin@averna.com", "admin123", "/admin/dashboard");
+    stage = "Admin tools";
     await visit(page, "/admin/toolkit", "Markaz ish vositalari");
+    stage = "Admin operations";
     await visit(page, "/admin/operations", "Bugungi ishlar");
+    stage = "Admin change control";
     await visit(page, "/admin/change-control", /jurnali/i);
     console.log("Admin: operations and change-control open without writes.");
   } finally { await admin.close(); }
+} catch (error) {
+  reportFailure(error);
+  throw error;
 } finally {
   await browser.close();
 }
