@@ -121,6 +121,13 @@ html.light.contrast-high body:has([data-emerald-portal]) {
     background: var(--emerald-rail);
     border-color: var(--emerald-line);
   }
+  html:not(.contrast-high) body:has([data-emerald-portal]) .emerald-wordmark {
+    color: var(--emerald-accent);
+    text-shadow: none;
+  }
+  html.light:not(.contrast-high) body:has([data-emerald-portal]) .bg-averna-neon.text-black {
+    color: var(--emerald-on-accent);
+  }
   body:has([data-emerald-portal]) .emerald-logo-mark {
     color: var(--emerald-on-accent);
     background-color: var(--emerald-accent);

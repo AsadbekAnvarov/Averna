@@ -57,7 +57,7 @@ export function Logo({
       />
       {showText && (
         <span className="font-bold leading-tight">
-          <span className="neon-text-cyan">Averna</span>{" "}
+          <span className="neon-text-cyan emerald-wordmark">Averna</span>{" "}
           <span className="text-white">Learning</span>
         </span>
       )}
