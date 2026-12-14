@@ -78,7 +78,7 @@ export default async function TeacherAttendancePage(props: {
   return (
     <div className="min-h-screen premium-gradient">
       <main className="container mx-auto px-4 py-4 sm:py-6 max-w-4xl">
-        <TeacherHeader user={{ name: session.user.name ?? "Teacher", email: session.user.email ?? "" }} title="Attendance" />
+        <TeacherHeader user={{ name: session.user.name ?? "Teacher", email: session.user.email ?? "" }} />
 
         <PageHeader
           back={{ href: "/teacher/dashboard", label: "Back to Dashboard" }}
