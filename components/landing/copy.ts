@@ -51,7 +51,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     hero: {
       titleLead: "Fargʻonada",
       titleAccent: "IELTS tayyorgarligi",
-      subtitle: "Ustoz bilan darsda mashq qiling, uyda esa shaxsiy rejangiz boʻyicha davom eting. Writing va Speaking boʻyicha fikr-mulohaza keyingi mashqni tanlashga yordam beradi.",
+      subtitle: "Ustoz bilan dars qiling, uyda shaxsiy reja bo‘yicha mashqni davom ettiring.",
       ctaPrimary: "Bepul darsga yozilish",
       more: "Averna haqida",
     },
@@ -132,7 +132,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     hero: {
       titleLead: "Подготовка к IELTS",
       titleAccent: "в Фергане",
-      subtitle: "Занимайтесь с преподавателем в центре и продолжайте дома по личному плану. Разбор Writing и Speaking подскажет, что именно потренировать на следующем занятии.",
+      subtitle: "Занятия с преподавателем в Фергане и практика дома по личному плану.",
       ctaPrimary: "Записаться на бесплатный урок",
       more: "Об Averna",
     },
@@ -213,7 +213,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     hero: {
       titleLead: "IELTS preparation",
       titleAccent: "in Fergana",
-      subtitle: "Learn with a teacher in class and keep practising at home with a personal plan. Feedback on your Writing and Speaking helps you decide what to work on next.",
+      subtitle: "Study with a teacher in Fergana and practise at home with a personal plan.",
       ctaPrimary: "Book a free lesson",
       more: "About Averna",
     },

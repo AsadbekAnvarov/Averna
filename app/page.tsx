@@ -78,24 +78,18 @@ export default async function HomePage() {
     <div lang={lang} className="min-h-screen">
       <PublicHeader lang={lang} />
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
-          <div className="min-w-0">
-            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink-muted">
-              <span className="h-px w-8 bg-amber-400" aria-hidden="true" />
-              Averna Learning Centre
-            </p>
-            <h1 aria-label={`${t.hero.titleLead} ${t.hero.titleAccent}`} className="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl xl:text-6xl">
+        <section aria-labelledby="averna-home-title" className="mx-auto grid max-w-6xl gap-6 px-4 pb-9 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-16 lg:py-16">
+          <div className="min-w-0 lg:pt-7">
+            <h1 id="averna-home-title" className="max-w-xl text-balance text-[clamp(2rem,6vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-ink">
               {t.hero.titleLead}{" "}<span className="text-brand-ink">{t.hero.titleAccent}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
-            <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-              <a href="#trial"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
-                {t.hero.ctaPrimary}
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{t.hero.subtitle}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+              <a href="#reading-warmup" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                {TRY_COPY[lang].link}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </a>
-              <a href="#reading-warmup" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
-                {TRY_COPY[lang].link}
+              <a href="#trial" className="inline-flex min-h-11 items-center rounded-lg py-2 text-sm font-medium text-ink-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
+                {t.hero.ctaPrimary}
               </a>
             </div>
           </div>
