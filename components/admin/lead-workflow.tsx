@@ -10,13 +10,6 @@ type Props = {
   send: (body: Record<string, unknown>) => Promise<boolean>;
 };
 
-export function stage(lead: Lead) {
-  if (lead.status === "NEW" && lead.progress.contactedAt) return "CONTACTED";
-  if (lead.status === "TRIAL" && !lead.progress.attendedAt) return "CHECK";
-  if (lead.status === "SCHEDULED" && !lead.trialEnd) return "CHECK";
-  return lead.status;
-}
-
 const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-brand-ink hover:bg-brand/10 disabled:opacity-50";
 const input = "mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-background px-2 py-2 text-base text-ink";
 const local = (iso: string) => new Date(Date.parse(iso) + 5 * 3600_000).toISOString().slice(0,16).replace("T", " ");
@@ -34,7 +27,7 @@ export function LeadWorkflow({ lead, owners, busy, send }: Props) {
       <div className="text-xs leading-relaxed text-ink-muted">
         <p>Masʼul: {owner ? owner.name || owner.username || "Admin" : p.ownerId ? "Qayta tanlash kerak" : "Belgilanmagan"}</p>
         {next && <p className="font-semibold text-ink">Keyingi aloqa: {next} · Toshkent</p>}
-        {stage(lead) === "CHECK" && <p className="mt-1 text-amber-300">Eski yozuv. {lead.status === "TRIAL" ? "Darsga kelganini tekshiring." : "Sinov vaqti tasdiqlanmagan."}</p>}
+        {lead.stage === "CHECK" && <p className="mt-1 text-amber-300">Eski yozuv. {lead.status === "TRIAL" ? "Darsga kelganini tekshiring." : "Sinov vaqti tasdiqlanmagan."}</p>}
         {lead.trialEnd && lead.canAttend && <p>Dars vaqti tugagan. Kelganini tekshiring.</p>}
       </div>
       <details>
@@ -70,11 +63,11 @@ export function LeadWorkflow({ lead, owners, busy, send }: Props) {
       {p.enrolledAt && <p>Qabul: {local(p.enrolledAt)}</p>}
     </details>}
     <div className="flex flex-wrap gap-2">
-      {stage(lead) === "NEW" && <button className={button} disabled={busy} type="button" onClick={() => {
+      {lead.stage === "NEW" && <button className={button} disabled={busy} type="button" onClick={() => {
         if (window.confirm("Oʻquvchi bilan aloqa oʻrnatilganini tasdiqlaysizmi?")) void send({ action: "CONTACT_LEAD", id: lead.id });
       }}>Bogʻlandim</button>}
       {lead.canAttend && <button className={button} disabled={busy} type="button" onClick={() => update("TRIAL", "Oʻquvchi sinov darsida qatnashganini tasdiqlaysizmi?")}>Darsga keldi</button>}
-      {stage(lead) === "TRIAL" && <button className={button} disabled={busy} type="button" onClick={() => update("ENROLLED", "Qabul qilinganini tasdiqlaysizmi? Saytda hisob yoki toʻlov yaratilmaydi.")}>Qabul qilindi</button>}
+      {lead.stage === "TRIAL" && <button className={button} disabled={busy} type="button" onClick={() => update("ENROLLED", "Qabul qilinganini tasdiqlaysizmi? Saytda hisob yoki toʻlov yaratilmaydi.")}>Qabul qilindi</button>}
       {open && <button className={button} disabled={busy} type="button" onClick={() => update("LOST", "Arizani yopasizmi? Taklifnoma va eslatma bekor qilinadi.")}>Arizani yopish</button>}
       {lead.status === "LOST" && <button className={button} disabled={busy} type="button" onClick={() => update("NEW", "Yangi qabul jarayonini boshlaysizmi? Avvalgi taklifnoma qayta ochilmaydi.")}>Qayta ochish</button>}
     </div>

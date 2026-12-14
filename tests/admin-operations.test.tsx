@@ -4,21 +4,23 @@ import { leadProgress, leadVersion, progressNote } from "@/lib/admissions-progre
 import { listAdminLeads, mutateAdminLead } from "@/lib/admin-leads";
 import { adminTrial, confirmedTrial, verifiedPass } from "@/lib/trial-pass";
 import { pendingReviews, reviewSignal } from "@/lib/admin-attendance-review";
-import { staffingGaps, todayTask } from "@/lib/admin-operations";
+import { openTasks, staffingGaps, todayTask } from "@/lib/admin-operations";
 import { reviewAttendance } from "@/app/admin/operations/actions";
 import OperationsPage from "@/app/admin/operations/page";
 import { AdmissionsLeads } from "@/components/admin/admissions-leads";
+import { AdminAttentionBar } from "@/components/admin/attention-bar";
 import { POST, GET } from "@/app/api/admin/leads/route";
 
 const m = vi.hoisted(() => ({
   auth: vi.fn(), user: vi.fn(), owner: vi.fn(), admins: vi.fn(), rows: vi.fn(), read: vi.fn(),
   update: vi.fn(), history: vi.fn(), log: vi.fn(), students: vi.fn(), days: vi.fn(),
-  groups: vi.fn(), limit: vi.fn(), audit: vi.fn(),
+  groups: vi.fn(), count: vi.fn(), placements: vi.fn(), rewards: vi.fn(), teachers: vi.fn(), limit: vi.fn(), audit: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ db: {
   user: { findUnique: m.user, findFirst: m.owner, findMany: m.admins },
-  financeLead: { findMany: m.rows, findUnique: m.read, updateMany: m.update },
-  group: { findMany: m.groups }, student: { findMany: m.students }, attendance: { groupBy: m.days },
+  financeLead: { findMany: m.rows, count: m.count, findUnique: m.read, updateMany: m.update },
+  group: { findMany: m.groups }, student: { findMany: m.students, count: m.placements }, rewardRedemption: { count: m.rewards },
+  teacher: { findMany: m.teachers }, attendance: { groupBy: m.days },
   auditLog: { findMany: m.history, createMany: m.log },
 } }));
 vi.mock("@/lib/audit", () => ({ recordAudit: m.audit }));
@@ -52,6 +54,10 @@ beforeEach(() => {
   m.admins.mockResolvedValue([viewer]);
   m.owner.mockResolvedValue(viewer);
   m.history.mockResolvedValue([]);
+  m.count.mockResolvedValue(1);
+  m.placements.mockResolvedValue(0);
+  m.rewards.mockResolvedValue(0);
+  m.teachers.mockResolvedValue([]);
   m.log.mockResolvedValue({ count: 1 });
   m.read.mockImplementation(async () => ({ ...row }));
   m.rows.mockImplementation(async () => [{ ...row }]);
@@ -72,6 +78,7 @@ describe("admin-only operations", () => {
     await expect(OperationsPage({ searchParams: Promise.resolve({ lead: "lead" }) })).rejects.toThrow("/auth/signin");
     await expect(reviewAttendance(new FormData())).rejects.toThrow("/auth/signin");
     expect((await post({ action: "CONTACT_LEAD", id: row.id, version: leadVersion(row) })).status).toBe(403);
+    expect((await post({ action: "SEARCH_LEADS", q: "000001", stage: "ALL" })).status).toBe(403);
     expect(m.rows).not.toHaveBeenCalled();
     expect(m.students).not.toHaveBeenCalled();
     expect(m.update).not.toHaveBeenCalled();
@@ -213,5 +220,109 @@ describe("private attendance checks", () => {
     expect((await pendingReviews(now)).reviews).toEqual([]);
     await expect(reviewAttendance(form)).rejects.toThrow("review=stale");
     expect(m.log).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+type Fixture = ReturnType<typeof sample>;
+function serving(fixtures: Fixture[]) {
+  // Match the database seek operator and tie-breaker, not the final filter or sort.
+  m.count.mockResolvedValue(fixtures.length);
+  m.rows.mockImplementation(async ({ where, take, skip }: {
+    where?: { id?: string; status?: string | { in: string[] }; OR?: [{ createdAt: { lt: Date } }, { createdAt: Date; id: { lt: string } }] };
+    take: number; skip?: number;
+  }) => fixtures.filter(r => {
+    if (where?.id && r.id !== where.id) return false;
+    if (typeof where?.status === "string" && r.status !== where.status) return false;
+    if (typeof where?.status === "object" && !where.status.in.includes(r.status)) return false;
+    if (!where?.OR) return true;
+    const [, edge] = where.OR;
+    return r.createdAt < where.OR[0].createdAt.lt || (r.createdAt.getTime() === edge.createdAt.getTime() && r.id < edge.id.lt);
+  }).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id)).slice(skip ?? 0, (skip ?? 0) + take));
+}
+
+describe("queue and archive beyond the first batch", () => {
+  const future: Fixture[] = Array.from({ length: 200 }, (_, i) => ({
+    ...sample(), id: "later-" + String(i).padStart(4, "0"), createdAt: new Date("2027-02-01"),
+    note: progressNote(null, { ownerId: viewer.id, followUpAt: "2027-03-01T13:00:00.000Z" }),
+  }));
+  const urgent = () => ({
+    ...sample(), id: "urgent", createdAt: new Date("2027-02-14"),
+    note: progressNote(null, { ownerId: viewer.id, followUpAt: "2027-02-14T13:00:00.000Z" }),
+  });
+
+  it("shows the newest due lead through the Today route even with 200 older future tasks", async () => {
+    serving([...future, urgent()]);
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    m.students.mockResolvedValue([]);
+    m.groups.mockResolvedValue([]);
+    const view = await OperationsPage({ searchParams: Promise.resolve({ scope: "overdue" }) });
+    const children = view.props.children.props.children;
+    const today = children[1];
+    render(await today.type(today.props));
+    expect(screen.getByRole("link", { name: /Example/ }).getAttribute("href")).toContain("lead=urgent");
+    expect(screen.getByText(/1 ta vazifa/)).toBeTruthy();
+  });
+
+  it("seeks across equal timestamps, filters scope before paging, and keeps stable ties", async () => {
+    const sameDate = new Date("2027-02-15T05:00:00Z");
+    const pending = Array.from({ length: 21 }, (_, i) => ({
+      ...sample(), id: "pending-" + String(i).padStart(4, "0"), createdAt: sameDate,
+      note: i === 0 ? progressNote(null, { ownerId: "departed" }) : null,
+    }));
+    // Put the urgent lead after the first 200 rows even in the new scan order.
+    serving(future.concat(pending, { ...urgent(), createdAt: new Date("2027-01-01") }));
+    const all = await openTasks(now, 1);
+    expect(all.tasks[0].id).toBe("urgent");
+    const unassigned = await openTasks(now, 1, "unassigned", viewer.id);
+    expect(unassigned).toMatchObject({ total: 21, pages: 2, page: 1 });
+    expect(unassigned.tasks.map(r => r.id)).toEqual(pending.slice(0, 20).map(r => r.id));
+    expect((await openTasks(now, 2, "unassigned")).tasks.map(r => r.id)).toEqual(["pending-0020"]);
+    expect((await openTasks(now, 1, "mine", viewer.id)).tasks.map(r => r.id)).toEqual(["urgent"]);
+    expect((await openTasks(now, 1, "overdue")).tasks.map(r => r.id)).toEqual(["urgent"]);
+    expect((await openTasks(now, 1, "mine", "another")).total).toBe(0);
+  });
+
+  it("finds a formatted phone on the 201st newest lead through the real UI and API, with no URL or audit leak", async () => {
+    serving([...future, {
+      ...sample(), id: "old", fullName: "Old candidate", phone: "+000 (12) 345-6789", createdAt: new Date("2026-01-01"),
+      note: progressNote("Historical", { contactedAt: "2027-02-15T07:00:00.000Z" }),
+    }]);
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      expect(url).toBe("/api/admin/leads");
+      expect(init.method).toBe("POST");
+      return post(JSON.parse(init.body as string));
+    });
+    render(<AdmissionsLeads initial={await listAdminLeads()} />);
+    expect(screen.queryByText("Old candidate")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Ism yoki telefon" }), { target: { value: "123456789" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Ariza bosqichi" }), { target: { value: "CONTACTED" } });
+    await screen.findByText("Old candidate");
+    expect(screen.getByRole("status").textContent).toContain("1 ta mos ariza");
+    expect(m.rows).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ status: "NEW", OR: expect.any(Array) }) }));
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.audit).not.toHaveBeenCalled();
+  });
+
+  it("does not hide a trial that already ended behind a later planned call", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    expect(await mutateAdminLead({ action: "CONFIRM_TRIAL", id: row.id, version: leadVersion(row), date: "2027-02-15", time: "14:00", duration: 60, teacher: "Demo Teacher" })).toBe(true);
+    expect(await mutateAdminLead({ action: "PLAN_LEAD", id: row.id, version: leadVersion(row), ownerId: viewer.id, date: "2027-02-17", time: "16:00" })).toBe(true);
+    expect(todayTask(row, now, staff)).not.toBeNull();
+    const later = new Date("2027-02-16T08:00:00.000Z");
+    expect(todayTask(row, later, staff)).toMatchObject({
+      action: "Qatnashuvni tekshirish", late: true, followUpLate: false, followUp: "2027-02-17 16:00",
+    });
+  });
+
+  it("shows a partial error instead of all-clear after a failed count", async () => {
+    m.count.mockRejectedValue(new Error("synthetic unavailable"));
+    m.rewards.mockResolvedValue(1);
+    render(await AdminAttentionBar());
+    expect(screen.getByRole("status").textContent).toContain("yuklanmadi");
+    expect(screen.queryByText("Hammasi joyida")).toBeNull();
+    expect(screen.getByText("1 ta mukofot soʻrovi")).toBeTruthy();
   });
 });

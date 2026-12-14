@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { leadProgress } from "./admissions-progress";
 import { listOwners } from "./admin-leads";
 import { confirmedTrial } from "./trial-pass";
+import { leadBatches, leadPageSize, newestLeadOrder } from "./admin-lead-scan";
 
 export async function operationsAdmin() {
   const session = await auth();
@@ -33,40 +34,55 @@ export function todayTask(row: Lead, now: Date, owners: Map<string, string>) {
   const invalidOwner = !!p.ownerId && !owners.has(p.ownerId);
   const owner = p.ownerId ? owners.get(p.ownerId) : null;
 
-  if (!reminder && !lessonToday && !invalidOwner && (next !== null || (starts && !pastTrial))) return null;
+  if (!reminder && !lessonToday && !invalidOwner && !pastTrial && (next !== null || starts !== null)) return null;
+  const followUpLate = reminder && next < now.getTime();
+  const late = followUpLate || pastTrial;
   let action: string;
   if (invalidOwner) action = "Masʼulni yangilash";
-  else if (reminder) action = "Qayta bogʻlanish";
+  else if (pastTrial) action = "Qatnashuvni tekshirish";
+  else if (followUpLate || (reminder && !lessonToday)) action = "Qayta bogʻlanish";
   else if (row.status === "NEW") action = p.contactedAt ? "Sinov vaqtini kelishish" : "Birinchi aloqa";
-  else if (row.status === "SCHEDULED") {
-    action = !trial ? "Tasdiqni tekshirish" : pastTrial ? "Qatnashuvni tekshirish" : "Bugungi sinov darsi";
-  } else action = p.attendedAt ? "Darsdan keyin bogʻlanish" : "Qatnashuvni tekshirish";
+  else if (row.status === "SCHEDULED") action = trial ? "Bugungi sinov darsi" : "Tasdiqni tekshirish";
+  else action = p.attendedAt ? "Darsdan keyin bogʻlanish" : "Qatnashuvni tekshirish";
 
+  const deadlines = [reminder ? next : null, pastTrial ? ends : lessonToday ? starts : null]
+    .filter((value): value is number => value !== null);
   return {
     id: row.id, name: row.fullName, group: row.groupName, action,
     owner: owner || (invalidOwner ? "Qayta tanlang" : "Belgilanmagan"),
-    followUp: next !== null ? localTime(next) : null, late: reminder && next < now.getTime(),
-    lesson: starts ? localTime(starts) : null, teacher: trial?.teacher,
-    due: (reminder && next) || starts || row.createdAt.getTime(),
+    activeOwnerId: owner ? p.ownerId : null,
+    followUp: next !== null ? localTime(next) : null, followUpLate, late,
+    lesson: starts !== null ? localTime(starts) : null, teacher: trial?.teacher,
+    priority: late ? 0 : deadlines.length ? 1 : 2,
+    due: deadlines.length ? Math.min(...deadlines) : row.createdAt.getTime(),
   };
 }
 
-export async function openTasks(now: Date, page: number) {
-  const [rows, admins] = await Promise.all([
-    db.financeLead.findMany({
-      where: { status: { in: ["NEW", "SCHEDULED", "TRIAL"] } },
-      select: { id: true, fullName: true, status: true, groupName: true, appointmentAt: true, note: true, createdAt: true },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (page - 1) * 200, take: 201,
-    }),
-    listOwners(),
-  ]);
+export const taskScopes = ["all", "mine", "unassigned", "overdue"] as const;
+export type TaskScope = typeof taskScopes[number];
+
+export async function openTasks(now: Date, requestedPage: number, scope: TaskScope = "all", adminId?: string) {
+  const admins = await listOwners();
   const owners = new Map(admins.map(a => [a.id, a.name || a.username || "Admin"]));
-  const tasks = rows.slice(0, 200).flatMap(row => {
-    const task = todayTask(row, now, owners);
-    return task ? [task] : [];
-  });
-  tasks.sort((a, b) => Number(b.late) - Number(a.late) || a.due - b.due);
-  return { tasks, limited: rows.length > 200 };
+  const tasks: NonNullable<ReturnType<typeof todayTask>>[] = [];
+  for await (const batch of leadBatches((seek, take) => db.financeLead.findMany({
+    where: { ...seek, status: { in: ["NEW", "SCHEDULED", "TRIAL"] } },
+    select: { id: true, fullName: true, status: true, groupName: true, appointmentAt: true, note: true, createdAt: true },
+    orderBy: newestLeadOrder, take,
+  }))) {
+    for (const row of batch) {
+      const task = todayTask(row, now, owners);
+      if (!task || (scope === "mine" && task.activeOwnerId !== adminId) ||
+          (scope === "unassigned" && task.activeOwnerId !== null) ||
+          (scope === "overdue" && !task.late)) continue;
+      tasks.push(task);
+    }
+  }
+  tasks.sort((a, b) => a.priority - b.priority || a.due - b.due || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const total = tasks.length;
+  const pages = Math.max(1, Math.ceil(total / leadPageSize));
+  const page = Math.min(requestedPage, pages);
+  return { tasks: tasks.slice((page - 1) * leadPageSize, page * leadPageSize), total, pages, page };
 }
 
 export async function staffingGaps() {

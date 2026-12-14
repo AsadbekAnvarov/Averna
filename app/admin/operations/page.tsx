@@ -5,37 +5,43 @@ import { AdminHeader } from "@/components/admin/admin-header";
 import { AdmissionsLeads } from "@/components/admin/admissions-leads";
 import { leadId, listAdminLeads } from "@/lib/admin-leads";
 import { pendingReviews } from "@/lib/admin-attendance-review";
-import { localTime, openTasks, operationsAdmin, staffingGaps } from "@/lib/admin-operations";
+import { localTime, openTasks, operationsAdmin, staffingGaps, taskScopes, type TaskScope } from "@/lib/admin-operations";
 import { reviewAttendance } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bugungi ishlar · Averna", robots: { index: false, follow: false } };
 
-type Search = { lead?: string; page?: string; reviews?: string; review?: string };
+type Search = { lead?: string; page?: string; reviews?: string; review?: string; scope?: string };
 const pageNumber = (value?: string) => typeof value === "string" && /^[1-9]\d{0,3}$/.test(value) ? Number(value) : 1;
 const panel = "glass min-w-0 scroll-mt-24 rounded-2xl border border-line p-4 sm:p-5";
 const heading = "flex items-center gap-2 text-lg font-bold text-ink";
 const link = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand/10";
 const muted = "text-sm leading-relaxed text-ink-muted";
 
-function Pager({ field, page, more }: { field: "page" | "reviews"; page: number; more: boolean }) {
+const scopes: Record<TaskScope, string> = { all: "Barchasi", mine: "Mening vazifalarim", unassigned: "Masʼulsiz", overdue: "Muddati oʻtgan" };
+const scopeOf = (value: unknown) => taskScopes.find(scope => scope === value) ?? "all";
+const listUrl = (page: number, scope: TaskScope, reviewPage: number) =>
+  "/admin/operations?" + new URLSearchParams({ page: String(page), scope, reviews: String(reviewPage) });
+const mutedPage = (page: number) => page + "-sahifa";
+
+function Pager({ page, more, url, label }: { page: number; more: boolean; url: (p: number) => string; label: string }) {
   if (!more && page === 1) return null;
-  const url = (p: number) => "/admin/operations?" + field + "=" + p + (field === "reviews" ? "#attendance" : "#intake");
-  return <div className="mt-4 flex flex-wrap items-center gap-2">
+  return <nav aria-label={label} className="mt-4 flex flex-wrap items-center gap-2">
     {page > 1 && <Link prefetch={false} className={link} href={url(page - 1)}>Oldingi</Link>}
-    <span className={muted}>{page}-sahifa · {field === "reviews" ? "100 tagacha davomat tarixi" : "200 tagacha ochiq ariza"}</span>
+    <span className={muted}>{mutedPage(page)}</span>
     {more && <Link prefetch={false} className={link} href={url(page + 1)}>Keyingi</Link>}
-  </div>;
+  </nav>;
 }
 
 const unavailable = <p className="mt-3 text-sm text-amber-300" role="alert">Maʼlumotni yuklab boʻlmadi. Sahifani yangilang.</p>;
 
-async function Today({ query }: { query: Search }) {
+async function Today({ query, adminId }: { query: Search; adminId: string }) {
+  const scope = scopeOf(query.scope);
   const page = pageNumber(query.page);
   const reviewPage = pageNumber(query.reviews);
   const now = new Date();
   const [intake, attendance, gaps] = await Promise.allSettled([
-    openTasks(now, page), pendingReviews(now, reviewPage), staffingGaps(),
+    openTasks(now, page, scope, adminId), pendingReviews(now, reviewPage), staffingGaps(),
   ]);
   return <>
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -56,25 +62,30 @@ async function Today({ query }: { query: Search }) {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <section className={panel} id="intake">
         <h2 className={heading}><ListChecks className="h-5 w-5 text-brand-ink" aria-hidden />Qabul va sinov darslari</h2>
-        <p className={muted}>Muddati oʻtgan aloqalar avval koʻrsatiladi.</p>
+        <p className={muted}>Muddati oʻtgan ishlar avval koʻrsatiladi.</p>
+        <nav aria-label="Qabul vazifalarini saralash" className="mt-3 flex flex-wrap gap-2">
+          {taskScopes.map(value => <Link key={value} prefetch={false} href={listUrl(1, value, reviewPage) + "#intake"}
+            aria-current={scope === value ? "page" : undefined} className={link + (scope === value ? " bg-brand/15" : "")}>{scopes[value]}</Link>)}
+        </nav>
         {intake.status === "rejected" ? unavailable : <>
-          {!intake.value.tasks.length && <p className="mt-4 text-sm">Bu roʻyxatda bugungi qabul vazifalari yoʻq.</p>}
+          {!intake.value.tasks.length && <p className="mt-4 text-sm">Bu filtrda bugungi qabul vazifalari yoʻq.</p>}
+          <p className="mt-2 text-sm text-ink-muted">{intake.value.total} ta vazifa</p>
           <ul className="mt-2 divide-y divide-line">
             {intake.value.tasks.map(t => <li key={t.id}>
-              <Link prefetch={false} href={"/admin/operations?lead=" + encodeURIComponent(t.id) + "&page=" + page}
+              <Link prefetch={false} href={listUrl(intake.value.page, scope, reviewPage) + "&lead=" + encodeURIComponent(t.id)}
                 className="group flex min-w-0 items-center justify-between gap-3 rounded-lg py-4 focus-visible:outline-brand">
                 <div className="min-w-0 space-y-1 break-words">
                   <p className="text-xs font-semibold text-brand-ink">{t.action}</p>
                   <p className="font-semibold text-ink group-hover:underline">{t.name}</p>
                   <p className={muted}>{t.group ? t.group + " · " : ""}Masʼul: {t.owner}</p>
                   {t.lesson && <p className="text-sm text-ink">Sinov: {t.lesson} · {t.teacher}</p>}
-                  {t.followUp && <p className={t.late ? "text-sm text-amber-300" : muted}>{t.late ? "Muddati oʻtgan" : "Aloqa"}: {t.followUp}</p>}
+                  {t.followUp && <p className={t.followUpLate ? "text-sm text-amber-300" : muted}>{t.followUpLate ? "Muddati oʻtgan" : "Aloqa"}: {t.followUp}</p>}
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-brand-ink transition group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </li>)}
           </ul>
-          <Pager field="page" page={page} more={intake.value.limited} />
+          <Pager label="Qabul vazifalari sahifalari" page={intake.value.page} more={intake.value.page < intake.value.pages} url={p => listUrl(p, scope, reviewPage) + "#intake"} />
         </>}
       </section>
       <div className="min-w-0 space-y-5">
@@ -99,7 +110,7 @@ async function Today({ query }: { query: Search }) {
                 </form>
               </li>)}
             </ul>
-            <Pager field="reviews" page={reviewPage} more={attendance.value.limited} />
+            <Pager label="Davomat sahifalari" page={reviewPage} more={attendance.value.limited} url={p => listUrl(page, scope, p) + "#attendance"} />
           </>}
         </section>
         <section className={panel} id="groups">
@@ -134,11 +145,11 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
       <AdminHeader user={user} title="Bugungi ishlar" />
       {selection ? <>
         <h1 className="sr-only">Arizani tekshirish</h1>
-        <Link prefetch={false} className={link + " mb-4"} href={"/admin/operations?page=" + pageNumber(query.page) + "#intake"}>
+        <Link prefetch={false} className={link + " mb-4"} href={listUrl(pageNumber(query.page), scopeOf(query.scope), pageNumber(query.reviews)) + "#intake"}>
           <ChevronLeft size={16} aria-hidden />Bugungi ishlarga qaytish
         </Link>
         <AdmissionsLeads key={selection.focus} initial={selection} />
-      </> : <Today query={query} />}
+      </> : <Today query={query} adminId={user.id} />}
     </main>
   </div>;
 }

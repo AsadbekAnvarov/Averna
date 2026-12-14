@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
+import { leadBatches, leadPageSize, newestLeadOrder } from "./admin-lead-scan";
 import { db } from "@/lib/db";
 import { adminTrial, confirmTrial, confirmedTrial, confirmTrialCommand } from "./trial-pass";
 import { leadProgress, leadVersion, progressNote, type Progress } from "./admissions-progress";
@@ -36,29 +38,91 @@ export function leadAuditAction(c: Command) {
   })[c.status];
 }
 
-export async function listAdminLeads(focus?: string) {
-  const [rows, owners] = await Promise.all([
-    db.financeLead.findMany({
-      select, ...(focus ? { where: { id: focus } } : {}),
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: focus ? 1 : 201,
-    }),
-    listOwners(),
-  ]);
+const stages = ["ALL", "NEW", "CONTACTED", "SCHEDULED", "TRIAL", "ENROLLED", "CHECK", "LOST"] as const;
+export const leadSearch = z.object({
+  q: z.string().trim().max(100).default(""),
+  stage: z.enum(stages).default("ALL"),
+  page: z.number().int().min(1).max(1_000_000).default(1),
+}).strict();
+export const searchLeadCommand = leadSearch.extend({ action: z.literal("SEARCH_LEADS") });
+type Filters = z.infer<typeof leadSearch>;
+type Lead = Prisma.FinanceLeadGetPayload<{ select: typeof select }>;
+type Stage = Exclude<Filters["stage"], "ALL">;
+
+function stageOf(row: Lead, p: Progress, confirmed: boolean): Stage {
+  if (row.status === "NEW") return p.contactedAt ? "CONTACTED" : "NEW";
+  if (row.status === "TRIAL") return p.attendedAt ? "TRIAL" : "CHECK";
+  if (row.status === "SCHEDULED") return confirmed ? "SCHEDULED" : "CHECK";
+  if (row.status === "ENROLLED" || row.status === "LOST") return row.status;
+  return "CHECK";
+}
+
+function visibleLead(r: Lead, now: number) {
+  const { note, ...progress } = leadProgress(r.note);
+  const trial = confirmedTrial(r);
+  const end = trial ? Date.parse(trial.starts) + trial.duration * 60_000 : null;
   return {
-    limited: rows.length > 200, owners, focus,
-    leads: rows.slice(0, 200).map(r => {
-      const { note, ...progress } = leadProgress(r.note);
-      const trial = confirmedTrial(r);
-      const end = trial ? Date.parse(trial.starts) + trial.duration * 60_000 : null;
-      return {
-        ...r, note, progress, version: leadVersion(r), pass: adminTrial(r).pass,
-        trialEnd: end === null ? null : new Date(end).toISOString(),
-        canAttend: (r.status === "TRIAL" && !progress.attendedAt && (!r.appointmentAt || r.appointmentAt.getTime() <= Date.now())) ||
-          (r.status === "SCHEDULED" && end !== null && end <= Date.now()),
-        appointmentAt: r.appointmentAt?.toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" }) ?? null,
-        createdAt: r.createdAt.toISOString(),
-      };
-    }),
+    ...r, note, progress, version: leadVersion(r), pass: adminTrial(r).pass,
+    stage: stageOf(r, progress, !!trial),
+    trialEnd: end === null ? null : new Date(end).toISOString(),
+    canAttend: (r.status === "TRIAL" && !progress.attendedAt && (!r.appointmentAt || r.appointmentAt.getTime() <= now)) ||
+      (r.status === "SCHEDULED" && end !== null && end <= now),
+    appointmentAt: r.appointmentAt?.toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" }) ?? null,
+    createdAt: r.createdAt.toISOString(),
+  };
+}
+
+const plain = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[ʻʼ‘’`]/gu, "'");
+const digits = (s: string) => s.replace(/\D/g, "");
+function matchLead(row: Lead, filters: Filters, lookup: string, number: string) {
+  const progress = leadProgress(row.note);
+  if (filters.stage !== "ALL" && filters.stage !== stageOf(row, progress, !!confirmedTrial(row))) return false;
+  if (!lookup) return true;
+  return [row.fullName, row.phone, row.groupName, progress.note].some(field => field && plain(field).includes(lookup))
+    || (!!number && digits(row.phone).includes(number));
+}
+
+async function leadRows(focus: string | undefined, filters: Filters) {
+  if (focus) {
+    const rows = await db.financeLead.findMany({ where: { id: focus }, select, take: 1 });
+    return { rows, matched: rows.length, page: 1 };
+  }
+  if (!filters.q && filters.stage === "ALL") {
+    const matched = await db.financeLead.count();
+    const page = Math.min(filters.page, Math.max(1, Math.ceil(matched / leadPageSize)));
+    const rows = await db.financeLead.findMany({
+      select, orderBy: newestLeadOrder, skip: (page - 1) * leadPageSize, take: leadPageSize,
+    });
+    return { rows, matched, page };
+  }
+  const status = filters.stage === "ALL" || filters.stage === "CHECK" ? undefined : filters.stage === "CONTACTED" ? "NEW" : filters.stage;
+  const lookup = plain(filters.q);
+  const number = /^[+()\s\d.\-]+$/.test(lookup) ? digits(lookup) : "";
+  const start = (filters.page - 1) * leadPageSize;
+  let matched = 0;
+  let lastPage: Lead[] = [];
+  const rows: Lead[] = [];
+  for await (const batch of leadBatches((seek, take) => db.financeLead.findMany({
+    where: { ...seek, ...(status ? { status } : {}) }, select, orderBy: newestLeadOrder, take,
+  }))) {
+    for (const row of batch) {
+      if (!matchLead(row, filters, lookup, number)) continue;
+      if (matched % leadPageSize === 0) lastPage = [];
+      lastPage.push(row);
+      if (matched >= start && rows.length < leadPageSize) rows.push(row);
+      matched++;
+    }
+  }
+  const page = Math.max(1, Math.min(filters.page, Math.ceil(matched / leadPageSize)));
+  return { rows: page === filters.page ? rows : lastPage, matched, page };
+}
+
+export async function listAdminLeads(focus?: string, filters = leadSearch.parse({})) {
+  const [{ rows, matched, page }, owners] = await Promise.all([leadRows(focus, filters), listOwners()]);
+  const now = Date.now();
+  return {
+    owners, focus, filters: { ...filters, page },
+    matched, pages: Math.max(1, Math.ceil(matched / leadPageSize)), leads: rows.map(r => visibleLead(r, now)),
   };
 }
 export function listOwners() {

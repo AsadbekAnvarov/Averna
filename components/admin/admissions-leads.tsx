@@ -1,16 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { Check, Copy, Phone, Search, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { Check, Copy, Phone, Search } from "lucide-react";
 import type { AdminLeads } from "@/lib/admin-leads";
 import { TrialConfirmation } from "./trial-confirmation";
 
-import { LeadWorkflow, stage } from "./lead-workflow";
+import { LeadWorkflow } from "./lead-workflow";
 
-const STATES = ["NEW", "CONTACTED", "SCHEDULED", "TRIAL", "ENROLLED", "CHECK", "LOST"] as const;
-type FilterState = "ALL" | (typeof STATES)[number];
-
-const NAMES: Record<string, string> = {
+const NAMES = {
   ALL: "Barchasi",
   NEW: "Yangi",
   CONTACTED: "Bogʻlanildi",
@@ -39,25 +37,38 @@ const PRIMARY_BTN =
 /**
  * Admissions & trial-lesson CRM panel for the Uzbek-speaking administrator.
  * Surfaces incoming #trial website leads clearly with status filter tabs,
- * live search, one-tap phone call and one-tap copy.
+ * server-side search, one-tap phone call and one-tap copy.
  */
 export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
   const [data, setData] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FilterState>("ALL");
-  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState(initial.filters.q);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const retry = useRef<{ body: Record<string, unknown>; signature: string } | null>(null);
   const locked = useRef(false);
 
-  async function refresh() {
-    const url = data.focus ? "/api/admin/leads?lead=" + encodeURIComponent(data.focus) : "/api/admin/leads";
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error("Qabul roʻyxatini yangilab boʻlmadi.");
-    const updated: AdminLeads = await r.json();
-    setData(updated);
-    return updated;
+  async function refresh(filters = data.filters) {
+    const r = data.focus
+      ? await fetch("/api/admin/leads?lead=" + encodeURIComponent(data.focus), { cache: "no-store" })
+      : await fetch("/api/admin/leads", {
+        method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SEARCH_LEADS", ...filters }),
+      });
+    const updated = await r.json();
+    if (!r.ok) throw new Error(updated.error || "Qabul roʻyxatini yangilab boʻlmadi.");
+    setData(updated as AdminLeads);
+  }
+
+  async function search(filters: AdminLeads["filters"]) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError(null);
+    try { await refresh(filters); }
+    catch (e) { setError(e instanceof Error ? e.message : "Qayta urinib koʻring."); }
+    finally { locked.current = false; setBusy(false); }
   }
 
   async function send(body: Record<string, unknown>) {
@@ -75,9 +86,9 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
       });
       const x = await r.json();
       if (!r.ok) throw new Error(x.error || "Saqlash tasdiqlanmadi.");
-      const updated = await refresh();
-      const saved = updated.leads.find(l => l.id === body.id);
-      if (saved && filter !== "ALL") setFilter(stage(saved) as FilterState);
+      if (!data.focus) setConfirmed(body.action === "CONFIRM_TRIAL" && typeof body.id === "string" ? body.id : null);
+      try { await refresh(); }
+      catch { setError("Oʻzgarish saqlandi, lekin roʻyxat yangilanmadi. Sahifani yangilang."); }
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Qayta urinib koʻring.");
@@ -87,29 +98,6 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
       setBusy(false);
     }
   }
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { ALL: data.leads.length };
-    for (const s of STATES) c[s] = 0;
-    for (const l of data.leads) {
-      c[stage(l)] = (c[stage(l)] ?? 0) + 1;
-    }
-    return c;
-  }, [data.leads]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return data.leads.filter((l) => {
-      if (filter !== "ALL" && stage(l) !== filter) return false;
-      if (!q) return true;
-      return (
-        l.fullName.toLowerCase().includes(q) ||
-        l.phone.toLowerCase().includes(q) ||
-        (l.groupName ?? "").toLowerCase().includes(q) ||
-        (l.note ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [data.leads, filter, query]);
 
   const copyPhone = async (id: string, phone: string) => {
     try {
@@ -131,68 +119,50 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
               Faqat tekshirilgan bosqichni belgilang. Avtomatik xabar yuborilmaydi.
             </p>
           </div>
-          {!data.focus && counts.NEW > 0 && (
-            <button
-              type="button"
-              onClick={() => setFilter("NEW")}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 self-start rounded-full border border-averna-neon/40 bg-averna-neon/15 px-3 text-xs font-semibold text-averna-neon hover:bg-averna-neon/25"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
-              {counts.NEW} ta yangi ariza
-            </button>
-          )}
         </div>
 
-        {/* Status filter pills + search */}
-        {!data.focus && <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div role="tablist" aria-label="Lid holati filtri" className="flex flex-wrap gap-1.5">
-            {(["ALL", ...STATES] as FilterState[]).map((st) => {
-              const active = filter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(st)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-averna-neon/50 bg-averna-neon/15 text-white"
-                      : "border-white/10 bg-white/[0.03] text-gray-400 hover:text-white"
-                  }`}
-                >
-                  <span>{NAMES[st]}</span>
-                  <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums">
-                    {counts[st] ?? 0}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {!data.focus && <>
+          <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={e => {
+            e.preventDefault();
+            void search({ ...data.filters, q: draft.trim(), page: 1 });
+          }}>
+            <label className="min-w-0 flex-1 basis-40 text-sm text-gray-300">
+              Ism yoki telefon
+              <input type="search" value={draft} maxLength={100} onChange={e => setDraft(e.target.value)}
+                disabled={busy} className={FIELD + " mt-1"} />
+            </label>
+            <label className="min-w-0 flex-1 basis-32 text-sm text-gray-300">
+              Ariza bosqichi
+              <select value={data.filters.stage} disabled={busy} className={FIELD + " mt-1"} onChange={e =>
+                void search({ ...data.filters, stage: e.target.value as AdminLeads["filters"]["stage"], q: draft.trim(), page: 1 })}>
+                {Object.entries(NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+            <button type="submit" className={PRIMARY_BTN + " gap-2"} disabled={busy}>
+              <Search className="h-4 w-4" aria-hidden /> Qidirish
+            </button>
+          </form>
+          <p role="status" className="mt-3 text-sm text-gray-300">
+            {busy ? "Yuklanmoqda…" : data.matched + " ta mos ariza · " + data.filters.page + " / " + data.pages + "-sahifa"}
+          </p>
+        </>}
 
-          <div className="relative w-full lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ism yoki telefon boʻyicha…"
-              aria-label="Lidlarni qidirish"
-              className="h-10 w-full rounded-xl border border-white/15 bg-surface-well pl-9 pr-3 text-sm text-white placeholder:text-gray-400 focus:border-averna-neon/50 focus:outline-none"
-            />
-          </div>
-        </div>}
+        {confirmed && <p className="mt-3 text-sm text-brand-ink" role="status">
+          Sinov darsi tasdiqlandi.{" "}
+          <Link className="inline-flex min-h-11 items-center font-semibold underline" prefetch={false}
+            href={"/admin/operations?lead=" + encodeURIComponent(confirmed)}>Taklifnoma kartasini ochish</Link>
+        </p>}
 
         {/* Lead cards */}
         <div className={data.focus ? "mt-4" : "mt-4 grid gap-3 sm:grid-cols-2"}>
-          {filtered.map((l) => {
+          {data.leads.map((l) => {
             const fromWebsite = Boolean(l.note?.toLowerCase().includes("bosh sahifa") || l.note?.toLowerCase().includes("sinov darsi"));
             const cleanTel = l.phone.replace(/[^\d+]/g, "");
             return (
               <article
                 key={l.id}
                 className={`min-w-0 rounded-xl border p-4 transition-colors ${
-                  stage(l) === "NEW" ? "border-averna-neon/35 bg-averna-neon/[0.04]" : "border-white/10 bg-white/[0.02]"
+                  l.stage === "NEW" ? "border-averna-neon/35 bg-averna-neon/[0.04]" : "border-white/10 bg-white/[0.02]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -206,8 +176,8 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                         Saytdan
                       </span>
                     )}
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BADGE_TONE[stage(l)] ?? BADGE_TONE.NEW}`}>
-                      {NAMES[stage(l)] ?? l.status}
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BADGE_TONE[l.stage] ?? BADGE_TONE.NEW}`}>
+                      {NAMES[l.stage] ?? l.status}
                     </span>
                   </div>
                 </div>
@@ -216,7 +186,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <a
                     href={`tel:${cleanTel}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-averna-neon/30 bg-averna-neon/10 px-2.5 text-xs font-semibold text-averna-neon hover:bg-averna-neon/20"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-averna-neon/30 bg-averna-neon/10 px-2.5 text-xs font-semibold text-averna-neon hover:bg-averna-neon/20"
                   >
                     <Phone className="h-3.5 w-3.5" aria-hidden />
                     {l.phone}
@@ -225,7 +195,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                     type="button"
                     onClick={() => void copyPhone(l.id, l.phone)}
                     aria-label={`${l.fullName} telefonini nusxalash`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-xs text-gray-300 hover:text-white"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-xs text-gray-300 hover:text-white"
                   >
                     {copiedId === l.id ? <Check className="h-3.5 w-3.5 text-averna-neon" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedId === l.id ? "Nusxalandi" : "Nusxalash"}
@@ -244,12 +214,19 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
           })}
         </div>
 
-        {!filtered.length && (
-          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-sm text-gray-400">
-            {data.leads.length === 0 ? "Hozircha lidlar yoʻq." : "Bu filtr boʻyicha lid topilmadi."}
+        {!busy && !data.leads.length && (
+          <p className="mt-4 rounded-xl border border-white/10 p-4 text-center text-sm text-gray-400">
+            {data.filters.stage === "ALL" && !data.filters.q ? "Hozircha ariza yoʻq." : "Bu filtr boʻyicha ariza topilmadi."}
           </p>
         )}
-        {data.limited && <p className="mt-4 text-xs text-gray-400">Oxirgi 200 ta lid koʻrsatilgan.</p>}
+        {!data.focus && data.pages > 1 && (
+          <nav className="mt-4 flex flex-wrap gap-2" aria-label="Arizalar sahifalari">
+            <button type="button" className={PRIMARY_BTN} disabled={busy || data.filters.page <= 1}
+              onClick={() => void search({ ...data.filters, page: data.filters.page - 1 })}>Oldingi</button>
+            <button type="button" className={PRIMARY_BTN} disabled={busy || data.filters.page >= data.pages}
+              onClick={() => void search({ ...data.filters, page: data.filters.page + 1 })}>Keyingi</button>
+          </nav>
+        )}
       </section>
 
       {!data.focus && <section className="glass rounded-2xl border border-white/10 p-4 sm:p-5">

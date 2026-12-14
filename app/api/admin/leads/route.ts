@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { trustedMutation } from "@/lib/security/same-origin";
 import { boundedJson } from "@/lib/security/json-body";
 import { reserveLimits } from "@/lib/security/rate-limit";
-import { leadAuditAction, leadCommand, leadId, listAdminLeads, mutateAdminLead } from "@/lib/admin-leads";
+import { leadAuditAction, leadCommand, leadId, listAdminLeads, mutateAdminLead, searchLeadCommand } from "@/lib/admin-leads";
 import { recordAudit } from "@/lib/audit";
 export const dynamic = "force-dynamic";
 
@@ -37,11 +37,20 @@ export async function POST(request: Request) {
   try {
     const user = await viewer();
     if (!user) return reply({ error: "Forbidden" }, 403);
-    const limit = await reserveLimits([{ key: `admin:leads:${user.id}`, limit: 80, seconds: 900 }]);
-    if (!limit.ok) return reply({ error: "Keyinroq qayta urinib koʻring." }, limit.unavailable ? 503 : 429);
     let raw: unknown;
     try { raw = await boundedJson(request, 10000); }
     catch { return reply({ error: "Invalid request" }, 400); }
+    const search = searchLeadCommand.safeParse(raw);
+    const limit = await reserveLimits([{
+      key: (search.success ? "admin:lead-search:" : "admin:leads:") + user.id,
+      limit: search.success ? 120 : 80, seconds: 900,
+    }]);
+    if (!limit.ok) return reply({ error: "Keyinroq qayta urinib koʻring." }, limit.unavailable ? 503 : 429);
+    if (search.success) {
+      // Keep search terms (including phone numbers) out of URLs and audit logs.
+      const { q, stage, page } = search.data;
+      return reply(await listAdminLeads(undefined, { q, stage, page }));
+    }
     const command = leadCommand.safeParse(raw);
     if (!command.success) return reply({ error: "Qabul maʼlumotlarini tekshiring." }, 400);
     const saved = await mutateAdminLead(command.data);
