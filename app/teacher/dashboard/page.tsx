@@ -45,7 +45,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { LiveRefresh } from "@/components/ui/live-refresh";
 import { WidgetSkeleton } from "@/components/ui/widget-skeleton";
 import { DashRow } from "@/components/ui/dash-row";
-import { CalendarClock as CalendarClockIcon, LayoutGrid, Zap } from "lucide-react";
+import { ArrowUpRight, LayoutGrid, Zap } from "lucide-react";
+import styles from "./teacher-dashboard.module.css";
 
 export default async function TeacherDashboard() {
   const session = await auth();
@@ -94,28 +95,16 @@ export default async function TeacherDashboard() {
       label: "Total Students",
       value: totalStudents,
       icon: Users,
-      accent: "text-averna-cyan",
-      ring: "ring-averna-cyan/30",
-      glow: "from-averna-cyan/20",
-      iconBg: "bg-averna-cyan/15 text-averna-cyan",
     },
     {
       label: "Total Homework",
       value: totalHomework,
       icon: BookOpen,
-      accent: "text-averna-purple",
-      ring: "ring-averna-purple/30",
-      glow: "from-averna-purple/20",
-      iconBg: "bg-averna-purple/15 text-averna-purple",
     },
     {
       label: "Pending Grading",
       value: pendingGrading,
       icon: CheckSquare,
-      accent: "text-amber-400",
-      ring: "ring-amber-400/30",
-      glow: "from-amber-400/20",
-      iconBg: "bg-amber-400/15 text-amber-400",
     },
   ];
 
@@ -123,70 +112,62 @@ export default async function TeacherDashboard() {
     {
       title: "Teaching",
       icon: GraduationCap,
-      accent: "text-averna-cyan",
       items: [
-        { href: "/teacher/homework/create", label: "Create Homework", desc: "Assign new tasks", icon: PlusCircle, color: "text-averna-purple", bg: "bg-averna-purple/15" },
-        { href: "/teacher/homework", label: "Grade Work", desc: "Review & score", icon: CheckSquare, color: "text-amber-400", bg: "bg-amber-400/15" },
-        { href: "/teacher/reviews", label: "Review Queue", desc: "Writing & Speaking bands", icon: ClipboardCheck, color: "text-averna-pink", bg: "bg-averna-pink/15" },
-        { href: "/teacher/mock", label: "Mock Results", desc: "Bands by group", icon: BarChart3, color: "text-averna-cyan", bg: "bg-averna-cyan/15" },
-        { href: "/teacher/gradebook", label: "Gradebook", desc: "Track all grades", icon: NotebookPen, color: "text-averna-purple", bg: "bg-averna-purple/15" },
-        { href: "/teacher/lessons", label: "Lesson Log", desc: "Record lessons", icon: BookOpen, color: "text-averna-blue", bg: "bg-averna-blue/15" },
+        { href: "/teacher/homework/create", label: "Create Homework", desc: "Assign new tasks", icon: PlusCircle },
+        { href: "/teacher/homework", label: "Grade Work", desc: "Review & score", icon: CheckSquare },
+        { href: "/teacher/reviews", label: "Review Queue", desc: "Writing & Speaking bands", icon: ClipboardCheck },
+        { href: "/teacher/mock", label: "Mock Results", desc: "Bands by group", icon: BarChart3 },
+        { href: "/teacher/gradebook", label: "Gradebook", desc: "Track all grades", icon: NotebookPen },
+        { href: "/teacher/lessons", label: "Lesson Log", desc: "Record lessons", icon: BookOpen },
       ],
     },
     {
       title: "Students & Classes",
       icon: Users,
-      accent: "text-averna-pink",
       items: [
-        { href: "/teacher/students", label: "Students", desc: "Manage learners", icon: GraduationCap, color: "text-averna-cyan", bg: "bg-averna-cyan/15" },
-        { href: "/teacher/attendance", label: "Attendance", desc: "Mark today's class", icon: ClipboardCheck, color: "text-emerald-400", bg: "bg-emerald-400/15" },
-        { href: "/teacher/tutoring", label: "1-on-1 Tutoring", desc: "Open booking slots", icon: Users, color: "text-averna-pink", bg: "bg-averna-pink/15" },
-        { href: "/messages", label: "Messages", desc: "Chat with students", icon: MessageSquare, color: "text-averna-neon", bg: "bg-averna-neon/15" },
+        { href: "/teacher/students", label: "Students", desc: "Manage learners", icon: GraduationCap },
+        { href: "/teacher/attendance", label: "Attendance", desc: "Mark today's class", icon: ClipboardCheck },
+        { href: "/teacher/tutoring", label: "1-on-1 Tutoring", desc: "Open booking slots", icon: Users },
+        { href: "/messages", label: "Messages", desc: "Chat with students", icon: MessageSquare },
       ],
     },
     {
       title: "Content & Preparation",
       icon: Sparkles,
-      accent: "text-averna-purple",
       items: [
-        { href: "/teacher/generate-tests", label: "Test Generator", desc: "Prepare exam tasks", icon: Wand2, color: "text-averna-purple", bg: "bg-averna-purple/15" },
-        { href: "/teacher/listening-audio", label: "Listening Audio", desc: "Prepare recordings", icon: BookOpen, color: "text-averna-cyan", bg: "bg-averna-cyan/15" },
+        { href: "/teacher/generate-tests", label: "Test Generator", desc: "Prepare exam tasks", icon: Wand2 },
+        { href: "/teacher/listening-audio", label: "Listening Audio", desc: "Prepare recordings", icon: BookOpen },
       ],
     },
     {
       title: "Communicate",
       icon: Megaphone,
-      accent: "text-averna-purple",
       items: [
-        { href: "/teacher/announcements", label: "Announcements", desc: "Post updates", icon: Megaphone, color: "text-orange-400", bg: "bg-orange-400/15" },
-        { href: "/teacher/calendar", label: "Calendar", desc: "Plan your schedule", icon: CalendarDays, color: "text-averna-cyan", bg: "bg-averna-cyan/15" },
+        { href: "/teacher/announcements", label: "Announcements", desc: "Post updates", icon: Megaphone },
+        { href: "/teacher/calendar", label: "Calendar", desc: "Plan your schedule", icon: CalendarDays },
       ],
     },
   ];
 
   const tabs = [
-    { key: "overview", label: "Overview", icon: "overview", active: "bg-averna-neon/15 text-averna-neon ring-1 ring-averna-neon/40" },
-    { key: "teaching", label: "Teaching", icon: "teaching", active: "bg-averna-purple/15 text-averna-purple ring-1 ring-averna-purple/40" },
-    { key: "insights", label: "Insights", icon: "insights", active: "bg-averna-cyan/15 text-averna-cyan ring-1 ring-averna-cyan/40" },
+    { key: "overview", label: "Overview", icon: "overview", active: styles.selectedTab },
+    { key: "teaching", label: "Teaching", icon: "teaching", active: styles.selectedTab },
+    { key: "insights", label: "Insights", icon: "insights", active: styles.selectedTab },
   ];
 
   const statCards = (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+    <div className="grid grid-cols-3 gap-2 sm:gap-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <Card
-            key={stat.label}
-            className={`glass relative overflow-hidden ring-1 ${stat.ring} border-transparent transition-transform duration-300 hover:-translate-y-1`}
-          >
-            <div className={`pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-gradient-to-br ${stat.glow} to-transparent blur-2xl`} />
-            <CardContent className="p-4 sm:p-5 relative">
-              <div className="flex items-start justify-between gap-2">
+          <Card key={stat.label}>
+            <CardContent className="p-3 sm:p-5">
+              <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-sm text-gray-400 font-medium leading-snug">{stat.label}</p>
-                  <p className={`text-3xl sm:text-4xl font-bold mt-2 ${stat.accent}`}>{stat.value}</p>
+                  <p className={`text-xs sm:text-sm font-medium leading-snug ${styles.muted}`}>{stat.label}</p>
+                  <p className={`text-2xl sm:text-4xl tabular-nums font-semibold mt-1 ${styles.ink}`}>{stat.value}</p>
                 </div>
-                <div className={`flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl ${stat.iconBg}`}>
+                <div className={`flex h-8 w-8 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl ${styles.iconTile}`}>
                   <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
               </div>
@@ -198,7 +179,7 @@ export default async function TeacherDashboard() {
   );
 
   const myGroups = (
-    <Card className="glass border-averna-primary/30">
+    <Card>
       <CardContent className="pt-4 sm:pt-5">
         {teacher.groups.length === 0 ? (
           <p className="text-sm text-gray-400 py-4 text-center">No groups assigned yet.</p>
@@ -208,22 +189,22 @@ export default async function TeacherDashboard() {
               <Link
                 key={group.id}
                 href={`/teacher/group/${group.id}`}
-                className="block p-4 bg-averna-dark/30 rounded-xl border border-white/5 transition-all duration-300 hover:border-averna-cyan/30 hover:-translate-y-0.5"
+                className={`block min-w-0 p-4 rounded-xl transition-colors ${styles.shortcut}`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-averna-cyan/15 text-averna-cyan">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${styles.iconTile}`}>
                       <GraduationCap className="h-4 w-4" />
                     </div>
                     <p className="font-semibold text-white truncate">{group.name}</p>
                   </div>
                   {group.level && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-averna-purple/20 text-averna-purple border border-averna-purple/30 whitespace-nowrap">
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${styles.iconTile}`}>
                       {group.level}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-averna-cyan flex items-center gap-1">
                     <CalendarClock className="h-3.5 w-3.5" />
                     {group.schedule ?? "Schedule TBA"}
@@ -242,7 +223,7 @@ export default async function TeacherDashboard() {
   );
 
   const quickActions = (
-    <Card className="glass border-averna-primary/30 animate-fade-in">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
           <Zap className="h-5 w-5 text-averna-neon" /> Quick Access
@@ -253,9 +234,9 @@ export default async function TeacherDashboard() {
           const GroupIcon = group.icon;
           return (
             <div key={group.title}>
-              <p className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${group.accent} mb-3`}>
+              <p className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${styles.accent} mb-3`}>
                 <GroupIcon className="h-3.5 w-3.5" /> {group.title}
-                <span className="ml-auto text-gray-600 normal-case font-normal">{group.items.length}</span>
+                <span className={`ml-auto normal-case font-normal ${styles.muted}`}>{group.items.length}</span>
               </p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                 {group.items.map((action) => {
@@ -264,14 +245,14 @@ export default async function TeacherDashboard() {
                     <Link
                       key={action.label}
                       href={action.href}
-                      className="group relative flex flex-col items-center text-center gap-2.5 p-4 rounded-2xl bg-averna-dark/30 border border-white/5 hover:border-averna-neon/40 hover:bg-averna-dark/60 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_14px_40px_-16px_rgba(0,229,255,0.35)]"
+                      className={`flex min-h-24 flex-col items-start gap-2 rounded-xl p-3 transition-colors ${styles.shortcut}`}
                     >
-                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${action.bg} ${action.color} transition-transform duration-300 group-hover:scale-110`}>
-                        <Icon className="h-6 w-6" />
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${styles.iconTile}`}>
+                        <Icon className="h-4 w-4" aria-hidden />
                       </div>
                       <div className="min-w-0 w-full">
-                        <p className="font-semibold text-white text-sm truncate">{action.label}</p>
-                        <p className="text-[11px] text-gray-400 truncate">{action.desc}</p>
+                        <p className={`font-semibold text-sm leading-tight ${styles.ink}`}>{action.label}</p>
+                        <p className={`mt-0.5 text-xs ${styles.muted}`}>{action.desc}</p>
                       </div>
                     </Link>
                   );
@@ -285,24 +266,30 @@ export default async function TeacherDashboard() {
   );
 
   return (
-    <div className="min-h-screen premium-gradient">
+    <div className={styles.workspace} data-teacher-dashboard>
       <div className="container mx-auto px-4 py-4 sm:py-6 max-w-6xl">
         <TeacherHeader user={{ name: session.user.name ?? "Teacher", email: session.user.email ?? "" }} />
 
-        {/* Welcome banner */}
-        <div className="mb-5 animate-fade-in">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-averna-neon/10 border border-averna-neon/20 text-averna-neon text-xs font-medium">
-              <Sparkles className="h-3.5 w-3.5" />
-              Teacher Workspace
-            </div>
+        <section className={`mb-4 ${styles.hero}`} aria-labelledby="teacher-welcome">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className={styles.kicker}>
+              <GraduationCap className="h-4 w-4" aria-hidden />
+              Teacher workspace
+            </span>
             <LiveRefresh />
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-            Welcome back, <span className="neon-text">{firstName}</span>
-          </h1>
-          <p className="text-gray-400 mt-1">Here&apos;s what&apos;s happening across your classes today.</p>
-        </div>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <h1 id="teacher-welcome" className={`break-words text-2xl font-semibold tracking-tight sm:text-4xl ${styles.ink}`}>
+                Welcome back, <span className={styles.accent}>{firstName}</span>
+              </h1>
+              <p className={`mt-1 text-sm sm:text-base ${styles.muted}`}>Your classes, upcoming lessons and work to review.</p>
+            </div>
+            <Link href="/teacher/reviews" className={`inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors ${styles.shortcut}`}>
+              Review queue <ArrowUpRight className={`h-4 w-4 ${styles.accent}`} aria-hidden />
+            </Link>
+          </div>
+        </section>
 
         {/* What needs attention today: work counts, then the students who need a hand (idea 10). */}
         <div className="mb-4">
@@ -316,89 +303,91 @@ export default async function TeacherDashboard() {
           </Suspense>
         </div>
 
-        <PanelTabs
-          tabs={tabs}
-          storageKey="averna_teacher_tab"
-          wrapOnMobile
-          content={{
-            overview: (
-              <>
-                {statCards}
-                <div>
-                  <SectionHeader icon={CalendarClockIcon} title="Today" subtitle="Your next lesson and what's on" accent="text-averna-cyan" />
-                  <Suspense fallback={<WidgetSkeleton rows={2} />}>
-                    <TodayPanel teacherId={teacher.id} />
+        <div className={styles.tabStrip}>
+          <PanelTabs
+            tabs={tabs}
+            storageKey="averna_teacher_tab"
+            wrapOnMobile
+            content={{
+              overview: (
+                <>
+                  <div>
+                    <SectionHeader icon={CalendarClock} title="Today" subtitle="Your next lesson and what's on" accent={styles.accent} />
+                    <Suspense fallback={<WidgetSkeleton rows={2} />}>
+                      <TodayPanel teacherId={teacher.id} />
+                    </Suspense>
+                  </div>
+                  {statCards}
+                  <Suspense fallback={<WidgetSkeleton rows={3} />}>
+                    <TeachingAssistant teacherId={teacher.id} />
                   </Suspense>
-                </div>
-                <Suspense fallback={<WidgetSkeleton rows={3} />}>
-                  <TeachingAssistant teacherId={teacher.id} />
-                </Suspense>
-                <div>
-                  <SectionHeader icon={CheckSquare} title="Needs Action" subtitle="Grade work and keep your groups in the loop" accent="text-amber-400" />
-                  <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
-                    <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                      <GradingInbox teacherId={teacher.id} />
-                    </Suspense>
-                    <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                      <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
-                    </Suspense>
-                    <div className="lg:col-span-2">
-                      <GroupBroadcast groups={groupOptions} />
-                    </div>
-                  </DashRow>
-                </div>
-              </>
-            ),
-            teaching: (
-              <>
-                <div>
-                  <SectionHeader icon={Wand2} title="AI Teaching Tools" subtitle="Prep lessons, mark essays and get AI backup — grounded in your class data" accent="text-averna-purple" />
-                  <div className="space-y-4 sm:space-y-5">
-                    <LessonBuilder />
-                    <SmartEssayReview />
+                  <div>
+                    <SectionHeader icon={CheckSquare} title="Needs Action" subtitle="Grade work and keep your groups in the loop" accent={styles.accent} />
                     <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
-                      <Suspense fallback={<WidgetSkeleton rows={3} />}>
-                        <FutureClassSimulatorSection teacherId={teacher.id} />
+                      <Suspense fallback={<WidgetSkeleton rows={4} />}>
+                        <GradingInbox teacherId={teacher.id} />
                       </Suspense>
-                      <Suspense fallback={<WidgetSkeleton rows={3} />}>
-                        <TeacherTwinSection teacherId={teacher.id} />
+                      <Suspense fallback={<WidgetSkeleton rows={4} />}>
+                        <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
                       </Suspense>
+                      <div className="lg:col-span-2">
+                        <GroupBroadcast groups={groupOptions} />
+                      </div>
                     </DashRow>
                   </div>
-                </div>
-                {quickActions}
-                <div>
-                  <SectionHeader icon={Users} title="My Groups" subtitle="Your classes at a glance" accent="text-averna-cyan" />
-                  {myGroups}
-                </div>
-              </>
-            ),
-            insights: (
-              <>
-                <div>
-                  <SectionHeader icon={LayoutGrid} title="Class Insights" subtitle="Attendance, grades and trends" accent="text-averna-purple" />
-                  <Suspense fallback={<WidgetSkeleton rows={2} />}>
-                    <GroupPulse teacherId={teacher.id} />
-                  </Suspense>
-                </div>
-                <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                  <StudentRadar teacherId={teacher.id} />
-                </Suspense>
-                <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
+                </>
+              ),
+              teaching: (
+                <>
+                  <div>
+                    <SectionHeader icon={Users} title="My Groups" subtitle="Your classes at a glance" accent={styles.accent} />
+                    {myGroups}
+                  </div>
+                  {quickActions}
+                  <div>
+                    <SectionHeader icon={Wand2} title="AI Teaching Tools" subtitle="Prep lessons, mark essays and get AI backup — grounded in your class data" accent={styles.accent} />
+                    <div className="space-y-4 sm:space-y-5">
+                      <LessonBuilder />
+                      <SmartEssayReview />
+                      <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
+                        <Suspense fallback={<WidgetSkeleton rows={3} />}>
+                          <FutureClassSimulatorSection teacherId={teacher.id} />
+                        </Suspense>
+                        <Suspense fallback={<WidgetSkeleton rows={3} />}>
+                          <TeacherTwinSection teacherId={teacher.id} />
+                        </Suspense>
+                      </DashRow>
+                    </div>
+                  </div>
+                </>
+              ),
+              insights: (
+                <>
+                  <div>
+                    <SectionHeader icon={LayoutGrid} title="Class Insights" subtitle="Attendance, grades and trends" accent={styles.accent} />
+                    <Suspense fallback={<WidgetSkeleton rows={2} />}>
+                      <GroupPulse teacherId={teacher.id} />
+                    </Suspense>
+                  </div>
                   <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                    <TeachingDNA teacherId={teacher.id} />
+                    <StudentRadar teacherId={teacher.id} />
                   </Suspense>
+                  <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
+                    <Suspense fallback={<WidgetSkeleton rows={4} />}>
+                      <TeachingDNA teacherId={teacher.id} />
+                    </Suspense>
+                    <Suspense fallback={<WidgetSkeleton rows={4} />}>
+                      <AchievementStudio teacherId={teacher.id} />
+                    </Suspense>
+                  </DashRow>
                   <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                    <AchievementStudio teacherId={teacher.id} />
+                    <LessonReflectionSection teacherId={teacher.id} />
                   </Suspense>
-                </DashRow>
-                <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                  <LessonReflectionSection teacherId={teacher.id} />
-                </Suspense>
-              </>
-            ),
-          }}
-        />
+                </>
+              ),
+            }}
+          />
+        </div>
       </div>
     </div>
   );

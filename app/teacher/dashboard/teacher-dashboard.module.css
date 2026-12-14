@@ -1,0 +1,189 @@
+/* Scoped to this dashboard; the parent portal can supply the shared palette. */
+.workspace {
+  --teacher-canvas: var(--emerald-canvas, #08140f);
+  --teacher-surface: var(--emerald-surface, #12251c);
+  --teacher-raised: var(--emerald-raised, #1b3327);
+  --teacher-ink: var(--emerald-ink, #eff8f2);
+  --teacher-muted: var(--emerald-muted, #aac5b6);
+  --teacher-line: var(--emerald-line, #2c4a3b);
+  --teacher-accent: var(--emerald-accent, #90e4bb);
+  --teacher-accent-ink: #08140f;
+
+  /* The existing widgets consume these RGB/HSL tokens. Keep status reds
+     and ambers semantic, but remove decorative pink/purple/cyan. */
+  --c-white: 239 248 242;
+  --c-gray-300: 193 216 202;
+  --c-gray-400: 170 197 182;
+  --c-gray-500: 151 178 163;
+  --c-gray-600: 151 178 163;
+  --c-averna-cyan: 144 228 187;
+  --c-averna-purple: 144 228 187;
+  --c-averna-pink: 144 228 187;
+  --c-averna-blue: 144 228 187;
+  --c-averna-neon: 144 228 187;
+  --c-averna-accent: 144 228 187;
+  --c-averna-primary: 35 104 74;
+  --c-averna-light: 43 117 85;
+  --c-averna-dark: 8 20 15;
+  --c-surface-raised: 27 51 39;
+  --background: 155 43% 5.5%;
+  --foreground: 140 39% 95%;
+  --card: 152 35% 11%;
+  --card-foreground: 140 39% 95%;
+  --secondary: 150 31% 15%;
+  --secondary-foreground: 140 39% 95%;
+  --muted: 150 31% 15%;
+  --muted-foreground: 147 19% 72%;
+  --input: 150 25% 23%;
+  --border: 150 25% 23%;
+  --ring: 152 61% 73%;
+  --accent: 150 34% 27%;
+  --accent-foreground: 140 39% 95%;
+  --primary: 152 61% 73%;
+  --primary-foreground: 155 43% 5.5%;
+
+  min-height: 100dvh;
+  background-color: var(--teacher-canvas);
+  color: var(--teacher-ink);
+}
+
+:global(html.light) .workspace {
+  --teacher-canvas: var(--emerald-canvas, #eef5f0);
+  --teacher-surface: var(--emerald-surface, #f9fcf9);
+  --teacher-raised: var(--emerald-raised, #e3f1e8);
+  --teacher-ink: var(--emerald-ink, #142f22);
+  --teacher-muted: var(--emerald-muted, #405e50);
+  --teacher-line: var(--emerald-line, #bdd3c5);
+  --teacher-accent: var(--emerald-accent, #196446);
+  --teacher-accent-ink: #f6fff9;
+  --c-white: 20 47 34;
+  --c-gray-300: 56 85 70;
+  --c-gray-400: 64 94 80;
+  --c-gray-500: 72 98 86;
+  --c-gray-600: 72 98 86;
+  --c-averna-cyan: 25 100 70;
+  --c-averna-purple: 25 100 70;
+  --c-averna-pink: 25 100 70;
+  --c-averna-blue: 25 100 70;
+  --c-averna-neon: 25 100 70;
+  --c-averna-accent: 25 100 70;
+  --c-averna-primary: 24 103 75;
+  --c-averna-light: 20 83 60;
+  --c-averna-dark: 216 230 220;
+  --c-surface-raised: 227 241 232;
+  --background: 137 26% 95%;
+  --foreground: 151 40% 13%;
+  --card: 140 33% 98%;
+  --card-foreground: 151 40% 13%;
+  --secondary: 142 32% 92%;
+  --secondary-foreground: 151 40% 13%;
+  --muted: 142 32% 92%;
+  --muted-foreground: 152 19% 31%;
+  --input: 143 19% 66%;
+  --border: 143 19% 66%;
+  --ring: 156 60% 24%;
+  --accent: 151 42% 88%;
+  --accent-foreground: 151 40% 13%;
+  --primary: 156 60% 24%;
+  --primary-foreground: 140 100% 98%;
+}
+
+.hero {
+  isolation: isolate;
+  padding: clamp(1rem, 2.9vw, 1.8rem);
+  border: 1px solid var(--teacher-line);
+  border-radius: 1.4rem;
+  background: radial-gradient(ellipse at 88% 0%, color-mix(in srgb, var(--teacher-accent) 12%, transparent), transparent 58%),
+    linear-gradient(126deg, var(--teacher-raised), var(--teacher-surface) 76%);
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--teacher-accent);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.ink { color: var(--teacher-ink); }
+.muted { color: var(--teacher-muted); }
+.accent { color: var(--teacher-accent); }
+
+.workspace :is([data-ui="card"], :global(.dash-card), :global(.glass), :global(.glass-vibrant), :global(.glass-strong)) {
+  background: var(--teacher-surface);
+  border-color: var(--teacher-line);
+  color: var(--teacher-ink);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.workspace :is(:global(.glass), :global(.glass-vibrant)):hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.workspace :global(.glass-vibrant)::before { display: none; }
+
+.workspace :global(.neon-button) {
+  background-color: var(--teacher-accent);
+  color: var(--teacher-accent-ink);
+  text-shadow: none;
+}
+
+.workspace :global(.neon-button):hover {
+  box-shadow: none;
+  filter: brightness(.96);
+}
+
+.iconTile {
+  color: var(--teacher-accent);
+  background: var(--teacher-raised);
+  border: 1px solid var(--teacher-line);
+}
+
+.tabStrip > div > div:first-child > div > :global(.glass-strong) {
+  justify-content: stretch;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tabStrip > div > div:first-child > div > :global(.glass-strong) > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.workspace .selectedTab {
+  background: var(--teacher-accent);
+  color: var(--teacher-accent-ink);
+  box-shadow: none;
+}
+
+@media (max-width: 639px) {
+  .tabStrip > div > div:first-child > div > :global(.glass-strong) > button {
+    flex-direction: column;
+    padding: .4rem .2rem;
+    line-height: 1.15;
+  }
+}
+
+.shortcut {
+  background: var(--teacher-raised);
+  color: var(--teacher-ink);
+  border: 1px solid var(--teacher-line);
+}
+
+.shortcut:hover { border-color: var(--teacher-accent); }
+
+.workspace :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--teacher-accent);
+  outline-offset: 2px;
+}
+
+/* Logo, sticky tab shell and labels still work with forced OS colours. */
+@media (forced-colors: active) {
+  .hero, .iconTile, .shortcut { border-color: CanvasText; }
+  .workspace .selectedTab { outline: 2px solid Highlight; outline-offset: -2px; }
+}
