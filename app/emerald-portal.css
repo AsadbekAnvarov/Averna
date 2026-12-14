@@ -106,7 +106,7 @@ html.light.contrast-high body:has([data-emerald-portal]) {
     --c-study-ink: 18 97 62;
   }
   html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi))
-    :where(.glass, .glass-strong, .av-panel):not(.av-panel-hero, .error-surface) {
+    :where(.glass, .glass-strong, .av-panel):not(.av-panel-hero, .error-surface, .emerald-mobile-nav) {
     background: var(--emerald-surface);
     border-color: var(--emerald-line);
     box-shadow: var(--emerald-shadow);
