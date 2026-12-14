@@ -76,6 +76,7 @@ describe("<TodaySession/>", () => {
     const cont = screen.getByRole("link", { name: "Continue: Listening Part 3 — Campus" });
     expect(cont.getAttribute("href")).toBe("/learning/listening/l1?part=2&from=session");
     expect(screen.getByText("Your Listening is 0.5 below your 7.0 target.")).toBeTruthy();
+    expect(screen.getByText("Next:").closest("a")?.getAttribute("aria-current")).toBe("step");
   });
 
   it("all done: session complete with a small Do more link and no Continue", () => {
@@ -88,9 +89,9 @@ describe("<TodaySession/>", () => {
   it("length picker: 20 min adds the bonus and is remembered on this device", () => {
     hero(facts());
     const twenty = screen.getByRole("radio", { name: "20 min" });
-    expect(screen.getByRole("radio", { name: "10 min" }).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "10 min" }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(twenty);
-    expect(twenty.getAttribute("aria-checked")).toBe("true");
+    expect((twenty as HTMLInputElement).checked).toBe(true);
     expect(localStorage.getItem("averna_session_minutes")).toBe("20");
     expect(screen.getByText("Bonus: talk with a speaking partner")).toBeTruthy();
   });
@@ -98,7 +99,7 @@ describe("<TodaySession/>", () => {
   it("reads the saved length on mount", () => {
     localStorage.setItem("averna_session_minutes", "5");
     hero(facts());
-    expect(screen.getByRole("radio", { name: "5 min" }).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("radio", { name: "5 min" }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText("One Speaking answer — AI examiner")).toBeTruthy();
   });
 

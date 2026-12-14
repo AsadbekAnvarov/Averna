@@ -38,7 +38,7 @@ const auth = `
 `;
 const html = `<!doctype html><html class="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="/tailwind.css" rel="stylesheet"><link href="/fixture.css" rel="stylesheet">
+<link href="/tailwind.css" rel="stylesheet"><link href="/emerald-portal.css" rel="stylesheet"><link href="/fixture.css" rel="stylesheet">
 <script>const p=new URLSearchParams(location.search);
 document.documentElement.dataset.gfx=p.get("gfx")||"full";
 if(p.get("theme")==="light") document.documentElement.className="light";
@@ -137,6 +137,10 @@ async function verify(page, url, opt) {
     ],{cwd:root,stdio:"pipe"});
     server = http.createServer((req,res) => {
       const pathname = new URL(req.url,"http://localhost").pathname;
+      if (pathname === "/emerald-portal.css") {
+        res.setHeader("Content-Type", "text/css");
+        return res.end(readFileSync(path.join(root, "app/emerald-portal.css")));
+      }
       if (pathname === "/logo.png") {
         res.setHeader("Content-Type","image/png");
         return res.end(readFileSync(path.join(root,"public/logo.png")));
@@ -171,9 +175,6 @@ async function verify(page, url, opt) {
     }
     for (const [width, theme, contrast] of [[320, "dark", false], [1440, "dark", false], [390, "light", false], [390, "dark", true]]) {
       const page = await browser.newPage({viewport:{width,height:870}, reducedMotion:"reduce"});
-      const shades = theme === "light"
-        ? { canvas:"rgb(237, 245, 239)", surface:"rgb(250, 255, 252)", ink:"rgb(21, 46, 35)", muted:"rgb(72, 102, 87)", accent:"rgb(18, 99, 67)", line:"rgb(191, 212, 200)" }
-        : { canvas:"rgb(8, 20, 15)", surface:"rgb(18, 37, 28)", ink:"rgb(239, 248, 242)", muted:"rgb(170, 197, 182)", accent:"rgb(144, 228, 187)", line:"rgb(44, 74, 59)" };
       const color = (loc, property="backgroundColor") => loc.evaluate((el, prop) => getComputedStyle(el)[prop], property);
       try {
         const base = "http://127.0.0.1:"+server.address().port+"/dashboard?fixture=student-emerald&theme="+theme+(contrast?"&contrast=high":"");
@@ -195,16 +196,26 @@ async function verify(page, url, opt) {
           assert.ok(width < 1024 ? bounds.y > 55 : bounds.x > 255, "the app chrome doesn't cover the workspace title");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
           if (contrast) {
-            assert.notEqual(await color(card),shades.surface,"high contrast bypasses ordinary card surface");
+            assert.equal(await color(card),"rgba(5, 11, 14, 0.97)","high contrast keeps the shared contrasting card surface");
             await active.focus();
             assert.equal(await color(active,"outlineWidth"),"3px","keeps the high contrast focus ring");
             continue;
           }
+          const shades = await preview.evaluate(el => {
+            const style = getComputedStyle(el);
+            const rgb = value => value.trim().replace(/^#([0-9a-f]{6})$/i, (_, hex) =>
+              "rgb(" + [0,2,4].map(i => Number.parseInt(hex.slice(i,i + 2),16)).join(", ") + ")"
+            );
+            return Object.fromEntries(["canvas","surface","ink","muted","accent","line"].map(
+              name => [name,rgb(style.getPropertyValue("--emerald-" + name))]
+            ));
+          });
           assert.equal(await color(preview),shades.canvas);
           assert.equal(await color(heading,"color"),shades.ink);
           assert.equal(await color(tabNav),shades.surface);
           assert.equal(await color(active,"color"),shades.accent);
           assert.notEqual(await color(active),await color(tabNav),"active tab must have its own shade");
+          assert.equal(await color(active, "textDecorationLine"),"underline","selection has a non-color cue");
           assert.equal(await color(card),shades.surface);
           assert.equal(await color(card,"borderTopColor"),shades.line);
           assert.equal(await color(card.getByText("Your next step, at a glance."),"color"),shades.muted);
@@ -212,7 +223,20 @@ async function verify(page, url, opt) {
             const session = page.getByTestId("today-session");
             const cta = session.getByRole("link", { name:/^Start:/ });
             assert.equal(await color(cta),shades.accent);
-            assert.match(await color(session,"backgroundImage"),/^linear-gradient/);
+            const foreground = await color(cta,"color");
+            const luminance = rgb => rgb.match(/\d+/g).slice(0,3).map(Number).map(v=>v/255)
+              .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+              .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+            const ratio = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+            assert.ok(ratio(foreground,shades.accent)>=4.5,"Start has sufficient label contrast");
+            assert.ok(ratio(shades.muted,shades.surface)>=4.5,"muted text stays legible on cards");
+            const ten = session.getByRole("radio",{name:"10 min"});
+            await ten.focus();
+            await page.keyboard.press("ArrowRight");
+            assert.equal(await session.getByRole("radio",{name:"20 min"}).isChecked(),true);
+            assert.equal(await color(session.getByRole("radio",{name:"20 min"}).locator("..").locator("span"),"textDecorationLine"),"underline");
+            assert.equal(await session.locator('a[aria-current="step"]').getByText("Next:").count(),1);
+            assert.match(await color(session,"backgroundImage"),/^(linear|radial)-gradient/);
             if(process.env.STUDENT_QA_OUT){
               await page.screenshot({path:path.join(process.env.STUDENT_QA_OUT,`student-${theme}-${width}.png`), fullPage:true});
             }

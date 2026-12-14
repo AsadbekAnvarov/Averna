@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Flame, Headphones, Mic, PenLine, Sparkles, Zap } from "lucide-react";
 import {
   buildDailyPlan,
@@ -93,6 +93,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
   const [announce, setAnnounce] = useState("");
   const [heroVisible, setHeroVisible] = useState(true);
   const heroRef = useRef<HTMLElement | null>(null);
+  const lengthName = useId();
 
   useEffect(() => {
     try {
@@ -198,19 +199,19 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
 
           <div role="radiogroup" aria-label="Session length" className={cn(theme.lengthPicker, "inline-flex w-fit max-w-full flex-wrap rounded-xl border p-0.5")}>
             {SESSION_LENGTHS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={minutes === m}
-                onClick={() => choose(m)}
-                className={cn(
-                  theme.lengthOption, "min-h-11 min-w-[4rem] rounded-lg px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon",
-                  minutes !== m && "text-gray-400 hover:text-white"
-                )}
-              >
-                {m} min
-              </button>
+              <label key={m} className="cursor-pointer">
+                <input
+                  className={cn(theme.lengthRadio, "sr-only")}
+                  type="radio"
+                  name={lengthName}
+                  value={m}
+                  checked={minutes === m}
+                  onChange={() => choose(m)}
+                />
+                <span className={cn(theme.lengthOption, "inline-flex min-h-11 min-w-[4rem] items-center justify-center rounded-lg px-3 text-sm font-medium text-gray-400 hover:text-white")}>
+                  {m} min
+                </span>
+              </label>
             ))}
           </div>
 
@@ -222,6 +223,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                   <Link
                     href={step.href}
                     onClick={() => rememberStep(plan, step)}
+                    aria-current={isNext ? "step" : undefined}
                     className={cn(
                       theme.step, "group flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
                       isNext && theme.stepNext,
@@ -243,7 +245,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                       <span className={cn("block text-sm font-semibold [overflow-wrap:anywhere]", step.done ? "text-gray-400 line-through decoration-averna-neon/40" : "text-white")}>
                         {step.title}
                       </span>
-                      {isNext && <span className="block text-xs text-gray-400 [overflow-wrap:anywhere]">{step.why}</span>}
+                      {isNext && <span className="block text-xs text-gray-400 [overflow-wrap:anywhere]"><span className="font-semibold">Next:</span> {step.why}</span>}
                       {step.done && <span className="sr-only"> (done)</span>}
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-gray-400">{step.estMinutes} min</span>
