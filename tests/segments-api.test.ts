@@ -26,7 +26,7 @@ vi.mock("@/lib/ielts/audio/store", () => ({ resolveSegmentsTest: m.resolve, boun
 vi.mock("@/lib/ielts/segments-store", () => ({ saveSegments: m.save, loadSegmentRecords: m.load }));
 
 import { PUT } from "@/app/api/admin/listening-audio/segments/route";
-import { segmentRanges, segmentsFromBoundaries } from "@/lib/ielts/segments";
+import { MIN_PART_MS, segmentRanges, segmentsFromBoundaries } from "@/lib/ielts/segments";
 
 const SHA = "d".repeat(64);
 const D = 1_600_000;
@@ -97,13 +97,14 @@ describe("PUT /api/admin/listening-audio/segments", () => {
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom("signed-out", "student", "schema", "unknown", "rules"),
-        fc.integer({ min: 0, max: 119_999 }),
+        // Exactly MIN_PART_MS is valid and must not enter the rejected-request property.
+        fc.integer({ min: 1, max: MIN_PART_MS - 1 }),
         async (why, short) => {
           m.save.mockClear();
           if (why === "signed-out") m.auth.mockRejectedValueOnce(new Error("Unauthorized"));
           if (why === "student") m.auth.mockRejectedValueOnce(new Error("Forbidden: Insufficient permissions"));
           if (why === "unknown") m.resolve.mockResolvedValueOnce(null);
-          const b = why === "schema" ? { ...body(), revision: -1 } : why === "rules" ? body({ segments: segmentsFromBoundaries([short + 1, 800_000, 1_200_000], D) }) : body();
+          const b = why === "schema" ? { ...body(), revision: -1 } : why === "rules" ? body({ segments: segmentsFromBoundaries([short, 800_000, 1_200_000], D) }) : body();
           const res = await PUT(req(b));
           expect(res.status).toBeGreaterThanOrEqual(400);
           expect(res.status).toBeLessThan(500);
