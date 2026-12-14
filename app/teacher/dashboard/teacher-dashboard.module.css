@@ -112,7 +112,7 @@
 .muted { color: var(--teacher-muted); }
 .accent { color: var(--teacher-accent); }
 
-.workspace :is([data-ui="card"], :global(.dash-card), :global(.glass), :global(.glass-vibrant), :global(.glass-strong)) {
+.workspace[data-teacher-dashboard] :is([data-ui="card"], :global(.dash-card), :global(.glass), :global(.glass-vibrant), :global(.glass-strong)) {
   background: var(--teacher-surface);
   border-color: var(--teacher-line);
   color: var(--teacher-ink);
@@ -120,20 +120,20 @@
   backdrop-filter: none;
 }
 
-.workspace :is(:global(.glass), :global(.glass-vibrant)):hover {
+.workspace[data-teacher-dashboard] :is(:global(.glass), :global(.glass-vibrant)):hover {
   box-shadow: none;
   transform: none;
 }
 
-.workspace :global(.glass-vibrant)::before { display: none; }
+.workspace[data-teacher-dashboard] :global(.glass-vibrant)::before { display: none; }
 
-.workspace :global(.neon-button) {
+.workspace[data-teacher-dashboard] :global(.neon-button) {
   background-color: var(--teacher-accent);
   color: var(--teacher-accent-ink);
   text-shadow: none;
 }
 
-.workspace :global(.neon-button):hover {
+.workspace[data-teacher-dashboard] :global(.neon-button):hover {
   box-shadow: none;
   filter: brightness(.96);
 }
