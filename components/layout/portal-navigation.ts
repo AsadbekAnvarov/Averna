@@ -161,6 +161,7 @@ export const TEACHER_NAV: PortalNavSection[] = [
     label: "Overview",
     items: [
       { name: "Dashboard", href: "/teacher/dashboard", icon: LayoutDashboard },
+      { name: "Teaching tools", href: "/teacher/toolkit", icon: ClipboardCheck, also: ["/teacher/lesson-workshop", "/teacher/correction-impact", "/teacher/calibration", "/teacher/cover"] },
       { name: "Calendar", href: "/teacher/calendar", icon: CalendarDays },
     ],
   },
@@ -215,6 +216,7 @@ export const ADMIN_NAV: PortalNavSection[] = [
     label: "Umumiy koʻrinish",
     items: [
       { name: "Boshqaruv paneli", href: "/admin/dashboard", icon: LayoutDashboard },
+      { name: "Ish vositalari", href: "/admin/toolkit", icon: ClipboardCheck, also: ["/admin/operations", "/admin/admissions-insights", "/admin/change-control"] },
       { name: "Tahlil", href: "/admin/analytics", icon: BarChart },
       { name: "Bildirishnomalar", href: "/notifications", icon: Bell },
     ],

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { notifyUsers } from "@/lib/notifications";
 import { matchesTrialGroup, trialLevels } from "./trial-options";
 import { publicTrialGroups } from "./trial-groups";
+import { dayNames, sourceField, sourceLabels, timeLabels, trialIntro, trialSources, waitlistFlag } from "./trial-preferences";
 
 /**
  * Public "free trial lesson" request from the home page. It becomes a NEW row
@@ -13,12 +14,6 @@ import { publicTrialGroups } from "./trial-groups";
 
 export const TRIAL_TIMES = ["morning", "afternoon", "evening"] as const;
 export type TrialTime = (typeof TRIAL_TIMES)[number];
-
-const TIME_LABEL_UZ: Record<TrialTime, string> = {
-  morning: "ertalab",
-  afternoon: "kunduzi",
-  evening: "kechqurun",
-};
 
 /** Digits only, with an Uzbek mobile number written locally (9 digits) given its +998 prefix. */
 export function normalizePhone(raw: string): string | null {
@@ -40,6 +35,7 @@ export const trialRequestSchema = z
       .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s.'ʻʼ‘’-]*$/u),
     phone: z.string().trim().max(24),
     time: z.enum(TRIAL_TIMES).optional(),
+    source: z.enum(trialSources).optional(),
     level: z.enum(trialLevels).optional(),
     days: z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(d => new Set(d).size === d.length).optional(),
     groupCode: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
@@ -73,20 +69,20 @@ export async function createTrialLead(req: TrialRequest & { phone: string }): Pr
   });
   if (duplicate) return; // the admin already has it; the visitor still sees "received"
 
-  const when = req.time ? TIME_LABEL_UZ[req.time] : null;
+  const when = req.time ? timeLabels[req.time] : null;
   const group = req.groupCode ? (await publicTrialGroups()).find(g =>
     g.code === req.groupCode && matchesTrialGroup(g, req.level, req.days, req.time)
   ) : undefined;
-  const dayNames = ["", "Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
   const days = (d: number[]) => [...d].sort((a, b) => a - b).map(n => dayNames[n]).join(", ");
   const waiting = req.waitlist || (req.groupCode && !group) || group?.availability === "waitlist";
   const note = [
-    "Manba: bosh sahifa (bepul sinov darsi)",
+    trialIntro,
+    req.source ? sourceField + sourceLabels[req.source] : null,
     when ? `Qulay vaqt: ${when}` : null,
     req.level ? `Daraja: ${req.level}` : null,
     req.days ? `Qulay kunlar: ${days(req.days)}` : null,
     group ? `Tanlov: ${group.name}, ${group.level}, ${days(group.days)} ${group.time}, ${group.teacher}` : null,
-    waiting ? "Kutish roʻyxati: jadvalni kelishish kerak" : null,
+    waiting ? waitlistFlag : null,
   ].filter(Boolean).join(" · ");
   await db.financeLead.create({ data: {
     fullName: req.name, phone: req.phone, note, ...(group ? { groupName: group.name } : {}),
@@ -98,7 +94,8 @@ export async function createTrialLead(req: TrialRequest & { phone: string }): Pr
     {
       type: "system",
       title: "Yangi ariza: bepul sinov darsi",
-      message: `${req.name}, ${req.phone}${when ? ` · ${when}` : ""}`,
+      // This notice can reach Telegram and lock screens. Keep details in the CRM.
+      message: "Arizani koʻrish uchun qabul roʻyxatini oching.",
       link: "/admin/dashboard?tab=people#leads",
     }
   );

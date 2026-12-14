@@ -5,20 +5,26 @@ import { Check, Copy, Phone, Search, Sparkles } from "lucide-react";
 import type { AdminLeads } from "@/lib/admin-leads";
 import { TrialConfirmation } from "./trial-confirmation";
 
-const STATES = ["NEW", "SCHEDULED", "TRIAL", "ENROLLED", "LOST"] as const;
+import { LeadWorkflow, stage } from "./lead-workflow";
+
+const STATES = ["NEW", "CONTACTED", "SCHEDULED", "TRIAL", "ENROLLED", "CHECK", "LOST"] as const;
 type FilterState = "ALL" | (typeof STATES)[number];
 
 const NAMES: Record<string, string> = {
   ALL: "Barchasi",
   NEW: "Yangi",
-  SCHEDULED: "Rejalashtirilgan",
-  TRIAL: "Sinov darsi",
+  CONTACTED: "Bogʻlanildi",
+  SCHEDULED: "Tasdiqlandi",
+  TRIAL: "Darsga keldi",
+  CHECK: "Tekshirish kerak",
   ENROLLED: "Qabul qilingan",
   LOST: "Yopilgan",
 };
 
 const BADGE_TONE: Record<string, string> = {
   NEW: "border-averna-neon/40 bg-averna-neon/15 text-averna-neon",
+  CONTACTED: "border-sky-400/40 bg-sky-400/15 text-sky-300",
+  CHECK: "border-amber-400/40 bg-amber-400/15 text-amber-300",
   SCHEDULED: "border-averna-cyan/40 bg-averna-cyan/15 text-averna-cyan",
   TRIAL: "border-amber-400/40 bg-amber-400/15 text-amber-300",
   ENROLLED: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
@@ -46,9 +52,12 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
   const locked = useRef(false);
 
   async function refresh() {
-    const r = await fetch("/api/admin/leads", { cache: "no-store" });
+    const url = data.focus ? "/api/admin/leads?lead=" + encodeURIComponent(data.focus) : "/api/admin/leads";
+    const r = await fetch(url, { cache: "no-store" });
     if (!r.ok) throw new Error("Qabul roʻyxatini yangilab boʻlmadi.");
-    setData(await r.json());
+    const updated: AdminLeads = await r.json();
+    setData(updated);
+    return updated;
   }
 
   async function send(body: Record<string, unknown>) {
@@ -60,13 +69,15 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
       const r = await fetch("/api/admin/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(body.action === "ADD_LEAD" ? body : {
+          ...body, version: data.leads.find(l => l.id === body.id)?.version,
+        }),
       });
       const x = await r.json();
       if (!r.ok) throw new Error(x.error || "Saqlash tasdiqlanmadi.");
-      await refresh();
-      // Keep the newly confirmed card and its copy button within reach.
-      if (body.action === "CONFIRM_TRIAL" && filter === "NEW") setFilter("SCHEDULED");
+      const updated = await refresh();
+      const saved = updated.leads.find(l => l.id === body.id);
+      if (saved && filter !== "ALL") setFilter(stage(saved) as FilterState);
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Qayta urinib koʻring.");
@@ -81,7 +92,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
     const c: Record<string, number> = { ALL: data.leads.length };
     for (const s of STATES) c[s] = 0;
     for (const l of data.leads) {
-      c[l.status] = (c[l.status] ?? 0) + 1;
+      c[stage(l)] = (c[stage(l)] ?? 0) + 1;
     }
     return c;
   }, [data.leads]);
@@ -89,7 +100,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.leads.filter((l) => {
-      if (filter !== "ALL" && l.status !== filter) return false;
+      if (filter !== "ALL" && stage(l) !== filter) return false;
       if (!q) return true;
       return (
         l.fullName.toLowerCase().includes(q) ||
@@ -117,10 +128,10 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
           <div>
             <h2 className="text-lg font-bold text-white">Qabul va sinov darslari</h2>
             <p className="mt-1 text-sm text-gray-400">
-              Saytdan kelgan arizalar va qoʻlda kiritilgan lidlar. Holatni bir klikda yangilang.
+              Faqat tekshirilgan bosqichni belgilang. Avtomatik xabar yuborilmaydi.
             </p>
           </div>
-          {counts.NEW > 0 && (
+          {!data.focus && counts.NEW > 0 && (
             <button
               type="button"
               onClick={() => setFilter("NEW")}
@@ -133,7 +144,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
         </div>
 
         {/* Status filter pills + search */}
-        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {!data.focus && <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div role="tablist" aria-label="Lid holati filtri" className="flex flex-wrap gap-1.5">
             {(["ALL", ...STATES] as FilterState[]).map((st) => {
               const active = filter === st;
@@ -170,10 +181,10 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
               className="h-10 w-full rounded-xl border border-white/15 bg-surface-well pl-9 pr-3 text-sm text-white placeholder:text-gray-400 focus:border-averna-neon/50 focus:outline-none"
             />
           </div>
-        </div>
+        </div>}
 
         {/* Lead cards */}
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className={data.focus ? "mt-4" : "mt-4 grid gap-3 sm:grid-cols-2"}>
           {filtered.map((l) => {
             const fromWebsite = Boolean(l.note?.toLowerCase().includes("bosh sahifa") || l.note?.toLowerCase().includes("sinov darsi"));
             const cleanTel = l.phone.replace(/[^\d+]/g, "");
@@ -181,7 +192,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
               <article
                 key={l.id}
                 className={`min-w-0 rounded-xl border p-4 transition-colors ${
-                  l.status === "NEW" ? "border-averna-neon/35 bg-averna-neon/[0.04]" : "border-white/10 bg-white/[0.02]"
+                  stage(l) === "NEW" ? "border-averna-neon/35 bg-averna-neon/[0.04]" : "border-white/10 bg-white/[0.02]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -195,8 +206,8 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                         Saytdan
                       </span>
                     )}
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BADGE_TONE[l.status] ?? BADGE_TONE.NEW}`}>
-                      {NAMES[l.status] ?? l.status}
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BADGE_TONE[stage(l)] ?? BADGE_TONE.NEW}`}>
+                      {NAMES[stage(l)] ?? l.status}
                     </span>
                   </div>
                 </div>
@@ -226,22 +237,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                 )}
                 {l.note && <p className="mt-2 break-words text-xs leading-relaxed text-gray-400">{l.note}</p>}
 
-                <label className="mt-3 block text-xs font-medium text-gray-300">
-                  Lid holati
-                  <select
-                    aria-label={`${l.fullName} lid holati`}
-                    className={FIELD + " mt-1"}
-                    value={l.status}
-                    disabled={busy}
-                    onChange={(e) => void send({ action: "UPDATE_LEAD", id: l.id, status: e.target.value })}
-                  >
-                    {STATES.map((s) => (
-                      <option key={s} value={s} className="bg-averna-dark">
-                        {NAMES[s]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <LeadWorkflow key={l.version} lead={l} owners={data.owners} busy={busy} send={send} />
                 <TrialConfirmation key={l.pass?.token ?? "pending"} lead={l} busy={busy} send={send} />
               </article>
             );
@@ -256,7 +252,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
         {data.limited && <p className="mt-4 text-xs text-gray-400">Oxirgi 200 ta lid koʻrsatilgan.</p>}
       </section>
 
-      <section className="glass rounded-2xl border border-white/10 p-4 sm:p-5">
+      {!data.focus && <section className="glass rounded-2xl border border-white/10 p-4 sm:p-5">
         <h2 className="text-lg font-bold text-white">Yangi lid qoʻshish</h2>
         <form
           className="mt-4 grid gap-4 sm:grid-cols-2"
@@ -307,10 +303,10 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
             {busy ? "Saqlanmoqda…" : "Lidni saqlash"}
           </button>
         </form>
-      </section>
+      </section>}
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-400/35 bg-red-500/10 p-4 text-sm text-red-200">
+        <p role="alert" className="sticky bottom-5 z-20 rounded-xl border border-red-400/35 bg-surface-well p-4 text-sm text-red-200">
           {error}
         </p>
       )}

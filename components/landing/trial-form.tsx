@@ -5,6 +5,13 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LandingCopy, LandingLang } from "./copy";
 import { TrialChoices } from "./trial-choices";
+import { trialSources } from "@/lib/trial-preferences";
+
+const sourceCopy = {
+  uz: { label: "Averna haqida qayerdan bildingiz?", skip: "Ixtiyoriy", site: "Sayt", other: "Boshqa" },
+  ru: { label: "Как вы узнали об Averna?", skip: "Необязательно", site: "Сайт", other: "Другое" },
+  en: { label: "How did you hear about Averna?", skip: "Optional", site: "Website", other: "Other" },
+};
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; field?: "name" | "phone" };
 type Time = "" | "morning" | "afternoon" | "evening";
@@ -16,6 +23,7 @@ const fieldClass =
 /** Free trial lesson request → POST /api/public/trial. */
 export function TrialForm({ copy, lang = "uz" }: { copy: LandingCopy["form"]; lang?: LandingLang }) {
   const id = useId();
+  const source = sourceCopy[lang];
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [time, setTime] = useState<Time>("");
   const sending = useRef(false);
@@ -28,6 +36,7 @@ export function TrialForm({ copy, lang = "uz" }: { copy: LandingCopy["form"]; la
       name: String(data.get("name") ?? ""),
       phone: String(data.get("phone") ?? ""),
       ...(time ? { time } : {}),
+      ...(data.get("source") ? { source: data.get("source") } : {}),
       ...(data.get("level") ? { level: data.get("level") } : {}),
       ...(data.has("days") ? { days: data.getAll("days").map(Number) } : {}),
       ...(data.get("groupCode") ? { groupCode: data.get("groupCode") } : {}),
@@ -136,6 +145,19 @@ export function TrialForm({ copy, lang = "uz" }: { copy: LandingCopy["form"]; la
       </fieldset>
 
       <TrialChoices lang={lang} time={time} />
+
+      <div>
+        <label htmlFor={`${id}-source`} className="text-sm font-medium text-ink">{source.label}</label>
+        <select id={`${id}-source`} name="source" defaultValue=""
+          className="mt-1.5 block h-12 w-full rounded-xl border border-line-strong bg-background px-3 text-base text-ink focus-visible:ring-2 focus-visible:ring-brand-ink/40">
+          <option value="">{source.skip}</option>
+          {trialSources.map(key => (
+            <option key={key} value={key}>
+              {key === "instagram" ? "Instagram" : key === "telegram" ? "Telegram" : source[key]}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* Honeypot — hidden from people and assistive tech; bots fill it in. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">

@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { calendarDates, lessonsEnabled } from "@/lib/change-control/dates";
+import { DAY, dayKey, midnight, stamp, localTime } from "@/lib/change-control/timetable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarClock, GraduationCap, ClipboardCheck, CheckCircle2, XCircle, Clock, BookOpenCheck } from "lucide-react";
 import { AccountNotice } from "@/components/account-notice";
@@ -46,6 +48,8 @@ export default async function StudentSchedulePage() {
     );
   }
 
+  const start = midnight(dayKey(new Date()));
+  const moved = await calendarDates(student.group ? [student.group] : [], start, new Date(+start + 91 * DAY));
   const total = student.attendances.length;
   const present = student.attendances.filter((a) => a.status === "PRESENT" || a.status === "LATE").length;
   const rate = total > 0 ? Math.round((present / total) * 100) : null;
@@ -94,13 +98,19 @@ export default async function StudentSchedulePage() {
                 ⏳ You haven&apos;t been assigned to a group yet. An administrator will enroll you soon.
               </p>
             )}
-            {student.group && (
+            {moved.unavailable ? <p role="alert" className="mt-4 text-sm text-ink">Lesson changes could not be verified. Check with the centre before attending.</p>
+              : moved.rows.length > 0 && <div className="mt-4 space-y-2 rounded-xl bg-brand/10 p-3 text-sm text-ink">
+                <p className="font-medium">One-time changes · Tashkent time</p>
+                {moved.rows.map(row => <p key={row.id}>{stamp(row.originalAt)} → {stamp(row.startAt)}–{localTime(row.endAt)}</p>)}
+              </div>}
+            {student.group && !moved.unavailable && (
               <div className="mt-4 pt-4 border-t border-white/10">
+                {lessonsEnabled() ? <a className="inline-flex min-h-11 items-center text-brand-ink underline" href="/api/calendar/ics">Export updated calendar (.ics)</a> :
                 <AddToGoogleCalendar
                   title={`Averna: ${student.group.name}`}
                   details={`${student.group.level ?? ""} lesson with ${student.group.teacher.user.name ?? "your teacher"}`}
                   scheduleText={student.group.schedule}
-                />
+                />}
               </div>
             )}
           </CardContent>

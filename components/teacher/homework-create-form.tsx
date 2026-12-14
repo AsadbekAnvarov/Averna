@@ -87,19 +87,22 @@ export function HomeworkCreateForm({
   groups,
   defaultGroupIds,
   defaultMode,
+  classicDraft,
 }: {
   groups: CreateHomeworkGroup[];
   defaultGroupIds: string[];
   defaultMode: Mode;
+  /** Optional teacher-reviewed text only; the usual Set homework action is still required. */
+  classicDraft?: { title: string; description: string; module: string };
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(defaultMode);
   const [selection, setSelection] = useState<LibrarySelection | null>(null);
-  const [title, setTitle] = useState("");
-  const [titleEdited, setTitleEdited] = useState(false);
+  const [title, setTitle] = useState(classicDraft?.title ?? "");
+  const [titleEdited, setTitleEdited] = useState(!!classicDraft);
   const [note, setNote] = useState("");
-  const [description, setDescription] = useState("");
-  const [module, setModule] = useState("WRITING");
+  const [description, setDescription] = useState(classicDraft?.description ?? "");
+  const [module, setModule] = useState(classicDraft?.module ?? "WRITING");
   const [difficulty, setDifficulty] = useState(2);
   const [difficultyEdited, setDifficultyEdited] = useState(false);
   const [points, setPoints] = useState("50");
@@ -243,6 +246,8 @@ export function HomeworkCreateForm({
       setError(problem);
       return;
     }
+    if (submitting) return;
+    if (classicDraft && !window.confirm(`Set this homework for ${chosen[0]?.name}? Students will receive the usual assignment notification.`)) return;
     setError(null);
     setSubmitting(true);
     const shared = {
@@ -264,6 +269,9 @@ export function HomeworkCreateForm({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "The homework couldn't be created. Please try again.");
+      if (classicDraft && (data?.success !== true || !data.homeworkId || data.groups !== 1)) {
+        throw new Error("Assignment not confirmed. Check Homework before trying again.");
+      }
       const n = typeof data?.groups === "number" ? data.groups : groupIds.length;
       toast.success(n > 1 ? `Homework set for ${n} groups — students have been notified.` : "Homework set — students have been notified.");
       router.push(n === 1 && data?.homeworkId ? `/teacher/homework/${encodeURIComponent(data.homeworkId)}` : "/teacher/homework");

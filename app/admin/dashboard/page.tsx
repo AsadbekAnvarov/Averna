@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
+import { classifyRosterAssignment } from "@/lib/admin/roster-assignment";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -11,6 +12,7 @@ import {
   GraduationCap,
   Layers,
   UserPlus,
+  ClipboardCheck,
   BarChart3,
   Gift,
   Megaphone,
@@ -69,23 +71,39 @@ async function enrollStudent(formData: FormData) {
   const session = await auth();
   if (!session?.user || session.user.role !== "ADMIN") redirect("/auth/signin");
 
-  const studentId = formData.get("studentId") as string;
-  const level = (formData.get("level") as string)?.trim();
-  const groupId = (formData.get("groupId") as string)?.trim();
+  const studentId = formData.get("studentId");
+  const rawLevel = formData.get("level");
+  const rawGroup = formData.get("groupId");
+  const safeId = /^[A-Za-z0-9_-]{1,100}$/;
+  if (typeof studentId !== "string" || !safeId.test(studentId) ||
+      typeof rawLevel !== "string" || typeof rawGroup !== "string") return;
 
-  await db.student.update({
-    where: { id: studentId },
-    data: {
-      level: level || null,
-      groupId: groupId || null,
-      enrolledAt: new Date(),
-    },
+  const current = await db.student.findUnique({
+    where: { id: studentId }, select: { groupId: true, level: true, enrolledAt: true },
   });
-  await recordAudit(
-    { id: session.user.id, name: session.user.name, role: session.user.role },
-    "Enrolled student",
-    `studentId=${studentId} level=${level || "-"} group=${groupId || "-"}`
-  );
+  if (!current) return;
+  const level = rawLevel.trim() || null;
+  const groupId = rawGroup.trim() || null;
+  if ((level && !LEVELS.includes(level) && level !== current.level) || (groupId && !safeId.test(groupId))) return;
+  const kind = classifyRosterAssignment(current, { groupId, level });
+  if (kind === "transfer") redirect(`/admin/change-control?student=${encodeURIComponent(studentId)}`);
+  if (kind === "unchanged") return;
+
+  const actor = session.user;
+  await db.$transaction(async (tx) => {
+    const saved = await tx.student.updateMany({
+      where: { id: studentId, groupId: current.groupId, level: current.level, enrolledAt: current.enrolledAt },
+      data: { level, groupId, ...(kind === "enroll" && !current.enrolledAt ? { enrolledAt: new Date() } : {}) },
+    });
+    if (saved.count !== 1) return;
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id, actorName: actor.name ?? "Admin", role: "ADMIN",
+        action: kind === "enroll" ? "Enrolled student" : "Updated student level",
+        detail: JSON.stringify({ studentId, before: { level: current.level, groupId: current.groupId }, after: { level, groupId } }),
+      },
+    });
+  });
   revalidatePath("/admin/dashboard");
 }
 
@@ -239,6 +257,10 @@ export default async function AdminDashboard({ searchParams }: {
     <div className="min-h-screen premium-gradient">
       <div className="container mx-auto px-4 py-4 sm:py-6 max-w-5xl">
         <AdminHeader user={{ name: session.user.name ?? "Admin", email: session.user.email ?? "" }} />
+
+        <Link href="/admin/operations" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-study-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon">
+          <ClipboardCheck className="h-4 w-4" aria-hidden /> Bugungi vazifalar va qabul
+        </Link>
 
         {/* Welcome banner */}
         <div className="mb-3 sm:mb-5 animate-fade-in">

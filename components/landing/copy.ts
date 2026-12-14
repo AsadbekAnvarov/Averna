@@ -114,7 +114,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       times: { morning: "Ertalab", afternoon: "Kunduzi", evening: "Kechqurun" },
       submit: "Bepul darsga yozilish",
       sending: "Yuborilmoqda…",
-      privacy: "Maʼlumotlaringiz faqat siz bilan bogʻlanish uchun ishlatiladi.",
+      privacy: "Telefon raqamingiz darsni kelishish uchun kerak. Jadval, daraja va manba boʻyicha hisobotda ism va telefon raqami koʻrsatilmaydi.",
       successTitle: "Rahmat! Arizangiz qabul qilindi",
       successBody: "Administrator tez orada siz bilan bogʻlanadi.",
       errors: {
@@ -195,7 +195,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       times: { morning: "Утром", afternoon: "Днём", evening: "Вечером" },
       submit: "Записаться на бесплатный урок",
       sending: "Отправляем…",
-      privacy: "Ваши данные используются только для того, чтобы связаться с вами.",
+      privacy: "Телефон нужен для согласования урока. В отчётах по расписанию, уровню и источнику заявки нет имён и телефонов.",
       successTitle: "Спасибо! Заявка принята",
       successBody: "Администратор скоро свяжется с вами.",
       errors: {
@@ -276,7 +276,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       times: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },
       submit: "Book free lesson",
       sending: "Sending…",
-      privacy: "Your details are used only to contact you.",
+      privacy: "We use your number to arrange your lesson. Reports on schedules, levels and referral sources exclude names and phone numbers.",
       successTitle: "Thank you! Your request is in",
       successBody: "An administrator will contact you soon.",
       errors: {

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { calendarMonth, labelsOn, monthKey, weeklyDays } from "@/lib/change-control/dates";
 import { db } from "@/lib/db";
 import { forStudent } from "@/lib/homework/audience";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,8 @@ export default async function CalendarPage(
     (hwByDay[d] ??= []).push(h.title);
   });
 
-  const lessonDays = weekdaysFromText(student.group?.schedule);
+  const moved = await calendarMonth(student.group ? [student.group] : [], year, month);
+  const lessonDays = new Set(weeklyDays(student.group?.schedule ?? null, [...weekdaysFromText(student.group?.schedule)]));
   const tutoringDays = new Set(student.tutorBookings.map((b) => DOW[b.day.slice(0, 3).toLowerCase()]));
 
   const prev = month === 0 ? `${year - 1}-12` : `${year}-${month}`;
@@ -89,11 +91,7 @@ export default async function CalendarPage(
 
   // Phone month view: full names per day (the sm+ grid keeps its short labels).
   const weekly: WeeklyItem[] = [
-    ...Array.from(lessonDays).map((weekday) => ({
-      kind: "lesson" as const,
-      weekday,
-      label: student.group?.name ?? "",
-    })),
+
     ...student.tutorBookings
       .filter((b) => DOW[b.day.slice(0, 3).toLowerCase()] !== undefined)
       .map((b) => ({
@@ -108,6 +106,11 @@ export default async function CalendarPage(
     weekly,
     homework: homework.map((h) => ({ due: new Date(h.dueDate), label: h.title })),
   });
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (!student.group || moved.unavailable) break;
+    const labels = labelsOn(student.group, monthKey(year, month, d), moved.rows, lessonDays.has(new Date(year, month, d).getDay()));
+    dayItems[d].unshift(...labels.map(label => ({ kind: "lesson" as const, label })));
+  }
   const selectedDay = parseSelectedDay(searchParams.d, daysInMonth, todayDay);
 
   return (
@@ -137,6 +140,7 @@ export default async function CalendarPage(
           }
         />
 
+        {moved.unavailable && <p role="alert" className="mb-3 text-sm text-ink">Lesson changes could not be verified. Check with the centre before attending.</p>}
         <Card className="glass border-averna-cyan/30">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
@@ -167,7 +171,7 @@ export default async function CalendarPage(
               {cells.map((day, i) => {
                 if (day === null) return <div key={i} />;
                 const weekday = new Date(year, month, day).getDay();
-                const isLesson = lessonDays.has(weekday);
+                const lessons = dayItems[day].filter(item => item.kind === "lesson");
                 const isTutoring = tutoringDays.has(weekday);
                 const hw = hwByDay[day];
                 const isToday = day === todayDay;
@@ -180,7 +184,9 @@ export default async function CalendarPage(
                   >
                     <div className={`text-xs font-medium ${isToday ? "text-averna-neon" : "text-gray-300"}`}>{day}</div>
                     <div className="flex flex-col gap-0.5 mt-0.5">
-                      {isLesson && <span className="text-[9px] px-1 rounded bg-averna-primary/40 text-averna-neon truncate">Lesson</span>}
+                      {lessons.map((lesson, i) => <span key={i} title={lesson.label} className="text-[9px] px-1 rounded bg-averna-primary/40 text-averna-neon truncate">
+                        {lesson.label === student.group?.name ? "Lesson" : lesson.label}
+                      </span>)}
                       {isTutoring && <span className="text-[9px] px-1 rounded bg-averna-pink/30 text-averna-pink truncate">1-on-1</span>}
                       {hw && <span className="text-[9px] px-1 rounded bg-averna-purple/30 text-averna-purple truncate" title={hw.join(", ")}>HW due</span>}
                     </div>

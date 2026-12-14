@@ -350,7 +350,7 @@ function GroupCard({
     ].sort((a, b) => collator.compare(a.name, b.name));
 
     return (
-      <div className="rounded-lg bg-white/5 border border-white/10">
+      <div id={`group-${g.id}`} className="scroll-mt-24 rounded-lg bg-white/5 border border-white/10 target:ring-2 target:ring-averna-neon">
         {/* Group settings */}
         <form action={updateGroup} className="p-3 space-y-2">
           <input type="hidden" name="id" value={g.id} />

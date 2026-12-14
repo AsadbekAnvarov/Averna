@@ -11,7 +11,7 @@
  * Source of an attempt: homework (a HomeworkSubmission points at it — for a
  * full Writing test the submission points at Task 2, so Task 1 of that sitting
  * is homework too), mock (answers.mock) or practice. Pending work is ordered
- * homework and mock first, then oldest first; reviewed work newest review
+ * by the next feedback target; reviewed work newest review
  * first. 50 per page.
  *
  * The list is built in two steps: a light query of every candidate (ids and
@@ -22,6 +22,7 @@
  */
 
 import { db } from "@/lib/db";
+import { comparePending, priorityTotals } from "./priority";
 import { teacherOf, visibleStudentIds, type Viewer } from "@/lib/access";
 import {
   aiBandOf,
@@ -145,14 +146,15 @@ async function withFallback<T>(run: (strict: boolean) => Promise<T>): Promise<T>
 // Candidates (light), sources and order
 // ---------------------------------------------------------------------------
 
-interface Candidate {
+type HomeworkRef = { title: string; dueAt: Date | null };
+type SourceInfo = { source: ReviewSource; homeworkTitle: string | null; homeworkDueAt: Date | null };
+
+interface Candidate extends SourceInfo {
   id: string;
   studentId: string;
   skill: ReviewSkill;
   completedAt: Date;
   reviewedAt: Date | null;
-  source: ReviewSource;
-  homeworkTitle: string | null;
 }
 
 type LightRow = { id: string; studentId: string; module: string; completedAt: Date; review: { updatedAt: Date } | null };
@@ -175,8 +177,10 @@ const homeworkTitleOf = (h: { title?: string | null; contentTitle?: string | nul
   (h?.title || h?.contentTitle || "Homework").trim();
 
 /** Homework / mock / practice for each id. Never throws (an unknown source reads as practice). */
-async function sourcesOf(ids: string[]): Promise<Map<string, { source: ReviewSource; homeworkTitle: string | null }>> {
-  const out = new Map<string, { source: ReviewSource; homeworkTitle: string | null }>();
+async function sourcesOf(rows: LightRow[]): Promise<Map<string, SourceInfo>> {
+  const ids = rows.map((row) => row.id);
+  const owners = new Map(rows.map((row) => [row.id, row.studentId]));
+  const out = new Map<string, SourceInfo>();
   if (!ids.length) return out;
   const [mocks, subs] = await Promise.all([
     db.iELTSTest
@@ -188,7 +192,8 @@ async function sourcesOf(ids: string[]): Promise<Map<string, { source: ReviewSou
     db.homeworkSubmission
       .findMany({
         where: { testId: { in: ids } },
-        select: { testId: true, homework: { select: { title: true, contentTitle: true, contentKind: true } } },
+        select: { testId: true, studentId: true, homework: { select: { title: true, contentTitle: true, contentKind: true, dueDate: true } } },
+        orderBy: [{ homework: { dueDate: "asc" } }, { id: "asc" }],
       })
       .catch((e: unknown) => {
         console.error("Review queue: homework lookup failed:", e);
@@ -196,37 +201,43 @@ async function sourcesOf(ids: string[]): Promise<Map<string, { source: ReviewSou
       }),
   ]);
 
-  const homework = new Map<string, string>();
+  const homework = new Map<string, HomeworkRef>();
   const examTask2: string[] = [];
-  for (const s of subs as { testId: string | null; homework: { title: string | null; contentTitle: string | null; contentKind: string | null } | null }[]) {
-    if (!s.testId) continue;
-    homework.set(s.testId, homeworkTitleOf(s.homework));
+  for (const s of subs) {
+    if (!s.testId || owners.get(s.testId) !== s.studentId) continue;
+    if (!homework.has(s.testId)) {
+      homework.set(s.testId, { title: homeworkTitleOf(s.homework), dueAt: s.homework?.dueDate ?? null });
+    }
     if (s.homework?.contentKind === "WRITING_EXAM") examTask2.push(s.testId);
   }
   if (examTask2.length) {
     const wanted = new Set(ids);
-    for (const [id, title] of await sittingTask1s(examTask2, homework)) if (wanted.has(id) && !homework.has(id)) homework.set(id, title);
+    for (const [id, ref] of await sittingTask1s(examTask2, homework)) if (wanted.has(id) && !homework.has(id)) homework.set(id, ref);
   }
 
   const mockIds = new Set(mocks.map((m) => m.id));
   for (const id of ids) {
     const hw = homework.get(id);
-    out.set(id, hw !== undefined ? { source: "homework", homeworkTitle: hw } : { source: mockIds.has(id) ? "mock" : "practice", homeworkTitle: null });
+    out.set(id, {
+      source: hw ? "homework" : mockIds.has(id) ? "mock" : "practice",
+      homeworkTitle: hw?.title ?? null,
+      homeworkDueAt: hw?.dueAt ?? null,
+    });
   }
   return out;
 }
 
 /** The other rows (Task 1) of full-Writing-test homework sittings whose Task 2 carries the submission. */
-async function sittingTask1s(task2Ids: string[], titles: Map<string, string>): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
+async function sittingTask1s(task2Ids: string[], titles: Map<string, HomeworkRef>): Promise<Map<string, HomeworkRef>> {
+  const out = new Map<string, HomeworkRef>();
   try {
     const task2: { id: string; studentId: string; answers: unknown }[] = await db.iELTSTest.findMany({
       where: { id: { in: task2Ids } },
       select: { id: true, studentId: true, answers: true },
     });
     const keys = task2
-      .map((r) => ({ id: r.id, studentId: r.studentId, key: examAttemptIdOf(answersOf(r.answers)), title: titles.get(r.id) ?? "Homework" }))
-      .filter((k): k is { id: string; studentId: string; key: string; title: string } => !!k.key);
+      .map((r) => ({ id: r.id, studentId: r.studentId, key: examAttemptIdOf(answersOf(r.answers)), ref: titles.get(r.id) ?? { title: "Homework", dueAt: null } }))
+      .filter((k): k is { id: string; studentId: string; key: string; ref: HomeworkRef } => !!k.key);
     if (!keys.length) return out;
     const rows: { id: string; studentId: string; answers: unknown }[] = await db.iELTSTest.findMany({
       where: {
@@ -238,7 +249,7 @@ async function sittingTask1s(task2Ids: string[], titles: Map<string, string>): P
     for (const r of rows) {
       const key = examAttemptIdOf(answersOf(r.answers));
       const k = keys.find((x) => x.studentId === r.studentId && x.key === key);
-      if (k && k.id !== r.id) out.set(r.id, k.title);
+      if (k && k.id !== r.id) out.set(r.id, k.ref);
     }
   } catch (e) {
     console.error("Review queue: sitting lookup failed:", e);
@@ -248,12 +259,12 @@ async function sittingTask1s(task2Ids: string[], titles: Map<string, string>): P
 
 function withSources(
   rows: LightRow[],
-  sources: Map<string, { source: ReviewSource; homeworkTitle: string | null }>,
+  sources: Map<string, SourceInfo>,
   source: ReviewSource | null
 ): Candidate[] {
   const out: Candidate[] = [];
   for (const r of rows) {
-    const s = sources.get(r.id) ?? { source: "practice" as const, homeworkTitle: null };
+    const s = sources.get(r.id) ?? { source: "practice" as const, homeworkTitle: null, homeworkDueAt: null };
     if (source && s.source !== source) continue;
     out.push({
       id: r.id,
@@ -261,19 +272,15 @@ function withSources(
       skill: r.module === "SPEAKING" ? "SPEAKING" : "WRITING",
       completedAt: r.completedAt,
       reviewedAt: r.review?.updatedAt ?? null,
-      source: s.source,
-      homeworkTitle: s.homeworkTitle,
+      ...s,
     });
   }
   return out;
 }
 
-/** Homework and mock first, then oldest first. */
+/** Earliest feedback target first. */
 function orderPending(list: Candidate[]): Candidate[] {
-  const tier = (c: Candidate) => (c.source === "practice" ? 1 : 0);
-  return list.sort(
-    (a, b) => tier(a) - tier(b) || a.completedAt.getTime() - b.completedAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
+  return list.sort(comparePending);
 }
 
 /** Newest review first. */
@@ -285,7 +292,7 @@ function orderReviewed(list: Candidate[]): Candidate[] {
 // Page rows
 // ---------------------------------------------------------------------------
 
-export interface QueueRow {
+export interface QueueRow extends SourceInfo {
   testId: string;
   studentId: string;
   studentName: string;
@@ -310,8 +317,6 @@ export interface QueueRow {
   submittedAt: Date;
   reviewedAt: Date | null;
   reviewerName: string | null;
-  source: ReviewSource;
-  homeworkTitle: string | null;
 }
 
 type FullRow = {
@@ -405,6 +410,7 @@ async function pageRows(items: Candidate[]): Promise<QueueRow[]> {
       reviewerName: t.review ? reviewerName.get(t.review.reviewerId) ?? null : null,
       source: item.source,
       homeworkTitle: item.homeworkTitle,
+      homeworkDueAt: item.homeworkDueAt,
     });
   }
   return out;
@@ -430,6 +436,8 @@ export interface ReviewQueue {
   counts: { pending: number; reviewed: number | null };
   /** That tab hit the candidate cap (its count is a lower bound). */
   capped: { pending: boolean; reviewed: boolean };
+  /** All matching pending items, before pagination. */
+  priority: ReturnType<typeof priorityTotals>;
   /** Breakdown of the current tab. */
   stats: QueueStats;
   rows: QueueRow[];
@@ -472,7 +480,7 @@ export async function getReviewQueue(
     f.tab === "pending" || countOther ? candidates(ctx, f, "pending") : Promise.resolve(null),
     f.tab === "reviewed" || countOther ? candidates(ctx, f, "reviewed") : Promise.resolve(null),
   ]);
-  const sources = await sourcesOf([...(pending?.rows ?? []), ...(reviewed?.rows ?? [])].map((r) => r.id));
+  const sources = await sourcesOf([...(pending?.rows ?? []), ...(reviewed?.rows ?? [])]);
   const pendingList = pending ? orderPending(withSources(pending.rows, sources, f.source)) : null;
   const reviewedList = reviewed ? orderReviewed(withSources(reviewed.rows, sources, f.source)) : null;
 
@@ -487,6 +495,7 @@ export async function getReviewQueue(
     counts: { pending: pendingList?.length ?? 0, reviewed: reviewedList ? reviewedList.length : null },
     capped: { pending: !!pending?.truncated, reviewed: !!reviewed?.truncated },
     stats: statsOf(list),
+    priority: priorityTotals(pendingList ?? [], Date.now()),
     rows,
     total: list.length,
     page,
@@ -513,7 +522,7 @@ export async function nextPendingReview(
     if (!ctx) return null;
     const f = scoped(ctx, { ...DEFAULT_FILTERS, ...filters, tab: "pending", page: 1 });
     const { rows } = await candidates(ctx, f, "pending");
-    const sources = await sourcesOf(rows.map((r) => r.id));
+    const sources = await sourcesOf(rows);
     const list = orderPending(withSources(rows, sources, f.source)).filter((c) => c.id !== currentTestId);
     if (preferId && list.some((c) => c.id === preferId)) return preferId;
     return list[0]?.id ?? null;
@@ -543,7 +552,7 @@ export async function pendingNeighbours(viewer: Viewer, currentTestId: string, f
     if (!ctx) return { prev: null, next: null, position: null, total: 0 };
     const f = scoped(ctx, { ...DEFAULT_FILTERS, ...filters, tab: "pending", page: 1 });
     const { rows } = await candidates(ctx, f, "pending");
-    const sources = await sourcesOf(rows.map((r) => r.id));
+    const sources = await sourcesOf(rows);
     const list = orderPending(withSources(rows, sources, f.source));
     const i = list.findIndex((c) => c.id === currentTestId);
     if (i < 0) return { prev: null, next: list[0]?.id ?? null, position: null, total: list.length };
@@ -574,7 +583,7 @@ export async function pendingReviewCount(viewer: Viewer, days = DEFAULT_FILTERS.
 export interface PendingReviewSummary {
   total: number;
   stats: QueueStats;
-  /** The first items in queue order (homework / mock first, then oldest). */
+  /** The first items in queue order (earliest feedback targets). */
   top: QueueRow[];
   truncated: boolean;
   noTeacherProfile: boolean;

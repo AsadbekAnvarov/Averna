@@ -22,9 +22,9 @@ export async function AdminAttentionBar() {
 
   const chips = [
     newLeads > 0 && {
-      href: "/admin/dashboard?tab=people#leads",
+      href: "/admin/operations",
       icon: PhoneIncoming,
-      label: `${newLeads} ta yangi ariza (sinov darsi)`,
+      label: `${newLeads} ta ariza: aloqa yoki tasdiq kutilmoqda`,
       cls: "border-averna-neon/40 bg-averna-neon/12 text-averna-neon hover:border-averna-neon/70",
     },
     unplaced > 0 && {

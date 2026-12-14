@@ -6,6 +6,7 @@ import { publicTrialGroups } from "@/lib/trial-groups";
 import { matchesTrialGroup } from "@/lib/trial-options";
 import { POST } from "@/app/api/public/trial/pass/route";
 import { createTrialLead, validateTrialRequest } from "@/lib/trial-lead";
+import { leadVersion } from "@/lib/admissions-progress";
 import { mutateAdminLead } from "@/lib/admin-leads";
 
 const m = vi.hoisted(() => ({
@@ -113,9 +114,10 @@ describe("confirmed lesson passes", () => {
     await confirmTrial({ ...command, time: "10:00" });
     expect(await verifiedPass(token)).toBeNull();
     const second = adminTrial(row).pass!.token;
-    await mutateAdminLead({ action: "UPDATE_LEAD", id: row.id, status: "LOST" });
+    await mutateAdminLead({ action: "UPDATE_LEAD", id: row.id, status: "LOST", version: leadVersion(row) });
     expect(await verifiedPass(second)).toBeNull();
-    await mutateAdminLead({ action: "UPDATE_LEAD", id: row.id, status: "SCHEDULED" });
+    expect(await mutateAdminLead({ action: "UPDATE_LEAD", id: row.id, status: "SCHEDULED", version: leadVersion(row) })).toBe(false);
+    expect(await mutateAdminLead({ action: "UPDATE_LEAD", id: row.id, status: "NEW", version: leadVersion(row) })).toBe(true);
     expect(await verifiedPass(second)).toBeNull();
     await confirmTrial(command);
     const third = adminTrial(row).pass!.token;

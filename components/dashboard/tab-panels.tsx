@@ -15,6 +15,7 @@ import { getDashboardHomework, type DashboardStudent } from "@/lib/dashboard/dat
 import { SectionHeader } from "@/components/ui/section-header";
 import { WidgetSkeleton } from "@/components/ui/widget-skeleton";
 import { DashRow } from "@/components/ui/dash-row";
+import { currentTicket, ticketsEnabled } from "@/lib/lesson-workshop/exit-store";
 // Today
 import { TodaySessionHero, TodaySessionSkeleton } from "@/components/session/today-session-hero";
 import { PlacementPrompt } from "@/components/placement/placement-prompt";
@@ -79,7 +80,7 @@ async function HomeworkCard({ studentId, groupId }: { studentId: string; groupId
  * Mission, "Averna recommends" and the habit nudge only repeated the session,
  * so they left; /study/next still works on its own.)
  */
-export async function HomeTab({ student }: TabPanelProps) {
+export async function HomeTab({ student, userId }: TabPanelProps) {
   return (
     <>
       <DashRow cols={3}>
@@ -98,6 +99,9 @@ export async function HomeTab({ student }: TabPanelProps) {
           </Suspense>
         </div>
       </DashRow>
+      {student.groupId && ticketsEnabled() && (
+        <Suspense fallback={null}><ActiveExitCheckLink userId={userId} /></Suspense>
+      )}
       {/* New students: find your level (hidden once a placement test is finished). */}
       <Suspense fallback={null}>
         <PlacementPrompt studentId={student.id} />
@@ -159,6 +163,16 @@ export async function HomeTab({ student }: TabPanelProps) {
         </Link>
       </nav>
     </>
+  );
+}
+
+async function ActiveExitCheckLink({ userId }: { userId: string }) {
+  const ticket = await currentTicket(userId).catch(() => null);
+  if (!ticket || ticket.remainingMs <= 0 || ticket.answered) return null;
+  return (
+    <Link href="/study/exit-ticket" className="av-panel flex min-h-11 items-center justify-between gap-3 rounded-xl border border-averna-cyan/40 px-4 py-3 text-sm font-semibold text-study-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon">
+      Your teacher opened a two-minute exit check <ArrowRight className="h-4 w-4" aria-hidden />
+    </Link>
   );
 }
 

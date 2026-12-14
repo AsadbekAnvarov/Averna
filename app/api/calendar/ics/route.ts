@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { calendarDates, lessonsEnabled } from "@/lib/change-control/dates";
+import { DAY, dayKey, midnight, keyWeekday, strictSchedule } from "@/lib/change-control/timetable";
 import { forStudent } from "@/lib/homework/audience";
 import { parseSchedule } from "@/lib/utils";
 
@@ -71,7 +73,28 @@ export async function GET() {
 
   // Weekly lessons (recurring) from the group schedule string
   const { days, time } = parseSchedule(student.group?.schedule);
-  if (days.length > 0) {
+  const strict = lessonsEnabled() && strictSchedule(student.group?.schedule ?? null);
+  const today = midnight(dayKey(now));
+  const moved = await calendarDates(student.group ? [student.group] : [], today, new Date(+today + 91 * DAY));
+  if (moved.unavailable) return new NextResponse("Calendar updates unavailable", { status: 503 });
+  if (strict && student.group) {
+    // UTC instants keep a Tashkent lesson fixed even when the importing device is abroad.
+    const wd = keyWeekday(dayKey(today));
+    const first = new Date(+today + Math.min(...strict.days.map(d => (d - wd + 7) % 7)) * DAY + strict.start * 60000);
+    const byday = strict.days.map(d => BYDAY[(d + (strict.start < 300 ? 6 : 0)) % 7]).join(",");
+    const title = esc("🎓 " + student.group.name);
+    lines.push("BEGIN:VEVENT", "UID:lesson-" + student.group.id + "@averna", "DTSTAMP:" + stamp,
+      "DTSTART:" + icsStamp(first), "DURATION:PT" + (strict.end - strict.start) + "M",
+      "RRULE:FREQ=WEEKLY;BYDAY=" + byday,
+      ...moved.rows.filter(r => +r.originalAt >= +today).map(r => "EXDATE:" + icsStamp(r.originalAt)),
+      "SUMMARY:" + title, "END:VEVENT");
+    for (const row of moved.rows) {
+      if (+row.startAt < +today) continue;
+      lines.push("BEGIN:VEVENT", "UID:lesson-change-" + row.id + "@averna", "DTSTAMP:" + stamp,
+        "DTSTART:" + icsStamp(row.startAt), "DTEND:" + icsStamp(row.endAt),
+        "SUMMARY:" + title + " (moved)", "END:VEVENT");
+    }
+  } else if (days.length > 0) {
     const [hh, mm] = (time ?? "18:00").split(":").map((x) => parseInt(x, 10));
     // First upcoming occurrence
     const todayIdx = now.getDay();
@@ -99,6 +122,7 @@ export async function GET() {
   return new NextResponse(body, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
+      "Cache-Control": "private, no-store",
       "Content-Disposition": 'attachment; filename="averna-schedule.ics"',
     },
   });

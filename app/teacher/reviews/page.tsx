@@ -24,6 +24,7 @@ import {
   type QueueFilters,
 } from "@/lib/review/filters";
 import { formatBand, formatBandDelta } from "@/lib/review/scoring";
+import { FEEDBACK_HOURS, SOON_HOURS, priorityStatus, reviewTarget } from "@/lib/review/priority";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
 
 export const metadata = { title: "Review queue" };
@@ -73,7 +74,7 @@ export default async function ReviewQueuePage(props: { searchParams?: Promise<Se
           icon={ClipboardCheck}
           iconClassName="text-averna-pink"
           title="Review queue"
-          subtitle="Writing and Speaking attempts waiting for your band and feedback — homework and mock exams first, then the oldest."
+          subtitle={f.tab === "pending" ? "Writing and Speaking, ordered by the earliest feedback target." : "Completed reviews, newest first."}
           action={
             f.tab === "pending" && q.rows.length > 0 ? (
               <Link
@@ -86,6 +87,21 @@ export default async function ReviewQueuePage(props: { searchParams?: Promise<Se
             ) : undefined
           }
         />
+
+        {f.tab === "pending" && q.rows.length > 0 && (
+          <section aria-label="Feedback priority" className="glass mb-4 rounded-2xl border border-white/10 p-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold tabular-nums">
+              <span className="text-rose-300">{q.priority.overdue} past target</span>
+              <span className="text-amber-200">{q.priority.soon} within {SOON_HOURS}h</span>
+              <span className="text-gray-300">{q.priority.later} later</span>
+              <span className="text-xs font-normal text-gray-400">{q.truncated ? "Loaded attempts only" : "All filtered pages"} · Tashkent time</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-gray-300">
+              Queue policy: aim to reply within {FEEDBACK_HOURS} hours of submission, or by an earlier homework deadline
+              if it was still ahead when the work arrived. Personal exam dates stay private.
+            </p>
+          </section>
+        )}
 
         {role === "TEACHER" && f.tab === "pending" && q.rows.length > 0 && (
           <p className="mb-4 text-xs text-gray-400">
@@ -334,6 +350,21 @@ export default async function ReviewQueuePage(props: { searchParams?: Promise<Se
   );
 }
 
+function FeedbackTarget({ row }: { row: QueueRow }) {
+  const { at, homeworkFirst } = reviewTarget({ completedAt: row.submittedAt, homeworkDueAt: row.homeworkDueAt });
+  const status = priorityStatus(at, Date.now());
+  const stamp = new Date(at);
+  const label = status === "overdue" ? "Past target" : status === "soon" ? "Due soon" : "Target";
+  return (
+    <div className="mt-2 min-w-[9rem] text-xs leading-relaxed">
+      <p className={cn("font-semibold", status === "overdue" ? "text-rose-300" : status === "soon" ? "text-amber-200" : "text-averna-cyan")}>
+        {label} · {homeworkFirst ? "Homework due" : FEEDBACK_HOURS + "h policy"}
+      </p>
+      <time className="text-gray-300" dateTime={stamp.toISOString()}>{formatDateTime(stamp)}</time>
+    </div>
+  );
+}
+
 /** Phone layout of one queue row: who, what, band, when — and one big action. */
 function QueueCard({ r, f }: { r: QueueRow; f: QueueFilters }) {
   const reviewed = r.band !== null;
@@ -366,6 +397,7 @@ function QueueCard({ r, f }: { r: QueueRow; f: QueueFilters }) {
         )}
         <SourceBadge source={r.source} title={r.homeworkTitle} />
       </div>
+      {!reviewed && <FeedbackTarget row={r} />}
       <Link
         href={reviewHref(r.testId, f)}
         aria-label={`${reviewed ? "Open the review of" : "Review"} ${r.studentName}'s ${r.label}`}
@@ -458,6 +490,7 @@ function QueueTableRow({ r, f }: { r: QueueRow; f: QueueFilters }) {
         <time dateTime={r.submittedAt.toISOString()} title={formatDateTime(r.submittedAt)}>
           {timeAgo(r.submittedAt)}
         </time>
+        {!reviewed && <FeedbackTarget row={r} />}
         {r.reviewedAt && (
           <p className="mt-0.5 text-gray-500">
             reviewed {timeAgo(r.reviewedAt)}

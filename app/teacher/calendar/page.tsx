@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { calendarMonth, labelsOn, monthKey, weeklyDays } from "@/lib/change-control/dates";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -48,13 +49,8 @@ export default async function TeacherCalendarPage(props: { searchParams: Promise
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const startOffset = (monthStart.getDay() + 6) % 7; // Monday-first
 
-  // Map: weekday -> group names that have a lesson that day
-  const lessonsByWeekday: Record<number, string[]> = {};
-  teacher.groups.forEach((g) => {
-    weekdaysFromText(g.schedule).forEach((wd) => {
-      (lessonsByWeekday[wd] ??= []).push(g.name);
-    });
-  });
+  const moved = await calendarMonth(teacher.groups, year, month);
+  const weekly = teacher.groups.map(g => ({ group: g, days: weeklyDays(g.schedule, weekdaysFromText(g.schedule)) }));
 
   // Homework deadlines in this month
   const hwByDay: Record<number, string[]> = {};
@@ -77,11 +73,15 @@ export default async function TeacherCalendarPage(props: { searchParams: Promise
   const dayItems = buildDayItems({
     year,
     month,
-    weekly: teacher.groups.flatMap((g) =>
-      weekdaysFromText(g.schedule).map((weekday) => ({ kind: "lesson" as const, weekday, label: g.name }))
-    ),
+    weekly: [],
     homework: teacher.homework.map((h) => ({ due: new Date(h.dueDate), label: h.title })),
   });
+  for (let day = 1; day <= daysInMonth && !moved.unavailable; day++) {
+    const key = monthKey(year, month, day);
+    const wd = new Date(year, month, day).getDay();
+    const labels = weekly.flatMap(({ group, days }) => labelsOn(group, key, moved.rows, days.includes(wd)));
+    dayItems[day].unshift(...labels.map(label => ({ kind: "lesson" as const, label })));
+  }
   const selectedDay = parseSelectedDay(searchParams.d, daysInMonth, todayDay);
 
   return (
@@ -95,6 +95,7 @@ export default async function TeacherCalendarPage(props: { searchParams: Promise
           title={<>Teaching <span className="neon-text-cyan">Calendar</span></>}
         />
 
+        {moved.unavailable && <p role="alert" className="mb-3 text-sm text-ink">Lesson changes could not be verified. Check with the centre before attending.</p>}
         <Card className="glass border-averna-cyan/30">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
@@ -122,8 +123,7 @@ export default async function TeacherCalendarPage(props: { searchParams: Promise
             <div className="hidden sm:grid grid-cols-7 gap-1">
               {cells.map((day, i) => {
                 if (day === null) return <div key={i} />;
-                const wd = new Date(year, month, day).getDay();
-                const lessons = lessonsByWeekday[wd] ?? [];
+                const lessons = dayItems[day].filter(item => item.kind === "lesson").map(item => item.label);
                 const hw = hwByDay[day];
                 const isToday = day === todayDay;
                 return (
@@ -133,6 +133,7 @@ export default async function TeacherCalendarPage(props: { searchParams: Promise
                       {lessons.slice(0, 2).map((n, idx) => (
                         <span key={idx} className="text-[9px] px-1 rounded bg-averna-primary/40 text-averna-neon truncate" title={n}>{n}</span>
                       ))}
+                      {lessons.length > 2 && <span title={lessons.slice(2).join(", ")} className="text-xs text-ink-muted">+{lessons.length - 2} more</span>}
                       {hw && <span className="text-[9px] px-1 rounded bg-averna-purple/30 text-averna-purple truncate" title={hw.join(", ")}>HW due</span>}
                     </div>
                   </div>

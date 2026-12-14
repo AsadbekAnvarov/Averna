@@ -156,6 +156,7 @@ model Student {
   learningSnapshots   LearningProfileSnapshot[]
   xpTransactions      XpTransaction[]
   mockParticipants    MockParticipant[]
+  exitResponses       LessonExitResponse[]
   mockAttempts        MockAttempt[]
   speakingRecordings  SpeakingRecording[]
   placementAttempts   PlacementAttempt[]
@@ -189,6 +190,9 @@ model Teacher {
   studentNotes      StudentNote[]
   homeworkTemplates HomeworkTemplate[]
   mockSessions      MockSession[]
+  exitTickets       LessonExitTicket[]
+  calibrationsStarted TeacherCalibration[] @relation("FirstCalibration")
+  calibrationsReceived TeacherCalibration[] @relation("SecondCalibration")
 
   @@map("teachers")
 }
@@ -212,6 +216,8 @@ model Group {
   homework      Homework[]
   attendances   Attendance[]
   lessonLogs    LessonLog[]
+  exitTickets   LessonExitTicket[]
+  lessonOverrides LessonOverride[]
 
   @@index([teacherId])
   @@map("groups")
@@ -1219,6 +1225,75 @@ model TestReview {
   @@index([studentId])
   @@index([reviewerId, createdAt])
   @@map("test_reviews")
+}
+
+// Optional staff features. Use their audited SQL files on isolated staging before enabling.
+model LessonExitTicket {
+  id           String   @id
+  teacherId    String
+  groupId      String
+  prompt       String   @db.Text
+  options      String[]
+  correctIndex Int
+  openedAt     DateTime @default(now()) @db.Timestamptz(3)
+  closesAt     DateTime @db.Timestamptz(3)
+
+  teacher      Teacher              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  group        Group                @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  responses    LessonExitResponse[]
+
+  @@index([groupId, openedAt], map: "lesson_exit_tickets_group_opened_idx")
+  @@index([teacherId], map: "lesson_exit_tickets_teacher_idx")
+  @@map("lesson_exit_tickets")
+}
+
+model LessonExitResponse {
+  ticketId    String
+  studentId   String
+  choice      Int
+  submittedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  ticket  LessonExitTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  student Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([ticketId, studentId])
+  @@index([studentId], map: "lesson_exit_responses_student_idx")
+  @@map("lesson_exit_responses")
+}
+
+model TeacherCalibration {
+  id              String    @id
+  firstTeacherId  String
+  secondTeacherId String
+  sampleId        String
+  firstRating     Json
+  secondRating    Json?
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  firstTeacher  Teacher @relation("FirstCalibration", fields: [firstTeacherId], references: [id], onDelete: Cascade)
+  secondTeacher Teacher @relation("SecondCalibration", fields: [secondTeacherId], references: [id], onDelete: Cascade)
+
+  @@index([firstTeacherId, createdAt])
+  @@index([secondTeacherId, createdAt])
+  @@map("teacher_calibrations")
+}
+
+model LessonOverride {
+  id           String   @id @default(uuid())
+  groupId      String
+  teacherId    String
+  baseSchedule String
+  originalAt   DateTime
+  startAt      DateTime
+  endAt        DateTime
+  createdAt    DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, originalAt])
+  @@index([teacherId, startAt])
+  @@map("lesson_overrides")
 }
 
 /// Optional, short-lived private audio. Provision separately via prisma/sql/review_voice_notes.sql.

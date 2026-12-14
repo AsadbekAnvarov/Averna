@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { RosterPage, RosterRequest } from "@/app/admin/dashboard/roster";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -297,7 +298,13 @@ function StudentRow({
           <option key={l} value={l} className="bg-averna-dark">{l}</option>
         ))}
       </select>
-      <select
+      {s.groupId ? (
+        <div className="flex items-center justify-between gap-2 md:flex-1">
+          <input type="hidden" name="groupId" value={s.groupId} />
+          <span className="truncate text-sm text-gray-300">{groups.find((g) => g.id === s.groupId)?.name ?? "Biriktirilgan"}</span>
+          <Link href={`/admin/change-control?student=${encodeURIComponent(s.id)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm text-study-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon">Koʻchirish</Link>
+        </div>
+      ) : <select
         aria-label={`Guruh: ${s.name || s.email}`}
         name="groupId"
         defaultValue={s.groupId ?? ""}
@@ -309,7 +316,7 @@ function StudentRow({
             {g.name}{g.teacherName ? ` · ${g.teacherName}` : ""}
           </option>
         ))}
-      </select>
+      </select>}
       <Button type="submit" size="sm" className="neon-button bg-averna-primary hover:bg-averna-light">
         Saqlash
       </Button>

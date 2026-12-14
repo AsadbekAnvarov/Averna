@@ -2,6 +2,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CalendarClock, Users, ClipboardCheck, BookOpen, ArrowRight, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { calendarDates, lessonsEnabled } from "@/lib/change-control/dates";
+import { DAY, dayKey, midnight, localTime, strictSchedule } from "@/lib/change-control/timetable";
 import { parseSchedule, tashkentWeekday, tashkentHour, WEEKDAY_NAMES } from "@/lib/utils";
 
 /**
@@ -17,6 +19,9 @@ export async function TodayPanel({ teacherId }: { teacherId: string }) {
 
   const todayIdx = tashkentWeekday();
   const nowHour = tashkentHour();
+  const now = new Date(), start = midnight(dayKey(now));
+  const changed = await calendarDates(groups, start, new Date(+start + 8 * DAY));
+  if (changed.unavailable) return <p role="alert" className="p-4 text-sm text-ink">The upcoming lesson could not be verified. Please check with the centre.</p>;
 
   type Lesson = {
     groupId: string;
@@ -29,6 +34,20 @@ export async function TodayPanel({ teacherId }: { teacherId: string }) {
 
   const lessons: Lesson[] = [];
   for (const g of groups) {
+    const strict = lessonsEnabled() && strictSchedule(g.schedule);
+    if (strict) {
+      const own = changed.rows.filter(row => row.groupId === g.id);
+      const times = own.map(row => row.startAt);
+      for (let offset = 0; offset <= 7; offset++) {
+        if (!strict.days.includes((todayIdx + offset) % 7)) continue;
+        const at = new Date(+start + offset * DAY + strict.start * 60_000);
+        if (!own.some(row => +row.originalAt === +at)) times.push(at);
+      }
+      const at = times.filter(t => +t >= +now && +t < +start + 8 * DAY).sort((a, b) => +a - +b)[0];
+      if (at) lessons.push({ groupId: g.id, name: g.name, students: g.students.length,
+        time: localTime(at), dayOffset: Math.floor((+at - +start) / DAY), hour: ((+at - +start) % DAY) / 3600000 });
+      continue;
+    }
     const { days, time } = parseSchedule(g.schedule);
     if (days.length === 0) continue;
     const hour = time ? parseInt(time.split(":")[0], 10) : 0;

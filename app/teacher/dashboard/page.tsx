@@ -317,6 +317,7 @@ export default async function TeacherDashboard({ searchParams }: {
             Welcome back, <span className="text-averna-neon">{firstName}</span>
           </h1>
           <p className="text-gray-400 mt-1">Here&apos;s what&apos;s happening across your classes today.</p>
+          <Link href="/teacher/toolkit" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-study-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon"><ClipboardCheck className="h-4 w-4" aria-hidden /> Teaching tools</Link>
         </div>
 
         {/* What needs attention today: work counts, then the students who need a hand (idea 10). */}
