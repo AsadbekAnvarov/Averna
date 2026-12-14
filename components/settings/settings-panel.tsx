@@ -286,7 +286,7 @@ export function SettingsPanel({
             ambient: prefs.ambient,
             sceneLabel: SCENES.find((s) => s.key === prefs.scene)?.label,
           })}
-          accent="text-averna-pink"
+          accent="text-brand-ink"
         >
           {/* Interface sounds */}
           <div data-no-sound>
@@ -296,8 +296,8 @@ export function SettingsPanel({
               desc="Small recorded taps and chimes for buttons and alerts"
               on={prefs.ui}
               onChange={(ui) => setPrefs({ ui })}
-              tone="bg-averna-pink/70"
-              iconOn="text-averna-pink"
+              tone="bg-brand"
+              iconOn="text-brand-ink"
             />
             {prefs.ui && (
               <div className="space-y-3 px-3 pb-3 animate-fade-in sm:px-4">
@@ -312,7 +312,7 @@ export function SettingsPanel({
                       className={cn(
                         "min-h-11 min-w-0 rounded-xl border px-2 py-2 text-center transition-colors [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-brand-ink",
                         prefs.uiPack === p.key
-                          ? "border-averna-pink/50 bg-averna-pink/10 text-white"
+                          ? "border-brand-ink/50 bg-brand/10 text-white"
                           : "border-white/10 text-gray-300 hover:border-white/20 hover:text-white"
                       )}
                     >
@@ -342,8 +342,8 @@ export function SettingsPanel({
               desc="Piano, rain and other quiet recordings. Press Play when you want to hear them."
               on={prefs.ambient}
               onChange={(v) => setPrefs({ ambient: v })}
-              tone="bg-averna-purple/70"
-              iconOn="text-averna-purple"
+              tone="bg-brand"
+              iconOn="text-brand-ink"
             />
             {prefs.ambient && (
               <div className="space-y-3 px-3 pb-3 animate-fade-in sm:px-4">
@@ -363,7 +363,7 @@ export function SettingsPanel({
                         className={cn(
                           "flex min-h-12 items-center gap-3 rounded-xl border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-ink",
                           active
-                            ? "border-averna-purple/50 bg-averna-purple/10"
+                            ? "border-brand-ink/50 bg-brand/10"
                             : "border-white/10 hover:border-white/20"
                         )}
                       >
@@ -393,7 +393,7 @@ export function SettingsPanel({
                     type="button"
                     disabled={prefs.ambientVolume === 0}
                     onClick={operating ? pauseAmbient : playAmbient}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-brand-ink/40 px-3 text-sm font-semibold text-brand-ink hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink disabled:opacity-45"
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-brand-ink px-3 text-sm font-semibold text-[var(--emerald-on-accent)] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink disabled:opacity-45"
                   >
                     {operating ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                     {playback === "loading" ? "Cancel" : playback === "playing" ? "Pause" : playback === "error" ? "Try again" : "Play"}
