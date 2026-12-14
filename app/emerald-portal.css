@@ -1,5 +1,6 @@
 /* Shared interior palette. The marker belongs to the existing AppShell, so
-   home/auth and the separate print/exam palettes keep their own appearance. */
+   home and the separate print/exam palettes keep their own appearance.
+   Account screens share the palette, but still have no portal navigation. */
 body:has([data-emerald-portal]) {
   --emerald-canvas: #08140f;
   --emerald-surface: #12251c;

@@ -274,7 +274,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <AppSidebar />
       <div
-        data-emerald-portal={chrome ? "" : undefined}
+        data-emerald-portal={chrome || pathname.startsWith("/auth/") ? "" : undefined}
         className={cn(
           chrome &&
             "pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pl-64 lg:pr-0 pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-0 [--app-bar-h:calc(3.5rem+env(safe-area-inset-top))] lg:[--app-bar-h:0px]",
