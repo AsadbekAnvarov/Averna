@@ -2,27 +2,27 @@
    home and the separate print/exam palettes keep their own appearance.
    Account screens share the palette, but still have no portal navigation. */
 body:has([data-emerald-portal]) {
-  --emerald-canvas: #08140f;
-  --emerald-surface: #12251c;
-  --emerald-raised: #193125;
-  --emerald-ink: #eff8f2;
-  --emerald-muted: #aac5b6;
-  --emerald-line: #2c4a3b;
-  --emerald-accent: #90e4bb;
-  --emerald-on-accent: #10251a;
-  --emerald-rail: #0d1e16;
+  --emerald-canvas: #0b1510;
+  --emerald-surface: #15211a;
+  --emerald-raised: #1d2b22;
+  --emerald-ink: #f4faf5;
+  --emerald-muted: #bac8be;
+  --emerald-line: #324439;
+  --emerald-accent: #a3ee69;
+  --emerald-on-accent: #14210f;
+  --emerald-rail: #101c15;
   --emerald-shadow: 0 8px 28px -18px rgb(0 0 0 / .66);
 }
 html.light body:has([data-emerald-portal]) {
-  --emerald-canvas: #f0f7f3;
-  --emerald-surface: #fafffc;
-  --emerald-raised: #e5f2ea;
-  --emerald-ink: #123222;
-  --emerald-muted: #466653;
-  --emerald-line: #b8cfc0;
-  --emerald-accent: #12613e;
+  --emerald-canvas: #f2f6f1;
+  --emerald-surface: #fbfcf9;
+  --emerald-raised: #e8efe5;
+  --emerald-ink: #172a1e;
+  --emerald-muted: #40584a;
+  --emerald-line: #baccc0;
+  --emerald-accent: #365a1b;
   --emerald-on-accent: #fff;
-  --emerald-rail: #f7fcf9;
+  --emerald-rail: #f8fbf6;
   --emerald-shadow: 0 8px 28px -18px rgb(24 73 49 / .24);
 }
 html.contrast-high body:has([data-emerald-portal]) {
@@ -52,31 +52,31 @@ html.light.contrast-high body:has([data-emerald-portal]) {
 @media screen {
   html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) {
     --av-canvas: var(--emerald-canvas);
-    --av-canvas-glow: rgb(59 139 99 / .14);
-    --av-canvas-glow-far: rgb(44 125 89 / .055);
-    --av-canvas-dot: rgb(144 228 187 / .065);
-    --background: 155 43% 5%;
-    --foreground: 140 39% 95%;
-    --card: 152 35% 11%;
-    --card-foreground: 140 39% 95%;
-    --popover: 151 32% 15%;
-    --popover-foreground: 140 39% 95%;
-    --secondary: 151 32% 15%;
-    --muted: 151 32% 15%;
-    --muted-foreground: 147 19% 72%;
-    --border: 150 25% 23%;
+    --av-canvas-glow: rgb(75 116 84 / .085);
+    --av-canvas-glow-far: rgb(60 95 67 / .035);
+    --av-canvas-dot: rgb(186 200 190 / .028);
+    --background: 150 31% 6%;
+    --foreground: 130 38% 97%;
+    --card: 145 22% 11%;
+    --card-foreground: 130 38% 97%;
+    --popover: 143 19% 14%;
+    --popover-foreground: 130 38% 97%;
+    --secondary: 143 19% 14%;
+    --muted: 143 19% 14%;
+    --muted-foreground: 137 11% 76%;
+    --border: 146 15% 23%;
     --input: 146 17% 44%;
-    --c-white: 239 248 242;
-    --c-gray-200: 225 241 231;
-    --c-gray-300: 199 222 210;
-    --c-gray-400: 170 197 182;
-    --c-gray-500: 147 177 160;
-    --c-surface-raised: 25 49 37;
-    --c-surface-well: 8 20 15;
+    --c-white: 244 250 245;
+    --c-gray-200: 231 241 233;
+    --c-gray-300: 211 225 214;
+    --c-gray-400: 186 200 190;
+    --c-gray-500: 170 186 175;
+    --c-surface-raised: 29 43 34;
+    --c-surface-well: 11 21 16;
     --c-averna-primary: 4 115 79;
     --c-averna-light: 20 118 82;
-    --c-averna-neon: 144 228 187;
-    --c-study-ink: 144 228 187;
+    --c-averna-neon: 163 238 105;
+    --c-study-ink: 163 238 105;
   }
   html.light:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) {
     --av-canvas-glow: rgb(56 130 90 / .09);
@@ -93,17 +93,17 @@ html.light.contrast-high body:has([data-emerald-portal]) {
     --muted-foreground: 144 19% 34%;
     --border: 140 19% 77%;
     --input: 146 12% 44%;
-    --c-white: 18 50 34;
-    --c-gray-200: 42 71 56;
-    --c-gray-300: 52 83 65;
-    --c-gray-400: 70 102 83;
-    --c-gray-500: 78 109 91;
-    --c-surface-raised: 250 255 252;
-    --c-surface-well: 229 242 234;
+    --c-white: 23 42 30;
+    --c-gray-200: 42 65 50;
+    --c-gray-300: 51 74 59;
+    --c-gray-400: 64 88 74;
+    --c-gray-500: 75 97 84;
+    --c-surface-raised: 251 252 249;
+    --c-surface-well: 232 239 229;
     --c-averna-primary: 4 115 79;
     --c-averna-light: 20 118 82;
-    --c-averna-neon: 18 97 62;
-    --c-study-ink: 18 97 62;
+    --c-averna-neon: 54 90 27;
+    --c-study-ink: 54 90 27;
   }
   html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi))
     :where(.glass, .glass-strong, .av-panel):not(.av-panel-hero, .error-surface, .emerald-mobile-nav) {
@@ -114,12 +114,23 @@ html.light.contrast-high body:has([data-emerald-portal]) {
     -webkit-backdrop-filter: none;
   }
   html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) .av-panel-hero {
-    background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--emerald-accent) 15%, transparent), transparent 65%), var(--emerald-surface);
+    background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--emerald-accent) 6%, transparent), transparent 65%), var(--emerald-surface);
     border-color: var(--emerald-line);
   }
   body:has([data-emerald-portal]) :is(.app-sidebar, .app-topbar, .emerald-mobile-nav) {
     background: var(--emerald-rail);
     border-color: var(--emerald-line);
+  }
+  /* Reserve vivid lime for signals, not glowing words or looping buttons. */
+  body:has([data-emerald-portal]) :is(.neon-text, .neon-text-cyan, .neon-text-green, .neon-text-purple, .neon-text-pink) {
+    text-shadow: none;
+  }
+  body:has([data-emerald-portal]) .neon-button:hover {
+    animation: none;
+  }
+  html:not(.contrast-high) body:has([data-emerald-portal]) :is(.app-sidebar, .app-topbar, .emerald-mobile-nav) :focus-visible {
+    outline: 2px solid var(--emerald-accent);
+    outline-offset: 2px;
   }
   html:not(.contrast-high) body:has([data-emerald-portal]) .emerald-wordmark {
     color: var(--emerald-accent);
