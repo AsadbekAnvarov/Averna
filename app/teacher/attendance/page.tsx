@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +11,8 @@ import { AccountNotice } from "@/components/account-notice";
 import { TeacherHeader } from "@/components/teacher/teacher-header";
 import { QrCheckin } from "@/components/qr-checkin";
 import { PageHeader } from "@/components/ui/page-header";
+import { attendanceDay, lessonDate, lessonGroup, lessonHref, schoolToday } from "@/lib/teacher/lesson-context";
+import { fillUnmarkedPresent, saveAttendance } from "./actions";
 
 const STATUSES = ["PRESENT", "ABSENT", "LATE", "EXCUSED"] as const;
 
@@ -22,97 +23,8 @@ const STATUS_STYLE: Record<(typeof STATUSES)[number], string> = {
   EXCUSED: "has-[:checked]:bg-averna-cyan/25 has-[:checked]:text-averna-cyan has-[:checked]:border-averna-cyan/60",
 };
 
-/** Today's YYYY-MM-DD in Fergana / Tashkent (UTC+5), never drifting on UTC midnight. */
-function ferganaToday(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Tashkent",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-function safeDateStr(raw: string | undefined | null): string {
-  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : ferganaToday();
-}
-
-async function saveAttendance(formData: FormData) {
-  "use server";
-  const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-  const teacher = await db.teacher.findUnique({ where: { userId: session.user.id } });
-  if (!teacher) return;
-
-  const groupId = String(formData.get("groupId") ?? "");
-  const dateStr = safeDateStr(String(formData.get("date") ?? ""));
-
-  const group = await db.group.findFirst({
-    where: { id: groupId, teacherId: teacher.id },
-    include: { students: { select: { id: true } } },
-  });
-  if (!group) return;
-
-  const dayStart = new Date(`${dateStr}T00:00:00`);
-  const dayEnd = new Date(`${dateStr}T23:59:59`);
-
-  const rows = group.students.map((s) => ({
-    studentId: s.id,
-    groupId,
-    teacherId: teacher.id,
-    date: dayStart,
-    status: String(formData.get(`status_${s.id}`) || "PRESENT"),
-  }));
-
-  // Single atomic transaction instead of N sequential inserts
-  await db.$transaction([
-    db.attendance.deleteMany({
-      where: { groupId, date: { gte: dayStart, lte: dayEnd } },
-    }),
-    ...(rows.length > 0 ? [db.attendance.createMany({ data: rows })] : []),
-  ]);
-
-  revalidatePath("/teacher/attendance");
-  redirect(`/teacher/attendance?group=${groupId}&date=${dateStr}&saved=1`);
-}
-
-async function markAllPresent(formData: FormData) {
-  "use server";
-  const session = await auth();
-  if (!session?.user) redirect("/auth/signin");
-  const teacher = await db.teacher.findUnique({ where: { userId: session.user.id } });
-  if (!teacher) return;
-
-  const groupId = String(formData.get("groupId") ?? "");
-  const dateStr = safeDateStr(String(formData.get("date") ?? ""));
-
-  const group = await db.group.findFirst({
-    where: { id: groupId, teacherId: teacher.id },
-    include: { students: { select: { id: true } } },
-  });
-  if (!group) return;
-
-  const dayStart = new Date(`${dateStr}T00:00:00`);
-  const dayEnd = new Date(`${dateStr}T23:59:59`);
-
-  const rows = group.students.map((s) => ({
-    studentId: s.id,
-    groupId,
-    teacherId: teacher.id,
-    date: dayStart,
-    status: "PRESENT",
-  }));
-
-  await db.$transaction([
-    db.attendance.deleteMany({ where: { groupId, date: { gte: dayStart, lte: dayEnd } } }),
-    ...(rows.length > 0 ? [db.attendance.createMany({ data: rows })] : []),
-  ]);
-
-  revalidatePath("/teacher/attendance");
-  redirect(`/teacher/attendance?group=${groupId}&date=${dateStr}&saved=1`);
-}
-
 export default async function TeacherAttendancePage(props: {
-  searchParams: Promise<{ group?: string; date?: string; saved?: string }>;
+  searchParams: Promise<{ group?: string; date?: string; outcome?: string }>;
 }) {
   const searchParams = (await props.searchParams) ?? {};
   const session = await auth();
@@ -145,19 +57,20 @@ export default async function TeacherAttendancePage(props: {
   }
 
   const groups = teacher.groups;
-  const selected = groups.find((g) => g.id === searchParams.group) ?? groups[0];
-  const selectedDate = safeDateStr(searchParams.date);
+  const selected = lessonGroup(groups, searchParams.group);
+  const today = schoolToday();
+  const selectedDate = searchParams.date === undefined ? today : lessonDate(searchParams.date);
+  const editable = !!selectedDate && selectedDate <= today;
 
   let dayStatus: Record<string, string> = {};
   let rates: Record<string, { present: number; total: number }> = {};
 
-  if (selected) {
-    const dayStart = new Date(`${selectedDate}T00:00:00`);
-    const dayEnd = new Date(`${selectedDate}T23:59:59`);
+  if (selected && selectedDate) {
     const [existing, all] = await Promise.all([
       db.attendance.findMany({
-        where: { groupId: selected.id, date: { gte: dayStart, lte: dayEnd } },
+        where: { groupId: selected.id, date: attendanceDay(selectedDate) },
         select: { studentId: true, status: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
       db.attendance.findMany({
         where: { groupId: selected.id },
@@ -184,14 +97,17 @@ export default async function TeacherAttendancePage(props: {
           icon={ClipboardCheck}
           iconClassName="text-averna-neon"
           title="Attendance Journal"
-          subtitle="Fast atomic roll call for each lesson (Fergana timezone)."
+          subtitle="Record attendance for your group in Fergana time."
         />
 
-        {searchParams.saved && (
+        {selected && selectedDate && searchParams.outcome === "saved" && (
           <div role="status" className="mb-5 flex items-center gap-2 p-3 rounded-xl bg-averna-neon/10 border border-averna-neon/30 text-averna-neon text-sm">
             <CheckCircle2 className="h-4 w-4 shrink-0" /> Attendance saved for {selectedDate}!
           </div>
         )}
+
+        {searchParams.outcome === "changed" && <p role="alert" className="mb-4 text-sm text-amber-300">Attendance changed while this form was open. No edits from this submission were saved. Check the latest marks and try again.</p>}
+        {searchParams.outcome === "unchanged" && <p role="status" className="mb-4 text-sm text-gray-300">No marks changed.</p>}
 
         {groups.length === 0 ? (
           <Card className="glass border-white/10">
@@ -215,18 +131,22 @@ export default async function TeacherAttendancePage(props: {
                       : "border-white/15 text-gray-300 hover:text-white"
                   }
                 >
-                  <Link href={`/teacher/attendance?group=${g.id}&date=${selectedDate}`}>{g.name}</Link>
+                  <Link href={lessonHref("attendance", g.id, selectedDate ?? today)} aria-current={selected?.id === g.id ? "page" : undefined}>{g.name}</Link>
                 </Button>
               ))}
             </div>
 
-            {selected && (
+            {selected && selectedDate === today && (
               <div className="mb-5">
                 <QrCheckin groupId={selected.id} groupName={selected.name} />
               </div>
             )}
 
-            <Card className="glass border-white/10">
+            {!selected || !selectedDate ? (
+              <p role="alert" className="rounded-xl border border-white/10 p-4 text-sm text-gray-300">
+                This group or date is unavailable. Choose one of your groups to continue.
+              </p>
+            ) : <Card className="glass border-white/10">
               <CardHeader>
                 <CardTitle className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <span className="flex items-center gap-2">
@@ -245,7 +165,7 @@ export default async function TeacherAttendancePage(props: {
               <CardContent>
                 {selected && selected.students.length > 0 ? (
                   <>
-                    {/* Quick toolbar: switch date or mark everyone present in 1 click */}
+                    {/* Switching dates loads that day before any marks can be edited. */}
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
                       <form method="get" action="/teacher/attendance" className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="group" value={selected.id} />
@@ -265,16 +185,24 @@ export default async function TeacherAttendancePage(props: {
                         </Button>
                       </form>
 
-                      <form action={markAllPresent}>
-                        <input type="hidden" name="groupId" value={selected.id} />
-                        <input type="hidden" name="date" value={selectedDate} />
-                        <Button type="submit" size="sm" variant="outline" className="h-9 border-averna-neon/40 text-averna-neon hover:bg-averna-neon/10">
-                          <CheckCircle2 className="mr-1.5 h-4 w-4" /> Mark all present
-                        </Button>
-                      </form>
+                      {editable && selected.students.some(s => !dayStatus[s.id]) && (
+                        <details className="max-w-sm">
+                          <summary className="min-h-9 cursor-pointer py-2 text-sm font-medium text-averna-neon">Fill unmarked as present</summary>
+                          <form action={fillUnmarkedPresent} className="mt-2 space-y-2">
+                            <input type="hidden" name="groupId" value={selected.id} />
+                            <input type="hidden" name="date" value={selectedDate} />
+                            <p className="text-xs text-gray-300">{selected.name} · {selectedDate}. Existing marks will not change. Save any edits in roll call before using this action.</p>
+                            <Button name="confirm" value="yes" type="submit" size="sm" variant="outline" className="min-h-11">
+                              Confirm fill
+                            </Button>
+                          </form>
+                        </details>
+                      )}
                     </div>
 
-                    <form action={saveAttendance} className="space-y-4">
+                    {!editable && <p className="mb-4 text-sm text-gray-300">This lesson is in the future. You can take attendance on the lesson date.</p>}
+
+                    <form key={selected.id + ":" + selectedDate} action={saveAttendance} className="space-y-4">
                       <input type="hidden" name="groupId" value={selected.id} />
                       <input type="hidden" name="date" value={selectedDate} />
 
@@ -282,7 +210,7 @@ export default async function TeacherAttendancePage(props: {
                         {selected.students.map((s, i) => {
                           const rate = rates[s.id];
                           const pct = rate && rate.total > 0 ? Math.round((rate.present / rate.total) * 100) : null;
-                          const cur = dayStatus[s.id] ?? "PRESENT";
+                          const cur = dayStatus[s.id] ?? "";
                           return (
                             <div
                               key={s.id}
@@ -298,11 +226,13 @@ export default async function TeacherAttendancePage(props: {
                                   </p>
                                 )}
                               </div>
-                              <div className="flex gap-1.5 flex-wrap">
+                              <input type="hidden" name={`original_${s.id}`} value={cur} />
+                              {editable ? <fieldset className="flex gap-1.5 flex-wrap">
+                                <legend className="sr-only">Attendance for {s.user.name ?? "Student"}</legend>
                                 {STATUSES.map((st) => (
                                   <label
                                     key={st}
-                                    className={`cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-gray-300 transition-colors ${STATUS_STYLE[st]}`}
+                                    className={`cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-gray-300 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white ${STATUS_STYLE[st]}`}
                                   >
                                     <input
                                       type="radio"
@@ -314,25 +244,25 @@ export default async function TeacherAttendancePage(props: {
                                     {st.charAt(0) + st.slice(1).toLowerCase()}
                                   </label>
                                 ))}
-                              </div>
+                              </fieldset> : <span className="text-xs text-gray-400">{cur || "Unmarked"}</span>}
                             </div>
                           );
                         })}
                       </div>
 
-                      <Button
+                      {editable && <Button
                         type="submit"
                         className="w-full min-h-11 bg-averna-primary hover:bg-averna-light text-white font-semibold"
                       >
                         <CheckCircle2 className="mr-2 h-4 w-4" /> Save Attendance ({selectedDate})
-                      </Button>
+                      </Button>}
                     </form>
                   </>
                 ) : (
                   <p className="text-gray-400 text-sm">No students in this group yet.</p>
                 )}
               </CardContent>
-            </Card>
+            </Card>}
           </>
         )}
       </main>

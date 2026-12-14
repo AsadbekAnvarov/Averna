@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck } from "lucide-react";
-import type { Viewer } from "@/lib/access";
-import { pendingReviewSummary } from "@/lib/review/queue";
+import type { PendingReviewSummary } from "@/lib/review/queue";
 import { queueHref, reviewHref } from "@/lib/review/filters";
 import { formatBand } from "@/lib/review/scoring";
 import { timeAgo } from "@/lib/utils";
@@ -12,14 +11,16 @@ import { DASH_CARD } from "@/components/ui/dash-row";
  * "Reviews waiting" — a compact card for the teacher dashboard: how many
  * Writing / Speaking attempts wait for the teacher's band (last 30 days) and
  * the first three in queue order (homework and mock first, then oldest).
- * Server component: <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
+ * Receives the same summary as the dashboard attention bar.
  */
-export async function PendingReviewsCard({ viewer }: { viewer: Viewer }) {
-  const s = await pendingReviewSummary(viewer, 3).catch((e: unknown) => {
-    console.error("PendingReviewsCard failed:", e);
-    return null;
-  });
-  if (!s) return null;
+export async function PendingReviewsCard({ summary }: { summary: Promise<PendingReviewSummary | null> }) {
+  const s = await summary;
+  if (!s || s.noTeacherProfile) return (
+    <section className={`${DASH_CARD} glass p-5`} aria-label="Reviews waiting">
+      <p className="text-sm text-gray-300">The review count is unavailable.</p>
+      <Link href={queueHref()} className="mt-2 inline-flex min-h-11 items-center underline">Open the review queue</Link>
+    </section>
+  );
 
   const total = s.total;
   return (
@@ -37,7 +38,7 @@ export async function PendingReviewsCard({ viewer }: { viewer: Viewer }) {
       </div>
 
       {total === 0 ? (
-        <p className="mt-3 text-sm text-averna-neon">✓ No Writing or Speaking attempts are waiting for your review.</p>
+        <p className="mt-3 text-sm text-averna-neon">✓ No Writing or Speaking attempts from the last 30 days are waiting for review.</p>
       ) : (
         <>
           <p className="mt-1 text-xs text-gray-400">
@@ -61,7 +62,7 @@ export async function PendingReviewsCard({ viewer }: { viewer: Viewer }) {
                     <span className="mt-0.5 flex items-center gap-2 text-xs text-gray-400">
                       {r.source !== "practice" && <SourceBadge source={r.source} title={r.homeworkTitle} />}
                       <span className="truncate">
-                        AI {formatBand(r.aiBand)} · {timeAgo(r.submittedAt)}
+                        Initial band {formatBand(r.aiBand)} · {timeAgo(r.submittedAt)}
                       </span>
                     </span>
                   </span>

@@ -14,23 +14,27 @@ import { AccountNotice } from "@/components/account-notice";
 import { TeacherHeader } from "@/components/teacher/teacher-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/utils";
+import { lessonDate, lessonGroup, lessonHref, schoolToday } from "@/lib/teacher/lesson-context";
 
 async function addLesson(formData: FormData) {
   "use server";
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
+  if (session.user.role !== "TEACHER") return;
   const teacher = await db.teacher.findUnique({
     where: { userId: session.user.id },
     include: { groups: { select: { id: true } } },
   });
   if (!teacher) return;
 
-  const groupId = formData.get("groupId") as string;
-  const topic = (formData.get("topic") as string)?.trim();
-  const notes = (formData.get("notes") as string)?.trim();
-  const dateStr = formData.get("date") as string;
+  const groupId = formData.get("groupId");
+  const rawTopic = formData.get("topic");
+  const rawNotes = formData.get("notes");
+  const topic = typeof rawTopic === "string" ? rawTopic.trim() : "";
+  const notes = typeof rawNotes === "string" ? rawNotes.trim() : "";
+  const date = lessonDate(formData.get("date"));
 
-  if (!groupId || !topic) return;
+  if (typeof groupId !== "string" || !groupId || !topic || !date || date > schoolToday()) return;
   if (!teacher.groups.some((g) => g.id === groupId)) return;
 
   await db.lessonLog.create({
@@ -39,16 +43,16 @@ async function addLesson(formData: FormData) {
       groupId,
       topic,
       notes: notes || null,
-      date: dateStr ? new Date(dateStr) : new Date(),
+      date: new Date(date + "T00:00:00.000Z"),
     },
   });
   revalidatePath("/teacher/lessons");
-  redirect(`/teacher/lessons?group=${groupId}&saved=1`);
+  redirect(lessonHref("lessons", groupId, date, { saved: "1" }));
 }
 
 export default async function LessonLogPage(
   props: {
-    searchParams: Promise<{ group?: string; saved?: string }>;
+    searchParams: Promise<{ group?: string; date?: string; saved?: string }>;
   }
 ) {
   const searchParams = (await props.searchParams) ?? {};
@@ -66,7 +70,9 @@ export default async function LessonLogPage(
   }
 
   const groups = teacher.groups;
-  const selected = groups.find((g) => g.id === searchParams.group) ?? groups[0];
+  const selected = lessonGroup(groups, searchParams.group);
+  const today = schoolToday();
+  const date = searchParams.date === undefined ? today : lessonDate(searchParams.date);
 
   const lessons = selected
     ? await db.lessonLog.findMany({
@@ -76,7 +82,6 @@ export default async function LessonLogPage(
       })
     : [];
 
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" });
 
   return (
     <div className="min-h-screen premium-gradient">
@@ -87,10 +92,10 @@ export default async function LessonLogPage(
           icon={BookOpen}
           iconClassName="text-averna-cyan"
           title={<>Lesson <span className="neon-text-cyan">Log</span></>}
-          subtitle="Record what you covered each lesson — handy for revision and parents."
+          subtitle="Record what your group covered and find previous lesson notes."
         />
 
-        {searchParams.saved && (
+        {selected && date && searchParams.saved && (
           <div className="mb-6 p-3 rounded-lg bg-averna-neon/10 border border-averna-neon/30 text-averna-neon">✓ Lesson saved!</div>
         )}
 
@@ -100,19 +105,30 @@ export default async function LessonLogPage(
           <>
             <div className="flex flex-wrap gap-2 mb-6">
               {groups.map((g) => (
-                <Link key={g.id} href={`/teacher/lessons?group=${g.id}`}>
-                  <Button size="sm" variant={selected?.id === g.id ? "default" : "outline"}
-                    className={selected?.id === g.id ? "neon-button bg-averna-primary" : "border-averna-cyan/40 text-averna-cyan"}>
-                    {g.name}
-                  </Button>
-                </Link>
+                <Button key={g.id} asChild size="sm" variant={selected?.id === g.id ? "default" : "outline"}
+                  className={selected?.id === g.id ? "neon-button bg-averna-primary" : "border-averna-cyan/40 text-averna-cyan"}>
+                  <Link href={lessonHref("lessons", g.id, date ?? today)} aria-current={selected?.id === g.id ? "page" : undefined}>{g.name}</Link>
+                </Button>
               ))}
             </div>
 
+            {!selected || !date ? (
+              <p role="alert" className="mb-6 rounded-lg border border-white/10 p-4 text-sm text-gray-300">
+                This group or date is unavailable. Choose one of your groups to continue.
+              </p>
+            ) : date > today ? (
+              <div className="mb-6 rounded-lg border border-white/10 p-4">
+                <h2 className="font-semibold">{selected.name} · {date}</h2>
+                <p className="mt-1 text-sm text-gray-300">This lesson is in the future. You can add a log entry on the lesson date.</p>
+              </div>
+            ) : (
             <Card className="glass border-averna-cyan/30 mb-6">
-              <CardHeader><CardTitle className="flex items-center gap-2 text-averna-cyan"><Plus className="h-5 w-5" /> Add Lesson Entry</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-averna-cyan"><Plus className="h-5 w-5" /> Add Lesson Entry</CardTitle>
+                <p className="text-sm text-gray-300">{selected.name} · {date}</p>
+              </CardHeader>
               <CardContent>
-                <form action={addLesson} className="space-y-4">
+                <form key={selected.id + ":" + date} action={addLesson} className="space-y-4">
                   <input type="hidden" name="groupId" value={selected?.id} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -121,7 +137,7 @@ export default async function LessonLogPage(
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="date">Date</Label>
-                      <Input id="date" name="date" type="date" defaultValue={today} className="bg-background/50" />
+                      <Input id="date" name="date" type="date" defaultValue={date} max={today} className="bg-background/50" required />
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -132,9 +148,9 @@ export default async function LessonLogPage(
                   <Button type="submit" className="w-full neon-button bg-averna-primary hover:bg-averna-light">Save Lesson</Button>
                 </form>
               </CardContent>
-            </Card>
+            </Card>)}
 
-            <Card className="glass border-averna-purple/30">
+            {selected && <Card className="glass border-averna-purple/30">
               <CardHeader><CardTitle className="text-averna-purple">History — {selected?.name}</CardTitle></CardHeader>
               <CardContent>
                 {lessons.length === 0 ? (
@@ -155,7 +171,7 @@ export default async function LessonLogPage(
                   </div>
                 )}
               </CardContent>
-            </Card>
+            </Card>}
           </>
         )}
       </div>

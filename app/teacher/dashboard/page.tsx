@@ -36,6 +36,7 @@ import { TeacherTwinSection } from "@/components/teacher/teacher-twin-section";
 import { TodayPanel } from "@/components/teacher/today-panel";
 import { GradingInbox } from "@/components/teacher/grading-inbox";
 import { PendingReviewsCard } from "@/components/review/pending-reviews-card";
+import { pendingReviewSummary } from "@/lib/review/queue";
 import { GroupPulse } from "@/components/teacher/group-pulse";
 import { TopClassMistakes } from "@/components/teacher/top-class-mistakes";
 import { GroupBroadcast } from "@/components/teacher/group-broadcast";
@@ -89,6 +90,7 @@ export default async function TeacherDashboard({ searchParams }: {
     );
   }
 
+  const reviews = pendingReviewSummary({ id: session.user.id, role: session.user.role }, 3).catch(() => null);
   const totalStudents = teacher.groups.reduce((sum, group) => sum + group._count.students, 0);
   const totalHomework = teacher._count.homework;
 
@@ -120,16 +122,6 @@ export default async function TeacherDashboard({ searchParams }: {
       ring: "ring-averna-purple/30",
       glow: "from-averna-purple/15",
       iconBg: "bg-averna-purple/15 text-averna-purple",
-    },
-    {
-      label: "Pending Grading",
-      href: pendingGrading > 0 ? "/teacher/homework" : "/teacher/reviews",
-      value: pendingGrading,
-      icon: CheckSquare,
-      accent: "text-amber-400",
-      ring: "ring-amber-400/30",
-      glow: "from-amber-400/15",
-      iconBg: "bg-amber-400/15 text-amber-400",
     },
   ];
 
@@ -185,7 +177,7 @@ export default async function TeacherDashboard({ searchParams }: {
   ];
 
   const statCards = (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+    <div className="grid grid-cols-2 gap-3 sm:gap-5">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
@@ -323,7 +315,7 @@ export default async function TeacherDashboard({ searchParams }: {
         {/* What needs attention today: work counts, then the students who need a hand (idea 10). */}
         <div className="mb-4">
           <Suspense fallback={<div className="h-10" />}>
-            <TeacherAttentionBar toGrade={pendingGrading} userId={session.user.id} />
+            <TeacherAttentionBar toGrade={pendingGrading} userId={session.user.id} reviews={reviews} />
           </Suspense>
         </div>
         <div className="mb-6">
@@ -357,7 +349,7 @@ export default async function TeacherDashboard({ searchParams }: {
                       <GradingInbox teacherId={teacher.id} total={pendingGrading} />
                     </Suspense>
                     <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                      <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
+                      <PendingReviewsCard summary={reviews} />
                     </Suspense>
                     <div className="lg:col-span-2">
                       <GroupBroadcast groups={groupOptions} />
