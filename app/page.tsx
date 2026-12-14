@@ -1,30 +1,71 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
-import { ArrowRight, BarChart3, CalendarCheck, Check, Gift, MessagesSquare, MonitorCheck } from "lucide-react";
-import { Logo } from "@/components/logo";
-import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang } from "@/components/landing/copy";
-import { LangSwitch } from "@/components/landing/lang-switch";
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarCheck,
+  Check,
+  Download,
+  Gift,
+  PenLine,
+  MessagesSquare,
+  Monitor,
+  MonitorCheck,
+} from "lucide-react";
+import { PublicHeader, PublicFooter, CentreContacts } from "@/components/landing/public-shell";
+import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang, type LandingLang } from "@/components/landing/copy";
+import { TRY_COPY } from "@/components/landing/try-copy";
+import { TrialForm } from "@/components/landing/trial-form";
 import { getLandingStats } from "@/lib/landing-stats";
 
-/**
- * Public home page (Averna 2.0).
- *
- * One clear message — the first lesson is free — with sign-in for existing
- * students one tap away. (The trial request form, components/landing/trial-form.tsx,
- * is switched off for now; drop it back into the #trial card to re-enable.) Uzbek by default, Russian and English on the switch
- * (cookie, else the browser's language). Numbers come from the database and
- * are only shown when they are real (lib/landing-stats.ts). Calm single-hue
- * design on the shared app canvas; semantic colours keep both themes right.
- */
-// Prefer the configured primary domain rather than deployment aliases in search.
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+const DESKTOP_RELEASES = "https://github.com/AsadbekAnvarov/averna-desktop/releases/latest";
+const DESKTOP_WIN_URL = "https://github.com/AsadbekAnvarov/averna-desktop/releases/download/v1.1.0/Averna-Setup-1.1.0.exe";
+const DESKTOP_MAC_URL = "https://github.com/AsadbekAnvarov/averna-desktop/releases/download/v1.1.0/Averna-Mac-arm64-1.1.0.dmg";
+
+const META: Record<LandingLang, { title: string; description: string; locale: string }> = {
+  uz: {
+    title: "Averna — Fargʻonadagi IELTS oʻquv markazi",
+    description: LANDING_COPY.uz.about.description,
+    locale: "uz_UZ",
+  },
+  ru: {
+    title: "Averna — IELTS-центр в Фергане",
+    description: LANDING_COPY.ru.about.description,
+    locale: "ru_RU",
+  },
+  en: {
+    title: "Averna — IELTS Learning Centre in Fergana",
+    description: LANDING_COPY.en.about.description,
+    locale: "en_US",
+  },
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const lang = pickLandingLang(cookieStore.get(LANDING_LANG_COOKIE)?.value, headerList.get("accept-language"));
+  const m = META[lang];
+  return {
+    title: { absolute: m.title },
+    description: m.description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: "Averna Learning Centre",
+      title: m.title,
+      description: m.description,
+      locale: m.locale,
+      alternateLocale: Object.values(META).map((x) => x.locale).filter((l) => l !== m.locale),
+    },
+    twitter: { card: "summary_large_image", title: m.title, description: m.description },
+  };
+}
 
 export default async function HomePage() {
   const [cookieStore, headerList, stats] = await Promise.all([cookies(), headers(), getLandingStats()]);
   const lang = pickLandingLang(cookieStore.get(LANDING_LANG_COOKIE)?.value, headerList.get("accept-language"));
   const t = LANDING_COPY[lang];
-  const year = new Date().getFullYear();
 
   const featureIcons = [MonitorCheck, MessagesSquare, CalendarCheck, BarChart3];
   const statItems = [
@@ -35,62 +76,69 @@ export default async function HomePage() {
 
   return (
     <div lang={lang} className="min-h-screen">
-      {/* Top bar */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/50" aria-label="Averna">
-          <Logo size={36} showText={false} />
-          <span className="text-lg font-semibold tracking-tight text-ink">Averna</span>
-        </Link>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <LangSwitch current={lang} />
-          <Link
-            href="/auth/signin"
-            className="hidden min-h-10 items-center rounded-full border border-line-strong px-4 text-sm font-medium text-ink transition-colors hover:border-brand-ink/50 sm:inline-flex"
-          >
-            {t.nav.signIn}
-          </Link>
-        </div>
-      </header>
-
+      <PublicHeader lang={lang} />
       <main>
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-4 pb-12 pt-14 text-center sm:px-6 sm:pb-16 sm:pt-20">
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand-ink/25 bg-brand/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-ink" aria-hidden="true" />
-            {t.hero.eyebrow}
-          </p>
-          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-            {t.hero.titleLead} <span className="text-brand-ink">{t.hero.titleAccent}</span>
-            {t.hero.titleTail ? ` ${t.hero.titleTail}` : ""}
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <a
-              href="#trial"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white shadow-[0_8px_24px_-10px_rgb(var(--c-averna-primary)/0.8)] transition-[filter,transform] hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              {t.hero.ctaPrimary}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <Link
-              href="/auth/signin"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-6 text-base font-medium text-ink transition-colors hover:border-brand-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/50"
-            >
-              {t.hero.ctaSecondary}
-            </Link>
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
+          <div className="min-w-0">
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink-muted">
+              <span className="h-px w-8 bg-amber-400" aria-hidden="true" />
+              Averna Learning Centre
+            </p>
+            <h1 aria-label={`${t.hero.titleLead} ${t.hero.titleAccent}`} className="mt-5 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl xl:text-6xl">
+              {t.hero.titleLead}{" "}<span className="text-brand-ink">{t.hero.titleAccent}</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
+            <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+              <a href="#trial"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                {t.hero.ctaPrimary}
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </a>
+              <Link href="/try" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
+                {TRY_COPY[lang].link}
+              </Link>
+            </div>
           </div>
+
+          {/* A synthetic teaching example, never a student's answer or score. */}
+          <figure className="min-w-0 overflow-hidden rounded-3xl border border-line-strong bg-white/[0.025]">
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 sm:px-7">
+              <span lang="en" className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                <PenLine className="size-4 text-brand-ink" aria-hidden="true" /> Writing · Task 1
+              </span>
+              <span className="text-xs font-medium text-ink-muted">{t.sample.title}</span>
+            </figcaption>
+            <div className="space-y-5 p-5 sm:p-7">
+              <div className="grid gap-2 text-xs font-medium tabular-nums text-ink-soft" aria-hidden="true">
+                <div className="flex items-center gap-3"><span>2019</span><span className="h-2 w-1/3 rounded-full bg-amber-400" />20%</div>
+                <div className="flex items-center gap-3"><span>2024</span><span className="h-2 w-7/12 rounded-full bg-brand-ink" />35%</div>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-ink-muted">{t.sample.before}</p>
+                <p lang="en" className="mt-1 text-base text-ink">The share of online sales <span className="border-b-2 border-amber-400/70">increased a lot</span>.</p>
+                <p className="mt-3 border-l-2 border-amber-400/70 pl-3 text-sm leading-relaxed text-ink-soft">{t.sample.why}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">{t.sample.after}</p>
+                <p lang="en" className="mt-1 text-base leading-relaxed text-ink">The share of online sales rose <strong>from 20% in 2019 to 35% in 2024</strong>.</p>
+              </div>
+              <p className="border-t border-line pt-4 text-sm leading-relaxed text-ink-soft">
+                <span className="font-semibold text-ink">{t.sample.task}: </span>{t.sample.next}
+              </p>
+            </div>
+          </figure>
         </section>
 
         {/* Honest numbers */}
-        <section aria-label="Averna" className="mx-auto max-w-4xl px-4 sm:px-6">
-          <dl className={`grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line glass sm:divide-x sm:divide-y-0 ${statItems.length === 3 ? "sm:grid-cols-3" : statItems.length === 2 ? "sm:grid-cols-2" : ""}`}>
+        <section aria-label="Averna" className="mx-auto max-w-6xl px-4 sm:px-6">
+          <ul className={`grid grid-cols-1 divide-y divide-line border-y border-line sm:divide-x sm:divide-y-0 ${statItems.length === 3 ? "sm:grid-cols-3" : statItems.length === 2 ? "sm:grid-cols-2" : ""}`}>
             {statItems.map((s) => (
-              <div key={s.label} className="flex flex-col items-center px-5 py-5 text-center">
-                <dt className="order-2 mt-1 text-sm text-ink-muted">{s.label}</dt>
-                <dd className="order-1 text-3xl font-bold tabular-nums tracking-tight text-ink">{s.value}</dd>
-              </div>
+              <li key={s.label} className="flex flex-col items-center px-5 py-5 text-center">
+                <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">{s.value}</span>
+                <span className="mt-1 text-sm text-ink-muted">{s.label}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         {/* Features */}
@@ -114,9 +162,15 @@ export default async function HomePage() {
           </ul>
         </section>
 
-        {/* How it starts + free first lesson */}
-        <section id="trial" className="mx-auto max-w-6xl scroll-mt-6 px-4 pb-20 sm:px-6" aria-labelledby="steps-title">
+        {/* How it starts + real free trial booking form */}
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20" aria-labelledby="trial-title">
           <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
+            <div id="trial" tabIndex={-1} className="relative min-w-0 scroll-mt-6 rounded-2xl border border-line-strong bg-white/[0.025] p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:p-7">
+              <h2 id="trial-title" className="text-xl font-bold text-ink sm:text-2xl">{t.form.title}</h2>
+              <p className="mb-6 mt-1.5 text-sm leading-relaxed text-ink-muted">{t.form.subtitle}</p>
+              <TrialForm copy={t.form} />
+              <CentreContacts lang={lang} />
+            </div>
             <div>
               <h2 id="steps-title" className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {t.steps.title}
@@ -134,49 +188,69 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ol>
+
+              <div className="mt-8 rounded-2xl border border-line glass p-5">
+                <div className="flex items-center gap-2.5">
+                  <Gift className="h-5 w-5 text-brand-ink" aria-hidden="true" />
+                  <h3 className="font-semibold text-ink">{t.free.title}</h3>
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{t.free.body}</p>
+                <ul className="mt-4 space-y-2">
+                  {t.free.points.map((p) => (
+                    <li key={p} className="flex items-start gap-2.5 text-sm text-ink">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            <div className="glass relative rounded-2xl border border-line p-6 sm:p-8">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand-ink">
-                <Gift className="h-5 w-5" aria-hidden="true" />
+          </div>
+        </section>
+
+        {/* Averna Desktop App download block */}
+        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6" aria-labelledby="desktop-title">
+          <div className="glass rounded-2xl border border-line p-6 sm:p-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-ink/25 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand-ink">
+                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.desktop.badge}
               </span>
-              <h2 className="mt-4 text-xl font-bold text-ink sm:text-2xl">{t.free.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t.free.body}</p>
-              <ul className="mt-5 space-y-3">
-                {t.free.points.map((p) => (
-                  <li key={p} className="flex items-start gap-3 text-sm text-ink">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/auth/signin"
-                className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 sm:w-auto"
+              <h2 id="desktop-title" className="mt-3 text-xl font-bold text-ink sm:text-2xl">
+                {t.desktop.title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{t.desktop.body}</p>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-3 lg:max-w-sm">
+              <a
+                href={DESKTOP_WIN_URL}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-[filter] hover:brightness-110"
               >
-                {t.free.cta}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t.desktop.winBtn}
+              </a>
+              <a
+                href={DESKTOP_MAC_URL}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-ink/50"
+              >
+                <Download className="h-4 w-4 text-brand-ink" aria-hidden="true" />
+                {t.desktop.macBtn}
+              </a>
+              <a
+                href={DESKTOP_RELEASES}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-ink-muted hover:text-ink underline-offset-4 hover:underline"
+              >
+                {t.desktop.allReleases}
+              </a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-ink-subtle sm:flex-row sm:px-6">
-          <p>
-            © {year} Averna Learning Centre. {t.footer.rights}
-          </p>
-          <nav className="flex gap-5">
-            <Link href="/about" className="hover:text-ink">
-              {t.nav.about}
-            </Link>
-            <Link href="/auth/signin" className="hover:text-ink">
-              {t.nav.signIn}
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <PublicFooter lang={lang} />
     </div>
   );
 }

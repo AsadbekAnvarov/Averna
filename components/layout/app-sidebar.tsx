@@ -46,7 +46,7 @@ function hasTabBar(role: string | undefined): role is "STUDENT" | "TEACHER" | "A
 }
 
 function isPublicRoute(pathname: string): boolean {
-  return pathname === "/" || pathname.startsWith("/auth/") || pathname.startsWith("/about");
+  return pathname === "/" || pathname === "/try" || pathname.startsWith("/auth/") || pathname.startsWith("/about");
 }
 
 /**

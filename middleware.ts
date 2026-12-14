@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { authConfig } from "@/lib/auth.config";
+import { HTML_LANG_HEADER, LANDING_LANG_COOKIE, pickLandingLang } from "@/lib/landing-lang";
 
 // Edge-safe NextAuth instance (no Prisma / bcrypt imported here).
 const { auth } = NextAuth(authConfig);
@@ -11,9 +12,19 @@ function isPublicPath(pathname: string): boolean {
   // NOTE: the landing page "/" must be matched EXACTLY — using startsWith("/")
   // would match every path and disable auth protection for the whole app.
   return (
-    pathname === "/" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || pathname === "/sw.js" || pathname === "/sw-routes.js" || pathname === "/offline.html" || pathname === "/manifest.webmanifest" ||
+    pathname === "/" || pathname === "/try" || pathname === "/opengraph-image" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || pathname === "/sw.js" || pathname === "/sw-routes.js" || pathname === "/offline.html" || pathname === "/manifest.webmanifest" ||
     PUBLIC_PREFIXES.some((route) => pathname === route || pathname.startsWith(route + "/"))
   );
+}
+
+function next(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  if (path !== "/" && path !== "/about" && path !== "/try" && !path.startsWith("/auth/")) {
+    return NextResponse.next();
+  }
+  const headers = new Headers(req.headers);
+  headers.set(HTML_LANG_HEADER, pickLandingLang(req.cookies.get(LANDING_LANG_COOKIE)?.value, req.headers.get("accept-language")));
+  return NextResponse.next({ request: { headers } });
 }
 
 const authMiddleware = auth((req) => {
@@ -51,7 +62,7 @@ const authMiddleware = auth((req) => {
     }
   }
 
-  return NextResponse.next();
+  return next(req);
 });
 
 /**
@@ -70,7 +81,7 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     console.error("Middleware auth error (failing safe):", error);
     const pathname = req.nextUrl.pathname;
     if (isPublicPath(pathname)) {
-      return NextResponse.next();
+      return next(req);
     }
     const signInUrl = new URL("/auth/signin", req.url);
     signInUrl.searchParams.set("callbackUrl", pathname);

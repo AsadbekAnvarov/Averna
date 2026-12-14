@@ -64,27 +64,41 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }
 
-    const body = await req.json();
-    const { name, personalGoal, phone, nativeLanguage, targetBand, bio } = body;
-
-    // Update user name
-    if (typeof name === "string" && name.trim()) {
-      await db.user.update({
-        where: { id: user.id },
-        data: { name: name.trim() },
-      });
+    const body: unknown = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid profile" }, { status: 400 });
     }
 
-    // Update student-editable profile fields (level is set by admin, not here)
+    // Onboarding submits only the goal and band. Omitted fields are not
+    // edits; an explicit null or empty text clears an optional field.
+    const input = body as Record<string, unknown>;
+    if (input.forUserId !== undefined && input.forUserId !== user.id) {
+      return NextResponse.json({ error: "The signed-in account changed" }, { status: 409 });
+    }
+    const editable = ["personalGoal", "phone", "nativeLanguage", "targetBand", "bio"] as const;
+    const changes: Partial<Record<(typeof editable)[number], string | null>> = {};
+    for (const field of editable) {
+      if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
+      const value = input[field];
+      if (value !== null && typeof value !== "string") {
+        return NextResponse.json({ error: "Invalid profile field" }, { status: 400 });
+      }
+      changes[field] = value?.trim() || null;
+    }
+
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    if (!name && Object.keys(changes).length === 0) {
+      return NextResponse.json({ error: "No editable fields" }, { status: 400 });
+    }
+
+    // Nested write: a profile edit and its display name succeed or fail together.
     await db.student.update({
       where: { id: student.id },
       data: {
-        personalGoal: personalGoal || null,
-        phone: phone || null,
-        nativeLanguage: nativeLanguage || null,
-        targetBand: targetBand || null,
-        bio: bio || null,
+        ...changes,
+        ...(name ? { user: { update: { name } } } : {}),
       },
+      select: { id: true },
     });
 
     return NextResponse.json({ success: true });
