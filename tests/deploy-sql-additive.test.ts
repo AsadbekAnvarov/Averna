@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// prisma/sql/deploy.sql runs on EVERY Vercel build (`npm run vercel-build`) against
-// that deployment's DATABASE_URL. A preview can share the production database while
-// the current production code is still running on it, so every statement must be
+// prisma/sql/deploy.sql runs on Vercel production builds (`npm run vercel-build`) against
+// that deployment's DATABASE_URL. Previously deployed code can still be serving
+// while production builds, so every statement must be
 // additive and idempotent, and every column added to an existing table must be
 // nullable or have a DEFAULT (old code inserts rows without the new columns).
 
