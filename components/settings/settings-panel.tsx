@@ -4,13 +4,13 @@ import { AMBIANCE_KEY, SEASONAL_KEY, decorOn } from "@/components/dashboard/deco
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
 import {
-  Check, Eye, EyeOff, Type, Snowflake, LogOut, Volume2, Music, Moon, Sun, Palette, Sparkles, Play, Headphones,
+  Check, Eye, EyeOff, Type, Snowflake, LogOut, Volume2, Music, Moon, Sun, Palette, Sparkles, Play, Pause, Headphones,
   Glasses, AlignJustify, Contrast, Ruler, Languages, BookOpenText,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useSound } from "@/components/audio/sound-provider";
-import { UI_PACKS, SCENES } from "@/components/audio/sound-engine";
+import { UI_PACKS, SCENES, SOUND_ROOT } from "@/components/audio/sound-library";
 import { useComfortPrefs } from "@/components/comfort/use-comfort-prefs";
 import { primeStudentLevel } from "@/components/l1/use-l1";
 import { SettingsGroup } from "@/components/settings/settings-group";
@@ -54,7 +54,9 @@ export function SettingsPanel({
   account?: ReactNode;
 } = {}) {
   const { mode, setMode } = useTheme();
-  const { prefs, setPrefs, preview } = useSound();
+  const { prefs, setPrefs, preview, playback, previewFailed, playAmbient, pauseAmbient } = useSound();
+  const activeScene = SCENES.find((scene) => scene.key === prefs.scene)!;
+  const operating = playback === "playing" || playback === "loading";
   const { prefs: comfortPrefs, update: updateComfort } = useComfortPrefs();
   const comfort = comfortPrefs ?? DEFAULT_PREFS;
   const [focus, setFocus] = useState(false);
@@ -121,12 +123,6 @@ export function SettingsPanel({
     setAmbiance(v);
     saveEffect(AMBIANCE_KEY, v);
     window.dispatchEvent(new Event("averna-ambiance"));
-  };
-
-  const toggleUiSounds = () => {
-    const on = !prefs.ui;
-    setPrefs({ ui: on });
-    if (on) preview("toggle");
   };
 
   return (
@@ -283,7 +279,7 @@ export function SettingsPanel({
           id="sound"
           icon={<Headphones />}
           title="Sound"
-          subtitle="Off by default · generated live, nothing to download"
+          subtitle="Recorded sounds and acoustic music · off by default"
           summary={soundSummary({
             ui: prefs.ui,
             uiPackLabel: UI_PACKS.find((p) => p.key === prefs.uiPack)?.label,
@@ -293,13 +289,13 @@ export function SettingsPanel({
           accent="text-averna-pink"
         >
           {/* Interface sounds */}
-          <div>
+          <div data-no-sound>
             <ToggleRow
               icon={Volume2}
               title="Interface sounds"
-              desc="Soft taps and chimes on buttons"
+              desc="Small recorded taps and chimes for buttons and alerts"
               on={prefs.ui}
-              onChange={toggleUiSounds}
+              onChange={(ui) => setPrefs({ ui })}
               tone="bg-averna-pink/70"
               iconOn="text-averna-pink"
             />
@@ -312,10 +308,7 @@ export function SettingsPanel({
                       type="button"
                       data-no-sound
                       aria-pressed={prefs.uiPack === p.key}
-                      onClick={() => {
-                        setPrefs({ uiPack: p.key });
-                        preview("success", p.key);
-                      }}
+                      onClick={() => setPrefs({ uiPack: p.key })}
                       className={cn(
                         "min-h-11 min-w-0 rounded-xl border px-2 py-2 text-center transition-colors [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-brand-ink",
                         prefs.uiPack === p.key
@@ -332,19 +325,21 @@ export function SettingsPanel({
                   label="Interface volume"
                   value={prefs.uiVolume}
                   onChange={(v) => setPrefs({ uiVolume: v })}
-                  onCommit={() => preview("tap")}
                   onTest={() => preview("notify")}
                 />
+                {previewFailed && (
+                  <p role="status" className="text-sm text-ink-muted">This sample couldn’t play. Check your connection, then try again.</p>
+                )}
               </div>
             )}
           </div>
 
           {/* Ambient atmosphere */}
-          <div>
+          <div data-no-sound>
             <ToggleRow
               icon={Music}
-              title="Ambient atmosphere"
-              desc="Calm background sound for study"
+              title="Study background"
+              desc="Piano, rain and other quiet recordings. Press Play when you want to hear them."
               on={prefs.ambient}
               onChange={(v) => setPrefs({ ambient: v })}
               tone="bg-averna-purple/70"
@@ -360,9 +355,13 @@ export function SettingsPanel({
                         key={s.key}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setPrefs({ scene: s.key })}
+                        onClick={() => {
+                          if (active) return;
+                          setPrefs({ scene: s.key });
+                          if (operating) playAmbient();
+                        }}
                         className={cn(
-                          "flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors",
+                          "flex min-h-12 items-center gap-3 rounded-xl border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-ink",
                           active
                             ? "border-averna-purple/50 bg-averna-purple/10"
                             : "border-white/10 hover:border-white/20"
@@ -374,13 +373,31 @@ export function SettingsPanel({
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
                             {s.label}
-                            {active && <EqualizerBars />}
                           </span>
                           <span className="block text-xs text-ink-muted">{s.desc}</span>
                         </span>
                       </button>
                     );
                   })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-2.5">
+                  <p role="status" className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">
+                    {prefs.ambientVolume === 0 ? "Background muted. Raise the volume to play."
+                      : playback === "loading" ? `Loading ${activeScene.label}…`
+                      : playback === "playing" ? `Playing ${activeScene.label}`
+                      : playback === "paused" ? "Background paused."
+                      : playback === "error" ? "Couldn’t play this recording. Check your connection or try another sound."
+                      : `${activeScene.label} selected. Nothing plays until you press Play.`}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={prefs.ambientVolume === 0}
+                    onClick={operating ? pauseAmbient : playAmbient}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-brand-ink/40 px-3 text-sm font-semibold text-brand-ink hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink disabled:opacity-45"
+                  >
+                    {operating ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+                    {playback === "loading" ? "Cancel" : playback === "playing" ? "Pause" : playback === "error" ? "Try again" : "Play"}
+                  </button>
                 </div>
                 <VolumeSlider
                   label="Ambient volume"
@@ -390,6 +407,9 @@ export function SettingsPanel({
               </div>
             )}
           </div>
+          <p data-no-sound className="px-3 py-2.5 text-xs text-ink-muted sm:px-4">
+            Playback pauses when you leave this tab. <a href={SOUND_ROOT + "credits.txt"} target="_blank" rel="noreferrer" className="font-medium text-brand-ink underline underline-offset-2">Sound credits &amp; licenses</a>
+          </p>
         </SettingsGroup>
 
         {/* Sign out */}
@@ -619,8 +639,8 @@ function ToggleRow({
 }
 
 function VolumeSlider({
-  label, value, onChange, onCommit, onTest,
-}: { label: string; value: number; onChange: (v: number) => void; onCommit?: () => void; onTest?: () => void }) {
+  label, value, onChange, onTest,
+}: { label: string; value: number; onChange: (v: number) => void; onTest?: () => void }) {
   return (
     <div className="flex items-center gap-3">
       <Volume2 className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
@@ -632,8 +652,6 @@ function VolumeSlider({
         aria-label={label}
         value={Math.round(value * 100)}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
-        onPointerUp={onCommit}
-        onKeyUp={onCommit}
         className="averna-range min-w-0 flex-1"
       />
       <span className="w-9 shrink-0 text-right text-xs tabular-nums text-gray-400">{Math.round(value * 100)}%</span>
@@ -643,26 +661,12 @@ function VolumeSlider({
           data-no-sound
           onClick={onTest}
           aria-label="Play a test sound"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-gray-300 hover:border-white/20 hover:text-white sm:h-8 sm:w-8"
+          disabled={value === 0}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 text-ink-muted hover:border-brand-ink/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink disabled:opacity-45"
         >
           <Play className="h-3.5 w-3.5" />
         </button>
       )}
     </div>
-  );
-}
-
-/** Tiny animated "now playing" bars for the active soundscape. */
-function EqualizerBars() {
-  return (
-    <span className="inline-flex h-3 items-end gap-[2px]" aria-label="Playing">
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="w-[3px] rounded-sm bg-averna-purple animate-pulse"
-          style={{ height: `${[60, 100, 40][i]}%`, animationDelay: `${i * 0.2}s` }}
-        />
-      ))}
-    </span>
   );
 }

@@ -11,6 +11,8 @@ const PUBLIC_PREFIXES = ["/auth/signin", "/auth/signup", "/auth/error", "/auth/f
 function isPublicPath(pathname: string): boolean {
   // NOTE: the landing page "/" must be matched EXACTLY — using startsWith("/")
   // would match every path and disable auth protection for the whole app.
+  // Only these versioned, non-personal files may pass through without a session.
+  if (/^\/sound\/studio-v1\/(?:(?:focus|rain|ocean|night|cosmos)\.(?:mp3|ogg)|ui-(?:soft|glass|minimal)\.mp3|credits\.txt)$/.test(pathname)) return true;
   return (
     pathname === "/" || pathname === "/try" || pathname === "/opengraph-image" || pathname === "/robots.txt" || pathname === "/sitemap.xml" || pathname === "/sw.js" || pathname === "/sw-routes.js" || pathname === "/offline.html" || pathname === "/manifest.webmanifest" ||
     PUBLIC_PREFIXES.some((route) => pathname === route || pathname.startsWith(route + "/"))

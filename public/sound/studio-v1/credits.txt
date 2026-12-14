@@ -1,0 +1,39 @@
+Averna Sound Studio — recording credits and licenses
+
+Quiet Piano / After Hours; piano cues in Wood:
+“Salamander Grand Piano V3” (Yamaha C5 recordings) by Alexander Holm,
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+Original: https://archive.org/details/SalamanderGrandPianoV3
+Source used: https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404
+Averna created new pieces and cues with these recordings: selected notes
+and velocities, tuned, arranged, edited, level-matched and encoded them.
+
+Ocean Waves:
+“Oceanwavescrushing.ogg” (recorded at Kalundborg Fjord at Røsnæs) by Luftrum,
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+Source: https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg
+Original recording page: https://freesound.org/people/Luftrum/sounds/48412/
+Excerpted, filtered, level-matched, crossfaded and encoded by Averna.
+
+Soft Rain:
+“rain rws natural 3-23-2019 151am.wav” by Andron827,
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://freesound.org/people/Andron827/sounds/464334/
+Excerpted, filtered, level-matched, crossfaded and encoded by Averna.
+
+Quiet Library:
+“room tone medium quiet library carpeted empty with heavy building ambience
++distant sounds.flac” by kyles,
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://freesound.org/people/kyles/sounds/635727/
+Excerpted, filtered, level-matched, crossfaded and encoded by Averna.
+
+Wood, Glass and Minimal:
+“Tap on Wooden Table” and “Glass Tap” by zembacraftworks,
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+https://freesound.org/people/zembacraftworks/sounds/427393/
+https://freesound.org/people/zembacraftworks/sounds/427389/
+Trimmed, filtered, pitch-varied, level-matched and encoded by Averna.
+
+No third-party streaming or live-generated tones. Credits are not an
+endorsement by the authors.
