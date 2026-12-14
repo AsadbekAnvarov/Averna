@@ -26,18 +26,20 @@ const copy = {
 const focus = "rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink";
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-export function PublicHeader({ lang }: { lang: LandingLang }) {
+export function PublicHeader({ lang, showSignIn = true }: { lang: LandingLang; showSignIn?: boolean }) {
   return (
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] min-[360px]:px-4 sm:px-6">
+    <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] min-[360px]:px-4 sm:px-6">
       <Link href="/" className={`flex min-h-11 min-w-11 items-center gap-1.5 ${focus}`} aria-label="Averna">
         <LogoMark size={28} />
         <span className="text-base font-semibold tracking-tight text-ink sm:text-lg">Averna</span>
       </Link>
       <div className="flex flex-wrap items-center gap-1 sm:gap-4">
         <LangSwitch current={lang} />
-        <Link href="/auth/signin" className={`av-press inline-flex min-h-11 min-w-11 items-center justify-center border border-line-strong px-2 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
-          {LANDING_COPY[lang].nav.signIn}
-        </Link>
+        {showSignIn && (
+          <Link href="/auth/signin" className={`av-press inline-flex min-h-11 min-w-11 items-center justify-center border border-line-strong px-2 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
+            {LANDING_COPY[lang].nav.signIn}
+          </Link>
+        )}
       </div>
     </header>
   );
@@ -69,7 +71,7 @@ export function CentreContacts({ lang }: { lang: LandingLang }) {
   );
 }
 
-export function PublicFooter({ lang, about = false }: { lang: LandingLang; about?: boolean }) {
+export function PublicFooter({ lang, about = false, showSignIn = true }: { lang: LandingLang; about?: boolean; showSignIn?: boolean }) {
   const t = LANDING_COPY[lang];
   return (
     <footer className="border-t border-line">
@@ -101,7 +103,7 @@ export function PublicFooter({ lang, about = false }: { lang: LandingLang; about
           <p>© {new Date().getFullYear()} Averna Learning Centre. {t.footer.rights}</p>
           <div className="flex gap-5">
             <Link href={about ? "/" : "/about"} className={`inline-flex min-h-11 items-center hover:text-ink ${focus}`}>{about ? copy[lang].home : t.nav.about}</Link>
-            <Link href="/auth/signin" className={`inline-flex min-h-11 items-center hover:text-ink ${focus}`}>{t.nav.signIn}</Link>
+            {showSignIn && <Link href="/auth/signin" className={`inline-flex min-h-11 items-center hover:text-ink ${focus}`}>{t.nav.signIn}</Link>}
           </div>
         </div>
       </div>

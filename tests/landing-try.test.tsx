@@ -57,7 +57,7 @@ describe.each(LANDING_LANGS)("public diagnostic in %s", (lang) => {
     expect(screen.getByRole("status").textContent).toContain(t.assessment.confusion);
     expect(screen.getByRole("status").textContent).toContain("1 / 3");
     for (const reason of t.why) expect(screen.getByText(reason)).toBeTruthy();
-    expect(container.querySelector('a[href="/#trial"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/about#trial"]')).toBeTruthy();
     click(t.retry);
     expect((screen.getByRole("button", { name: t.next }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("status")).toBeNull();

@@ -79,7 +79,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
         )}
         {complete && (
           <div className="flex flex-wrap gap-3">
-            <Link href="/#trial" className={primary}>{bookingLabel} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" /></Link>
+            <Link href="/about#trial" className={primary}>{bookingLabel} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" /></Link>
             <button type="button" className={secondary} onClick={() => { setAnswers([]); go(0); }}>
               <RotateCcw aria-hidden="true" className="size-4" /> {t.retry}
             </button>

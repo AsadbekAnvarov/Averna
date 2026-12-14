@@ -1,10 +1,9 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import HomePage from "@/app/page";
+import HomePage, { generateMetadata } from "@/app/page";
 import AboutPage from "@/app/about/page";
 import { LANDING_COPY, LANDING_LANGS } from "@/components/landing/copy";
-import { TRY_COPY } from "@/components/landing/try-copy";
 
 const choice = vi.hoisted(() => ({ lang: "uz" }));
 vi.mock("next/headers", () => ({
@@ -14,9 +13,6 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/link", () => ({
   default: (props: ComponentPropsWithoutRef<"a">) => <a {...props} />,
-}));
-vi.mock("@/lib/landing-stats", () => ({
-  getLandingStats: async () => ({ students: null, tests: 700 }),
 }));
 
 afterEach(() => {
@@ -28,59 +24,58 @@ const contacts = ["tel:+998913006600", "https://t.me/avernalcmanager", "https://
 const networks = ["https://www.instagram.com/averna_lc/", "https://t.me/averna_lc", "https://www.facebook.com/profile.php?id=61583248401582"];
 
 describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
-  it.each(["home", "about"])("separates admissions from social links on %s", async (page) => {
+  it.each(["home", "about"])("keeps verified social links in the %s footer", async (page) => {
     choice.lang = lang;
     const { container } = render(page === "home" ? await HomePage() : await AboutPage());
     expect(container.firstElementChild?.getAttribute("lang")).toBe(lang);
-    const wordmark = within(screen.getByRole("link", { name: "Averna" })).getByText("Averna");
-    expect(wordmark.className).not.toMatch(/hidden|min-\[420px\]/);
-    const main = screen.getByRole("main");
+    expect(within(screen.getByRole("link", { name: "Averna" })).getByText("Averna").className).not.toContain("hidden");
     const footer = screen.getByRole("contentinfo");
-    for (const [area, urls] of [[main, contacts], [footer, networks]] as const) {
-      for (const href of urls) {
-        const link = area.querySelector(`a[href="${href}"]`);
-        expect(link?.textContent?.trim()).toBeTruthy();
-        expect(link?.classList.contains("min-h-11")).toBe(true);
-        if (href.startsWith("https:")) {
-          expect(link?.getAttribute("target")).toBe("_blank");
-          expect(link?.getAttribute("rel")).toContain("noopener");
-        }
-      }
+    for (const href of networks) {
+      const link = footer.querySelector(`a[href="${href}"]`);
+      expect(link?.textContent?.trim()).toBeTruthy();
+      expect(link?.classList.contains("min-h-11")).toBe(true);
+      expect(link?.getAttribute("target")).toBe("_blank");
+      expect(link?.getAttribute("rel")).toContain("noopener");
     }
     expect(footer.querySelector('a[href="https://t.me/avernalcmanager"]')).toBeNull();
-    expect(container.querySelector('a[href="tel:+"]')).toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
-    if (page === "about") expect(main.querySelector('a[href="/#trial"]')).not.toBeNull();
   });
 
-  it("takes visitors directly to the full test or the form while keeping a separate warmup", async () => {
+  it("presents just one registration and one sign-in action plus centre information", async () => {
     choice.lang = lang;
     const t = LANDING_COPY[lang];
     const { container } = render(await HomePage());
-    expect(screen.getByRole("heading", { level: 1, name: `${t.hero.titleLead} ${t.hero.titleAccent}` }).textContent).toContain(t.hero.titleAccent);
-    expect(container.textContent).not.toMatch(/(09:00|19:00)–21:00/);
-    expect(screen.getByRole("figure").textContent).toContain(t.sample.title);
-    expect(screen.getByRole("link", { name: t.hero.ctaPrimary }).getAttribute("href")).toBe("#trial");
-    const trial = container.querySelectorAll<HTMLElement>("#trial");
-    expect(trial).toHaveLength(1);
-    const warmup = container.querySelector("#reading-warmup");
-    expect(warmup?.querySelector('a[href="/try"]')).toBeNull();
-    const hero = screen.getByRole("region", { name: t.hero.titleLead + " " + t.hero.titleAccent });
-    const art = hero.querySelector("svg:has(path)");
-    expect(art?.getAttribute("aria-hidden")).toBe("true");
-    expect(art?.getAttribute("focusable")).toBe("false");
-    expect(hero.querySelector('[data-av-public-action="trial"]')?.getAttribute("href")).toBe("#trial");
-    expect(hero.querySelector('[data-av-public-action="quiz"]')?.getAttribute("href")).toBe("/try");
-    expect(hero.querySelectorAll("a.bg-brand")).toHaveLength(1);
-    expect(hero.querySelector("a.bg-brand")?.getAttribute("href")).toBe("#trial");
-    expect(hero.querySelector("a.bg-brand")?.classList.contains("av-press")).toBe(true);
-    expect(within(hero).getByRole("link", { name: TRY_COPY[lang].link }).getAttribute("href")).toBe("/try");
-    expect(hero.querySelector('a[href="#reading-warmup"]')).toBeNull();
-    expect(within(warmup as HTMLElement).getByRole("status").textContent).toBe("");
-    expect(warmup!.compareDocumentPosition(trial[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const name = within(trial[0]).getByLabelText(t.form.name);
-    expect(name.closest("form")).not.toBeNull();
-    expect(name.compareDocumentPosition(screen.getByRole("heading", { name: t.steps.title })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: `${t.hero.titleLead} ${t.hero.titleAccent}` })).toBeTruthy();
+    const main = screen.getByRole("main");
+    const register = within(main).getByRole("link", { name: t.nav.signUp });
+    const signIn = within(main).getByRole("link", { name: t.nav.signIn });
+    expect(register.getAttribute("href")).toBe("/auth/signup");
+    expect(signIn.getAttribute("href")).toBe("/auth/signin");
+    expect(register.classList.contains("bg-brand")).toBe(true);
+    expect(signIn.classList.contains("bg-brand")).toBe(false);
+    expect(within(main).getAllByRole("link")).toHaveLength(2);
+    expect(container.querySelectorAll('a[href="/auth/signin"]')).toHaveLength(1);
+    expect(container.querySelectorAll('a[href="/auth/signup"]')).toHaveLength(1);
+    expect(within(main).getByRole("heading", { name: t.about.title })).toBeTruthy();
+    expect(within(main).getByText(t.about.groupBody)).toBeTruthy();
+    expect(within(main).getByText(t.about.personalBody)).toBeTruthy();
+    expect(container.querySelector("form, figure, #trial, #reading-warmup, a[href^='/try'], a[href*='#trial'], a[href*='releases']"))
+      .toBeNull();
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: t.nav.about }).getAttribute("href")).toBe("/about");
+    expect((await generateMetadata()).description).toBe(t.hero.subtitle);
+  });
+
+  it("keeps the trial form and contacts in a directly linkable section of About", async () => {
+    choice.lang = lang;
+    const t = LANDING_COPY[lang];
+    const { container } = render(await AboutPage());
+    const section = within(screen.getByRole("region", { name: t.free.title }));
+    const target = container.querySelector("#trial");
+    expect(target?.querySelector("form")).toBeTruthy();
+    expect(section.getByLabelText(t.form.name)).toBeTruthy();
+    expect(section.getByLabelText(t.form.phone)).toBeTruthy();
+    expect(section.getByRole("button", { name: t.form.submit })).toBeTruthy();
+    for (const href of contacts) expect(target?.querySelector(`a[href="${href}"]`)).toBeTruthy();
+    expect(container.querySelector('a[href="/#trial"]')).toBeNull();
   });
 });
 
@@ -91,7 +86,7 @@ it("keeps admissions contacts available through a failed trial request and retry
     .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "invalid_phone" }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) });
   vi.stubGlobal("fetch", post);
-  const { container } = render(await HomePage());
+  const { container } = render(await AboutPage());
   fireEvent.change(screen.getByLabelText(form.name), { target: { value: "Test" } });
   fireEvent.change(screen.getByLabelText(form.phone), { target: { value: "123" } });
   fireEvent.click(screen.getByRole("button", { name: form.submit }));

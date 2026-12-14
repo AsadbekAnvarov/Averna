@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import publicTheme from "@/components/landing/public-theme.module.css";
-import Link from "next/link";
+import { TrialForm } from "@/components/landing/trial-form";
 import { cookies, headers } from "next/headers";
-import { ArrowRight, BookOpen, Brain, CalendarCheck, GraduationCap, Mic, Target, Trophy, Users } from "lucide-react";
+import { BookOpen, Brain, CalendarCheck, GraduationCap, Mic, Target, Trophy, Users } from "lucide-react";
 import { CentreContacts, PublicFooter, PublicHeader } from "@/components/landing/public-shell";
 import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang } from "@/components/landing/copy";
 
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const lang = await language();
-  const { features: { items: cards }, hero: { ctaPrimary } } = LANDING_COPY[lang];
+  const { features: { items: cards }, form } = LANDING_COPY[lang];
   const { about, free } = LANDING_COPY[lang];
   const lessons = [
     { title: about.group, body: about.groupBody, Icon: GraduationCap },
@@ -66,12 +66,12 @@ export default async function AboutPage() {
             })}
           </ul>
         </section>
-        <section className="rounded-3xl border border-line-strong bg-brand/5 p-5 sm:p-8" aria-labelledby="book-title">
+        <section id="trial" tabIndex={-1} className="scroll-mt-6 rounded-3xl border border-line-strong bg-brand/5 p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:p-8" aria-labelledby="book-title">
           <h2 id="book-title" className="text-2xl font-bold text-ink">{free.title}</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{free.body}</p>
-          <Link href="/#trial" className="av-press mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
-            {ctaPrimary} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
+          <div className="mt-6 max-w-xl">
+            <TrialForm copy={form} />
+          </div>
           <CentreContacts lang={lang} />
         </section>
       </main>

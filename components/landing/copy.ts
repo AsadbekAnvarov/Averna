@@ -9,7 +9,7 @@ import type { LandingLang } from "@/lib/landing-lang";
 
 export interface LandingCopy {
   langName: string;
-  nav: { signIn: string; about: string };
+  nav: { signIn: string; signUp: string; about: string };
   hero: { titleLead: string; titleAccent: string; subtitle: string; ctaPrimary: string; more: string };
   sample: { title: string; before: string; why: string; after: string; next: string; task: string };
   about: { title: string; group: string; groupBody: string; personal: string; personalBody: string; tools: string; description: string };
@@ -47,7 +47,7 @@ export interface LandingCopy {
 export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
   uz: {
     langName: "Oʻzbekcha",
-    nav: { signIn: "Kirish", about: "Biz haqimizda" },
+    nav: { signIn: "Kirish", signUp: "Roʻyxatdan oʻtish", about: "Biz haqimizda" },
     hero: {
       titleLead: "Fargʻonada",
       titleAccent: "IELTS tayyorgarligi",
@@ -128,7 +128,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
   },
   ru: {
     langName: "Русский",
-    nav: { signIn: "Войти", about: "О нас" },
+    nav: { signIn: "Войти", signUp: "Регистрация", about: "О нас" },
     hero: {
       titleLead: "Подготовка к IELTS",
       titleAccent: "в Фергане",
@@ -209,7 +209,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
   },
   en: {
     langName: "English",
-    nav: { signIn: "Sign in", about: "About" },
+    nav: { signIn: "Sign in", signUp: "Create an account", about: "About" },
     hero: {
       titleLead: "IELTS preparation",
       titleAccent: "in Fergana",
