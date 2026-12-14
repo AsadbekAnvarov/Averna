@@ -26,7 +26,7 @@ vi.mock("@/lib/ielts/audio/store", () => ({ resolveSegmentsTest: m.resolve, boun
 vi.mock("@/lib/ielts/segments-store", () => ({ saveSegments: m.save, loadSegmentRecords: m.load }));
 
 import { PUT } from "@/app/api/admin/listening-audio/segments/route";
-import { segmentRanges, segmentsFromBoundaries } from "@/lib/ielts/segments";
+import { MIN_PART_MS, segmentRanges, segmentsFromBoundaries } from "@/lib/ielts/segments";
 
 const SHA = "d".repeat(64);
 const D = 1_600_000;
@@ -39,8 +39,8 @@ const PAPER = {
   evidenceWindows: {},
 };
 
-function body(over: Record<string, unknown> = {}) {
-  const segments = segmentsFromBoundaries([400_000, 800_000, 1_200_000], D);
+function body(over: Record<string, unknown> = {}, firstBoundaryMs = 400_000) {
+  const segments = segmentsFromBoundaries([firstBoundaryMs, 800_000, 1_200_000], D);
   const frames = Math.round(D / 24);
   const offsets = Array.from({ length: frames + 1 }, (_, i) => 100 + i * 576);
   return {
@@ -92,18 +92,30 @@ describe("PUT /api/admin/listening-audio/segments", () => {
     expect((await PUT(req(body()))).status).toBe(409);
   });
 
+  it("rejects a part just below the minimum and accepts the exact minimum", async () => {
+    const short = await PUT(req(body({}, MIN_PART_MS - 1)));
+    expect(short.status).toBe(422);
+    expect(await short.json()).toMatchObject({ code: "min-length", part: 1 });
+    expect(m.save).not.toHaveBeenCalled();
+
+    const atMinimum = body({}, MIN_PART_MS);
+    expect((await PUT(req(atMinimum))).status).toBe(200);
+    expect(m.save).toHaveBeenCalledTimes(1);
+    expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ segments: atMinimum.segments }));
+  });
+
   // Feature: new-tests-articles-listening-parts, Property 18: Rejected requests write nothing
   it("never writes for rejected requests", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom("signed-out", "student", "schema", "unknown", "rules"),
-        fc.integer({ min: 0, max: 119_999 }),
+        fc.integer({ min: 1, max: MIN_PART_MS - 1 }),
         async (why, short) => {
           m.save.mockClear();
           if (why === "signed-out") m.auth.mockRejectedValueOnce(new Error("Unauthorized"));
           if (why === "student") m.auth.mockRejectedValueOnce(new Error("Forbidden: Insufficient permissions"));
           if (why === "unknown") m.resolve.mockResolvedValueOnce(null);
-          const b = why === "schema" ? { ...body(), revision: -1 } : why === "rules" ? body({ segments: segmentsFromBoundaries([short + 1, 800_000, 1_200_000], D) }) : body();
+          const b = why === "schema" ? { ...body(), revision: -1 } : why === "rules" ? body({}, short) : body();
           const res = await PUT(req(b));
           expect(res.status).toBeGreaterThanOrEqual(400);
           expect(res.status).toBeLessThan(500);
