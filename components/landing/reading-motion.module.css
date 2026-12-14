@@ -8,13 +8,6 @@
     animation: evidence-enter 180ms ease-out both;
   }
 
-  :global(html:not([data-gfx="lite"])) .press {
-    transition: transform 130ms ease-out, border-color 130ms ease-out, background-color 130ms ease-out;
-  }
-
-  :global(html:not([data-gfx="lite"])) .press:active:not(:disabled) {
-    transform: scale(.98);
-  }
 }
 
 @keyframes reading-enter {

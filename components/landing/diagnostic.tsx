@@ -7,8 +7,8 @@ import type { LandingLang } from "@/lib/landing-lang";
 import { passage, questions, TRY_COPY } from "./try-copy";
 import styles from "./reading-motion.module.css";
 
-const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink disabled:cursor-not-allowed disabled:opacity-50";
-const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink";
+const primary = "av-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink disabled:cursor-not-allowed disabled:opacity-50";
+const secondary = "av-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink";
 
 // No account, timer or persistence: a shared classroom computer starts clean on reload.
 export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingLabel: string }) {
@@ -68,17 +68,17 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
               </div>
             </fieldset>
             <div className="flex flex-wrap items-center gap-3">
-              {index > 0 && <button type="button" className={secondary + " " + styles.press} onClick={() => go(index - 1)}>{t.back}</button>}
+              {index > 0 && <button type="button" className={secondary} onClick={() => go(index - 1)}>{t.back}</button>}
               <button type="button" className={`${primary} ml-auto`} disabled={answers[index] === undefined} onClick={() => go(index + 1)}>
-                {index === questions.length - 1 ? t.finish : t.next} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                {index === questions.length - 1 ? t.finish : t.next} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </>
         )}
         {complete && (
           <div className="flex flex-wrap gap-3">
-            <Link href="/#trial" className={primary}>{bookingLabel} <ArrowRight className="size-4 shrink-0" aria-hidden="true" /></Link>
-            <button type="button" className={secondary + " " + styles.press} onClick={() => { setAnswers([]); go(0); }}>
+            <Link href="/#trial" className={primary}>{bookingLabel} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" /></Link>
+            <button type="button" className={secondary} onClick={() => { setAnswers([]); go(0); }}>
               <RotateCcw aria-hidden="true" className="size-4" /> {t.retry}
             </button>
           </div>

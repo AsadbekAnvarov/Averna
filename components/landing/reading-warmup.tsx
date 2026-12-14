@@ -39,7 +39,7 @@ export function ReadingWarmup({ lang }: { lang: LandingLang }) {
           <div className="mt-2.5 grid grid-cols-3 gap-2" lang="en">
             {options.map((option) => (
               <button key={option} type="button" aria-pressed={picked === option} onClick={() => setPicked(option)}
-                className={styles.press + " min-h-11 rounded-xl border px-1 py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink sm:px-2 sm:text-sm " +
+                className={"av-press min-h-11 rounded-xl border px-1 py-2 text-xs font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink sm:px-2 sm:text-sm " +
                   (picked === option ? "border-brand-ink bg-brand/15" : "border-line-strong hover:border-brand-ink/60")}>
                 {option}
               </button>
@@ -56,8 +56,8 @@ export function ReadingWarmup({ lang }: { lang: LandingLang }) {
             </div>
           )}
         </div>
-        <Link href="/try" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-brand-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
-          {t.next}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        <Link href="/try" className="av-press inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-brand-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
+          {t.next}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
         </Link>
       </div>
     </section>

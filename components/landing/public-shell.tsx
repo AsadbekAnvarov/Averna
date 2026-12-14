@@ -35,7 +35,7 @@ export function PublicHeader({ lang }: { lang: LandingLang }) {
       </Link>
       <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         <LangSwitch current={lang} />
-        <Link href="/auth/signin" className={`inline-flex min-h-11 items-center border border-line-strong px-3 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
+        <Link href="/auth/signin" className={`av-press inline-flex min-h-11 items-center border border-line-strong px-3 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
           {LANDING_COPY[lang].nav.signIn}
         </Link>
       </div>
@@ -87,10 +87,10 @@ export function PublicFooter({ lang, about = false }: { lang: LandingLang; about
               {socials.map(({ label, href, Icon }) => (
                 <li key={label}>
                   <a href={href} {...external}
-                    className={`group inline-flex min-h-11 items-center gap-2 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-brand-ink/50 hover:bg-brand/5 ${focus}`}>
+                    className={`av-press group inline-flex min-h-11 items-center gap-2 border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-brand-ink/50 hover:bg-brand/5 ${focus}`}>
                     <Icon aria-hidden="true" className="size-4 text-brand-ink" />
                     {label}
-                    <ArrowUpRight aria-hidden="true" className="size-3.5 text-ink-muted group-hover:text-brand-ink" />
+                    <ArrowUpRight data-av-arrow aria-hidden="true" className="size-3.5 text-ink-muted group-hover:text-brand-ink" />
                   </a>
                 </li>
               ))}

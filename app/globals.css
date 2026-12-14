@@ -1444,3 +1444,39 @@ html[data-gfx="lite"] .aurora-bg::after { animation: none; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,.3); border-radius: 8px; }
 .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.5); }
 .av-card-grid .glass:hover { transform: none; }
+
+/* Opt-in interaction feedback: no timing, layout or navigation is delayed. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-gfx="lite"]) .av-press {
+    transition: scale 140ms cubic-bezier(.2,.75,.25,1), background-color 140ms ease,
+      border-color 140ms ease, color 140ms ease, filter 140ms ease;
+  }
+
+  html:not([data-gfx="lite"]) .av-press:not(:disabled, [aria-disabled="true"]):active {
+    scale: .98;
+  }
+
+  html:not([data-gfx="lite"]) .av-feedback-enter {
+    animation: av-feedback-in 180ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-gfx="lite"]) .av-press [data-av-arrow] {
+    transition: translate 150ms ease-out;
+  }
+
+  html:not([data-gfx="lite"]) .av-press:not(:disabled, [aria-disabled="true"]):hover [data-av-arrow] {
+    translate: 2px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-press, .av-press [data-av-arrow] { transition: none; }
+}
+html[data-gfx="lite"] .av-press, html[data-gfx="lite"] .av-press [data-av-arrow] { transition: none; }
+
+@keyframes av-feedback-in {
+  from { opacity: .72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

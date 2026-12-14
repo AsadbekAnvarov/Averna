@@ -45,7 +45,7 @@ export function SampleReview({ lang }: { lang: LandingLang }) {
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t.intro}</p>
       <div className="mt-5 rounded-3xl border border-line-strong p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink" onClick={toggle}>
+          <button type="button" className="av-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink" onClick={toggle}>
             <Icon className="size-4" aria-hidden="true" />
             {playing ? t.pause : ended ? t.replay : elapsed > 0 ? t.resume : t.play}
           </button>
@@ -62,7 +62,7 @@ export function SampleReview({ lang }: { lang: LandingLang }) {
         <div role="group" aria-label={t.jump} className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {starts.map((sec, i) => (
             <button type="button" key={sec} aria-pressed={stage === i}
-              className="min-h-11 rounded-xl border border-line-strong px-2 py-2 text-left text-sm text-ink-soft aria-pressed:border-brand-ink/70 aria-pressed:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink"
+              className="av-press min-h-11 rounded-xl border border-line-strong px-2 py-2 text-left text-sm text-ink-soft aria-pressed:border-brand-ink/70 aria-pressed:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink"
               onClick={() => { setPlaying(false); setElapsed(sec); }}>
               <span className="block text-xs tabular-nums text-ink-muted">{clock(sec)}</span>
               {t.steps[i]}

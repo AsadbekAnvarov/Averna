@@ -68,8 +68,8 @@ export default async function AboutPage() {
         <section className="rounded-3xl border border-line-strong bg-brand/5 p-5 sm:p-8" aria-labelledby="book-title">
           <h2 id="book-title" className="text-2xl font-bold text-ink">{free.title}</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{free.body}</p>
-          <Link href="/#trial" className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
-            {ctaPrimary} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+          <Link href="/#trial" className="av-press mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+            {ctaPrimary} <ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
           </Link>
           <CentreContacts lang={lang} />
         </section>

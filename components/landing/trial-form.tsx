@@ -56,7 +56,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
 
   if (status.kind === "done") {
     return (
-      <div role="status" className="flex flex-col items-center py-8 text-center">
+      <div role="status" className="av-feedback-enter flex flex-col items-center py-8 text-center">
         <CheckCircle2 className="h-12 w-12 text-brand-ink" aria-hidden="true" />
         <p className="mt-4 text-xl font-semibold text-ink">{copy.successTitle}</p>
         <p className="mt-1 text-ink-muted">{copy.successBody}</p>
@@ -119,7 +119,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
               aria-pressed={time === t.value}
               onClick={() => setTime(t.value)}
               className={cn(
-                "min-h-11 rounded-xl border px-3 text-sm font-medium transition-colors",
+                "av-press min-h-11 rounded-xl border px-3 text-sm font-medium",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/40",
                 time === t.value ? "border-brand-ink/60 bg-brand/15 text-ink" : "border-line text-ink-muted hover:border-line-strong hover:text-ink"
               )}
@@ -148,12 +148,12 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
         type="submit"
         disabled={status.kind === "sending"}
         className={cn(
-          "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-base font-semibold text-white",
-          "transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:opacity-70",
+          "av-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-base font-semibold text-white",
+          "hover:brightness-110 disabled:opacity-70",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         )}
       >
-        {status.kind === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {status.kind === "sending" && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}
         {status.kind === "sending" ? copy.sending : copy.submit}
       </button>
       <p className="text-center text-xs text-ink-muted">{copy.privacy}</p>

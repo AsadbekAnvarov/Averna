@@ -65,6 +65,8 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     const hero = screen.getByRole("region", { name: t.hero.titleLead + " " + t.hero.titleAccent });
     expect(hero.querySelectorAll("a.bg-brand")).toHaveLength(1);
     expect(hero.querySelector("a.bg-brand")?.getAttribute("href")).toBe("#reading-warmup");
+    expect(hero.querySelector("a.bg-brand")?.classList.contains("av-press")).toBe(true);
+    expect(hero.querySelector('a[href="#trial"]')?.classList.contains("av-press")).toBe(false);
     expect(within(warmup as HTMLElement).getByRole("status").textContent).toBe("");
     expect(warmup!.compareDocumentPosition(trial[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const name = within(trial[0]).getByLabelText(t.form.name);

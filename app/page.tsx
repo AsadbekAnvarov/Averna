@@ -85,8 +85,8 @@ export default async function HomePage() {
             </h1>
             <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{t.hero.subtitle}</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <a href="#reading-warmup" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
-                {TRY_COPY[lang].link}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              <a href="#reading-warmup" className="av-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                {TRY_COPY[lang].link}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
               </a>
               <a href="#trial" className="inline-flex min-h-11 items-center rounded-lg py-2 text-sm font-medium text-ink-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
                 {t.hero.ctaPrimary}
