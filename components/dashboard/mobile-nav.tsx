@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import motion from "@/components/motion/interactions.module.css";
 import {
   LayoutDashboard, GraduationCap, Users, ListChecks, Notebook, MessageSquare, BarChart,
 } from "lucide-react";
@@ -68,25 +69,19 @@ export function MobileNav({ role }: { role: Role }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className="relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-xs transition-transform active:scale-95"
+              className={cn(motion.mobileTab, "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-averna-neon")}
             >
               {/* Top active indicator */}
+              <span aria-hidden className={cn(motion.mobileIndicator, "absolute top-0 h-0.5 w-8 rounded-full", accent.bar)} />
               <span
                 className={cn(
-                  "absolute top-0 h-0.5 rounded-full transition-all duration-300",
-                  accent.bar,
-                  active ? "w-8 opacity-100" : "w-0 opacity-0"
-                )}
-              />
-              <span
-                className={cn(
-                  "flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300",
-                  active ? cn(accent.pill, "-translate-y-0.5") : "text-gray-400"
+                  motion.mobileIcon, "flex h-8 w-8 items-center justify-center rounded-xl",
+                  active ? accent.pill : "text-gray-400"
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon aria-hidden className="h-5 w-5" />
               </span>
-              <span className={cn("max-w-full truncate transition-colors", active ? cn(accent.text, "font-medium") : "text-gray-400")}>
+              <span className={cn(motion.control, "max-w-full truncate", active ? cn(accent.text, "font-medium") : "text-gray-400")}>
                 {item.name}
               </span>
             </Link>

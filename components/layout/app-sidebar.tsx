@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { cn, initialsOf } from "@/lib/utils";
+import motion from "@/components/motion/interactions.module.css";
 import { SessionReturnBar } from "@/components/session/session-return-bar";
 import { ReadingRuler } from "@/components/comfort/reading-ruler";
 import { ConnectionIndicator } from "@/components/offline/connection-indicator";
@@ -116,7 +117,7 @@ export function AppSidebar() {
             aria-label={uz ? "Menyuni ochish" : "Open navigation"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-white/5 active:scale-95 transition"
+            className={cn(motion.control, "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-white/5")}
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -133,7 +134,7 @@ export function AppSidebar() {
             type="button"
             aria-label={uz ? "Qidirish" : "Search"}
             onClick={() => window.dispatchEvent(new Event("averna-command-palette"))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-white/5 active:scale-95 transition"
+            className={cn(motion.control, "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-200 hover:bg-white/5")}
           >
             <Search className="h-5 w-5" />
           </button>
@@ -144,7 +145,7 @@ export function AppSidebar() {
       <div
         aria-hidden
         className={cn(
-          "lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity duration-300",
+          motion.backdrop, "lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
         onClick={() => setMobileOpen(false)}
@@ -152,11 +153,12 @@ export function AppSidebar() {
 
       <aside
         ref={asideRef}
+        data-open={mobileOpen ? "true" : undefined}
         aria-label={uz ? "Navigatsiya" : "Navigation"}
         className={cn(
           "app-sidebar fixed left-0 top-0 z-[55] lg:z-40 h-[100dvh] w-[min(18rem,86vw)] lg:w-64 flex-col overflow-hidden overscroll-contain pl-[env(safe-area-inset-left)]",
           "border-r border-white/5",
-          "transition-transform duration-300 ease-out",
+          motion.drawer,
           mobileOpen ? "flex translate-x-0 shadow-2xl" : "hidden -translate-x-full lg:flex",
           "lg:translate-x-0 lg:shadow-none"
         )}
@@ -175,7 +177,7 @@ export function AppSidebar() {
               type="button"
               aria-label={uz ? "Menyuni yopish" : "Close navigation"}
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden -mr-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white"
+              className={cn(motion.control, "lg:hidden -mr-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -221,7 +223,7 @@ export function AppSidebar() {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group flex min-h-[44px] lg:min-h-10 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                        motion.control, "group flex min-h-[44px] lg:min-h-10 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium",
                         active
                           ? cn("bg-white/10 text-white", `border-l-2 border-${accent}`)
                           : "text-gray-400 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
@@ -229,7 +231,7 @@ export function AppSidebar() {
                     >
                       <Icon
                         className={cn(
-                          "h-4 w-4 shrink-0 transition-colors",
+                          motion.control, "h-4 w-4 shrink-0",
                           active ? `text-${accent}` : "text-gray-500 group-hover:text-white"
                         )}
                       />

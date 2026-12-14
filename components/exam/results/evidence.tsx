@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MutableRefObject,
   type ReactNode,
 } from "react";
@@ -18,6 +19,8 @@ import { LookupArea } from "@/components/dictionary/lookup-area";
 import { HIGHLIGHT_COLORS } from "@/components/exam/exam-preferences";
 import { hearFrom, type EvidenceSpan } from "@/lib/review/evidence";
 import { cn } from "@/lib/utils";
+import motion from "@/components/motion/interactions.module.css";
+import { appMotionDisabled } from "@/components/motion/interaction-mode";
 import { docHasText, type EvidenceDoc } from "./evidence-doc";
 
 /**
@@ -70,16 +73,12 @@ const Ctx = createContext<ScopeValue | null>(null);
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const isDesktop = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(DESKTOP_QUERY).matches;
-const reducedMotion = () =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Secondary pill button, ≥ 44 px tall. */
 const ACTION_BTN =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60 motion-reduce:transition-none";
+  cn(motion.control, "inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60");
 
 export function EvidenceScope({
   no,
@@ -151,7 +150,7 @@ export function EvidenceScope({
   useEffect(() => {
     const el = markRef.current;
     if (!active || !el) return;
-    el.scrollIntoView?.({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+    el.scrollIntoView?.({ block: "center", behavior: appMotionDisabled() ? "instant" : "smooth" });
     el.focus({ preventScroll: true });
   }, [active, sheet]);
 
@@ -232,8 +231,8 @@ function Highlighted({ text, index, active, markRef }: { text: string; index: nu
         }}
         tabIndex={-1}
         data-evidence={n}
-        className="rounded-[0.2em] box-decoration-clone outline-none focus:ring-2 focus:ring-averna-neon/50"
-        style={{ backgroundColor: HIGHLIGHT_COLORS[0].fill, color: "inherit" }}
+        className={cn(motion.evidence, "rounded-[0.2em] box-decoration-clone outline-none focus:ring-2 focus:ring-averna-neon/50")}
+        style={{ "--av-evidence-fill": HIGHLIGHT_COLORS[0].fill } as CSSProperties}
       >
         {text.slice(start, end)}
       </mark>
@@ -308,7 +307,7 @@ function TextPanel({ sticky = false }: { sticky?: boolean }) {
         aria-controls={bodyId}
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60 motion-reduce:transition-none",
+          motion.control, "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-semibold text-gray-100 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/60",
           sticky && "lg:hidden"
         )}
       >
@@ -321,7 +320,7 @@ function TextPanel({ sticky = false }: { sticky?: boolean }) {
           ) : null}
         </span>
         <ChevronDown
-          className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+          className={cn(motion.disclosure, "h-4 w-4 shrink-0 text-gray-400", open && "rotate-180")}
           aria-hidden
         />
       </button>

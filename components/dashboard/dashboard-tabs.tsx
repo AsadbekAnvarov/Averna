@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sun, GraduationCap, TrendingUp, Users, Gamepad2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import motion from "@/components/motion/interactions.module.css";
+import { appMotionDisabled } from "@/components/motion/interaction-mode";
 import {
   DASHBOARD_TAB_KEYS,
   dashboardTabHref,
@@ -13,12 +15,12 @@ import {
   type DashboardTabKey,
 } from "@/lib/dashboard/tabs";
 
-const TAB_META: Record<DashboardTabKey, { label: string; icon: LucideIcon; active: string }> = {
-  home: { label: "Today", icon: Sun, active: "bg-averna-neon/15 text-averna-neon ring-1 ring-averna-neon/40" },
-  learn: { label: "Learn", icon: GraduationCap, active: "bg-averna-purple/15 text-averna-purple ring-1 ring-averna-purple/40" },
-  progress: { label: "Progress", icon: TrendingUp, active: "bg-averna-cyan/15 text-averna-cyan ring-1 ring-averna-cyan/40" },
-  class: { label: "Class", icon: Users, active: "bg-averna-blue/15 text-averna-blue ring-1 ring-averna-blue/40" },
-  fun: { label: "Play", icon: Gamepad2, active: "bg-averna-pink/15 text-averna-pink ring-1 ring-averna-pink/40" },
+const TAB_META: Record<DashboardTabKey, { label: string; icon: LucideIcon }> = {
+  home: { label: "Today", icon: Sun },
+  learn: { label: "Learn", icon: GraduationCap },
+  progress: { label: "Progress", icon: TrendingUp },
+  class: { label: "Class", icon: Users },
+  fun: { label: "Play", icon: Gamepad2 },
 };
 
 const TABS = DASHBOARD_TAB_KEYS.map((key) => ({ key, ...TAB_META[key] }));
@@ -26,16 +28,14 @@ const TABS = DASHBOARD_TAB_KEYS.map((key) => ({ key, ...TAB_META[key] }));
 /**
  * Tab bar of the student dashboard (rendered by app/dashboard/layout.tsx). The
  * active tab is the URL's `?tab=` param: a tab is a real link, switching pushes
- * the new URL in a transition (the old tab stays dimmed until the server has
- * rendered the new one), and Back / Forward / reload keep the student's place.
- * The bar is sticky, colour-coded per section, finger-friendly; all five sections fit across the phone without clipping.
+ * the new URL in a transition (the current content remains readable while it loads), and Back / Forward / reload keep the student's place.
+ * The bar is sticky and finger-friendly; all five sections fit across the phone without clipping.
  */
 export function DashboardTabs({ children }: { children: ReactNode }) {
   const router = useRouter();
   const active = parseDashboardTab(useSearchParams().get("tab"));
   const [isPending, startTransition] = useTransition();
   const [pendingKey, setPendingKey] = useState<DashboardTabKey | null>(null);
-  const highlighted = isPending && pendingKey ? pendingKey : active;
 
   const go = useCallback(
     (key: DashboardTabKey) => {
@@ -43,7 +43,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
       setPendingKey(key);
       startTransition(() => router.push(dashboardTabHref(key), { scroll: false }));
       if (typeof window !== "undefined" && window.scrollY > 200) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: appMotionDisabled() ? "instant" : "smooth" });
       }
     },
     [active, isPending, router]
@@ -84,7 +84,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
           >
             {TABS.map((t) => {
               const Icon = t.icon;
-              const isActive = highlighted === t.key;
+              const isActive = active === t.key;
               return (
                 <Link
                   key={t.key}
@@ -93,12 +93,15 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
                   prefetch={false}
                   onClick={(e) => onClick(e, t.key)}
                   {...(t.key === "fun" ? { "data-gamified": "" } : {})}
-                  className={`flex min-w-0 flex-1 md:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] md:min-h-10 px-0 sm:px-5 md:px-4 py-2 sm:py-2.5 md:py-2 rounded-xl md:rounded-full text-[12px] min-[380px]:text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-all duration-300 ${
-                    isActive ? `${t.active} shadow-lg` : "text-gray-400 hover:text-white hover:bg-white/5"
-                  }`}
+                  className={cn(
+                    motion.control, motion.tab,
+                    "flex min-w-0 flex-1 md:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] md:min-h-10 px-0 sm:px-5 md:px-4 py-2 sm:py-2.5 md:py-2 rounded-xl md:rounded-full text-[12px] min-[380px]:text-[13px] sm:text-sm font-semibold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
+                    !isActive && "text-gray-400 hover:text-white hover:bg-white/5"
+                  )}
                   aria-current={isActive ? "page" : undefined}
+                  data-pending={isPending && pendingKey === t.key && !isActive ? "true" : undefined}
                 >
-                  <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 transition-transform ${isActive ? "scale-110" : ""}`} />
+                  <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
                   {t.label}
                 </Link>
               );
@@ -107,12 +110,12 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Active tab content (staggered fade-in; dimmed while the next tab loads) */}
+      {/* Current content stays visible and readable while a new route is loading. */}
       <section
         key={active}
         aria-label={TAB_META[active].label}
         aria-busy={isPending || undefined}
-        className={cn("tab-stagger space-y-3 sm:space-y-5 transition-opacity duration-200", isPending && "opacity-60")}
+        className="space-y-3 sm:space-y-5"
       >
         {children}
       </section>

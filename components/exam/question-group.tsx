@@ -6,6 +6,7 @@ import type { ClientGroup, ClientQuestion, ExamAnswers, ExamSkill } from "@/lib/
 import { ROMAN, answerRuleFor, binaryChoices, groupRange, parseTemplate, rangeLabel, splitPlaceholders } from "@/lib/ielts/format";
 import { cn } from "@/lib/utils";
 import { L1Hint } from "@/components/l1/l1-hint";
+import motion from "@/components/motion/interactions.module.css";
 
 /**
  * Renders one IELTS question group (all seven kinds) in the CD-IELTS layout:
@@ -360,7 +361,7 @@ function QuestionGroupViewImpl({
                       disabled={disabled}
                       className="peer sr-only"
                     />
-                    <span className="inline-flex min-h-[40px] items-center rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-[0.9em] font-semibold text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/15 peer-checked:text-averna-neon peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                    <span className={cn(motion.answer, "inline-flex min-h-[40px] items-center rounded-lg border border-white/15 bg-white/[0.03] px-3.5 text-[0.9em] font-semibold text-gray-200 peer-enabled:hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/15 peer-checked:text-averna-neon peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40")}>
                       {c}
                     </span>
                   </label>
@@ -392,7 +393,7 @@ function QuestionGroupViewImpl({
                       disabled={disabled}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                    <span className={cn(motion.answer, "flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 peer-enabled:hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40")}>
                       <span className="mt-0.5 font-bold text-averna-neon">{o.key}</span>
                       <span>{o.text}</span>
                     </span>
@@ -450,7 +451,7 @@ function QuestionGroupViewImpl({
                   disabled={disabled || blocked}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 transition hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40">
+                <span className={cn(motion.answer, "flex min-h-[44px] items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-gray-200 peer-enabled:hover:border-averna-neon/40 peer-checked:border-averna-neon/70 peer-checked:bg-averna-neon/10 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-averna-neon/40")}>
                   <span className="mt-0.5 font-bold text-averna-neon">{o.key}</span>
                   <span>{o.text}</span>
                 </span>

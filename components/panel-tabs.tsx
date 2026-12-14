@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import motion from "@/components/motion/interactions.module.css";
+import { appMotionDisabled } from "@/components/motion/interaction-mode";
 import {
   LayoutDashboard, GraduationCap, TrendingUp, Users, BarChart3,
   ShieldCheck, Activity, Wallet,
@@ -62,7 +64,7 @@ export function PanelTabs({
       const hash = window.location.hash;
       if (hash.length > 1) {
         setTimeout(() => {
-          document.querySelector(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.querySelector(hash)?.scrollIntoView({ behavior: appMotionDisabled() ? "instant" : "smooth", block: "start" });
         }, 80);
       }
       return;
@@ -85,7 +87,7 @@ export function PanelTabs({
     setActive(k);
     sessionStorage.setItem(storageKey, k);
     if (typeof window !== "undefined" && window.scrollY > 200) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: appMotionDisabled() ? "instant" : "smooth" });
     }
   };
 
@@ -100,13 +102,14 @@ export function PanelTabs({
               return (
                 <button
                   key={t.key}
+                  type="button"
                   onClick={() => select(t.key)}
-                  className={`flex flex-1 md:flex-none ${wrapOnMobile?"flex-row min-h-11 text-sm whitespace-normal sm:whitespace-nowrap":"flex-col sm:flex-row min-h-11 text-sm whitespace-nowrap"} items-center justify-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl font-semibold transition-all duration-300 ${
+                  className={`${motion.control} flex flex-1 md:flex-none ${wrapOnMobile?"flex-row min-h-11 text-sm whitespace-normal sm:whitespace-nowrap":"flex-col sm:flex-row min-h-11 text-sm whitespace-nowrap"} items-center justify-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon ${
                     isActive ? `${t.active} shadow-lg` : "text-gray-400 hover:text-white hover:bg-white/5"
                   }`}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <Icon className={`h-5 w-5 shrink-0 transition-transform ${isActive ? "scale-110" : ""}`} />
+                  <Icon aria-hidden className="h-5 w-5 shrink-0" />
                   {t.label}
                 </button>
               );
@@ -115,7 +118,7 @@ export function PanelTabs({
         </div>
       </div>
 
-      <div key={active} className="tab-stagger space-y-3 sm:space-y-5">
+      <div key={active} className="space-y-3 sm:space-y-5">
         {content[active]}
       </div>
     </div>

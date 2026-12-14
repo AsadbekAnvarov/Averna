@@ -6,8 +6,9 @@ import {
   LayoutDashboard, Brain, Flame, Award, Trophy, Crown, Swords, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import motion from "@/components/motion/interactions.module.css";
 
-type HubItem = { href: string; label: string; icon: LucideIcon; active: string };
+type HubItem = { href: string; label: string; icon: LucideIcon };
 
 /**
  * Section tabs for the student "hub" pages. Each tab is a real route (so only
@@ -16,15 +17,15 @@ type HubItem = { href: string; label: string; icon: LucideIcon; active: string }
  */
 const HUBS = {
   progress: [
-    { href: "/progress", label: "Overview", icon: LayoutDashboard, active: "bg-averna-cyan/15 text-averna-cyan ring-1 ring-averna-cyan/40" },
-    { href: "/progress/skills", label: "Skills", icon: Brain, active: "bg-averna-purple/15 text-averna-purple ring-1 ring-averna-purple/40" },
-    { href: "/progress/streaks", label: "Streaks", icon: Flame, active: "bg-orange-400/15 text-orange-400 ring-1 ring-orange-400/40" },
-    { href: "/progress/achievements", label: "Achievements", icon: Award, active: "bg-amber-400/15 text-amber-400 ring-1 ring-amber-400/40" },
+    { href: "/progress", label: "Overview", icon: LayoutDashboard },
+    { href: "/progress/skills", label: "Skills", icon: Brain },
+    { href: "/progress/streaks", label: "Streaks", icon: Flame },
+    { href: "/progress/achievements", label: "Achievements", icon: Award },
   ],
   rankings: [
-    { href: "/rankings", label: "Leaderboard", icon: Trophy, active: "bg-amber-400/15 text-amber-400 ring-1 ring-amber-400/40" },
-    { href: "/rankings/leagues", label: "Leagues", icon: Crown, active: "bg-averna-cyan/15 text-averna-cyan ring-1 ring-averna-cyan/40" },
-    { href: "/rankings/teams", label: "Teams", icon: Swords, active: "bg-averna-pink/15 text-averna-pink ring-1 ring-averna-pink/40" },
+    { href: "/rankings", label: "Leaderboard", icon: Trophy },
+    { href: "/rankings/leagues", label: "Leagues", icon: Crown },
+    { href: "/rankings/teams", label: "Teams", icon: Swords },
   ],
 } satisfies Record<string, HubItem[]>;
 
@@ -51,11 +52,12 @@ export function HubNav({ hub, label }: { hub: HubKey; label: string }) {
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-w-0 min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs sm:whitespace-nowrap font-semibold transition-all duration-300 sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm md:flex-none",
-                  active ? cn(t.active, "shadow-lg") : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  motion.control, motion.tab,
+                  "flex min-w-0 min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs sm:whitespace-nowrap font-semibold sm:flex-row sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm md:flex-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
+                  !active && "text-gray-400 hover:bg-white/5 hover:text-white"
                 )}
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                <Icon aria-hidden className="h-5 w-5 shrink-0" />
                 {t.label}
               </Link>
             );

@@ -1,0 +1,85 @@
+/* Authenticated micro-interactions. Final states don't depend on motion. */
+.tab[aria-current="page"] {
+  background-color: rgb(var(--c-averna-neon) / .12);
+  color: rgb(var(--c-averna-neon));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-averna-neon) / .35);
+}
+
+.tab[data-pending="true"] {
+  background-color: rgb(var(--c-averna-neon) / .06);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-averna-neon) / .2);
+}
+
+.mobileIndicator {
+  opacity: 0;
+  scale: .42 1;
+}
+.mobileTab[aria-current="page"] .mobileIndicator {
+  opacity: 1;
+  scale: 1;
+}
+
+.evidence {
+  background-color: var(--av-evidence-fill);
+  color: inherit;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* data-gfx may change after hydration; CSS handles that without a rerender. */
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .control {
+    transition: background-color 150ms ease-out, color 150ms ease-out,
+      border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .mobileIndicator {
+    transition: scale 170ms ease-out, opacity 145ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .mobileIcon {
+    transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out;
+  }
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .mobileTab:active .mobileIcon {
+    scale: .94;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .backdrop {
+    transition: opacity 140ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) input:enabled + .answer {
+    /* Never animate the input itself, its focus ring, or geometry. */
+    transition: background-color 135ms ease-out, border-color 135ms ease-out, color 135ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .disclosure {
+    transition: transform 145ms ease-out;
+  }
+
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .evidence {
+    animation: evidence-settle 165ms ease-out;
+  }
+}
+
+@media screen and (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) .drawer[data-open="true"] {
+    /* Opening only. Closing immediately removes the hidden menu from keyboard navigation. */
+    animation: drawer-open 155ms ease-out;
+  }
+}
+
+@keyframes drawer-open {
+  from { translate: -10px 0; }
+  to { translate: 0 0; }
+}
+
+@keyframes evidence-settle {
+  from { background-color: color-mix(in srgb, var(--av-evidence-fill) 75%, transparent); }
+  to { background-color: var(--av-evidence-fill); }
+}
+
+@media (forced-colors: active) {
+  .tab[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: .24em;
+  }
+}
