@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { isSpeakingTime } from "@/lib/utils";
+import theme from "@/components/dashboard/student-theme.module.css";
 import { AlertTriangle, BookOpen, MessageSquare, Mic, Zap, Sparkles } from "lucide-react";
 
 /**
@@ -26,31 +27,31 @@ export async function StudentAttentionBar({
       href: "/homework",
       icon: AlertTriangle,
       label: `${homeworkOverdue} overdue`,
-      cls: "border-red-400/40 bg-red-500/10 text-red-300 hover:border-red-400/70",
+      cls: theme.urgent,
     },
     homeworkDue > 0 && {
       href: "/homework",
       icon: BookOpen,
       label: `${homeworkDue} homework due`,
-      cls: "border-averna-purple/30 bg-averna-purple/10 text-averna-purple hover:border-averna-purple/60",
+      cls: theme.notice,
     },
     unread > 0 && {
       href: "/messages",
       icon: MessageSquare,
       label: `${unread} new message${unread === 1 ? "" : "s"}`,
-      cls: "border-averna-cyan/30 bg-averna-cyan/10 text-averna-cyan hover:border-averna-cyan/60",
+      cls: theme.notice,
     },
     speaking && {
       href: "/learning/speaking",
       icon: Mic,
       label: "Speaking Time is live",
-      cls: "border-averna-pink/30 bg-averna-pink/10 text-averna-pink hover:border-averna-pink/60",
+      cls: theme.notice,
     },
     {
       href: "/challenge",
       icon: Zap,
       label: "Daily challenge",
-      cls: "border-averna-neon/30 bg-averna-neon/10 text-averna-neon hover:border-averna-neon/60",
+      cls: theme.notice,
     },
   ].filter(Boolean) as { href: string; icon: any; label: string; cls: string }[];
 
@@ -69,7 +70,7 @@ export async function StudentAttentionBar({
           <Link
             key={c.label}
             href={c.href}
-            className={`inline-flex min-h-11 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] sm:text-sm font-medium transition-colors ${c.cls}`}
+            className={`inline-flex min-h-11 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] sm:text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon ${c.cls}`}
           >
             <Icon className="h-4 w-4" aria-hidden />
             {c.label}

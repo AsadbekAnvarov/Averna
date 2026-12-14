@@ -111,13 +111,13 @@ export async function LearnTab({ student }: TabPanelProps) {
           icon={Dumbbell}
           title="Practice Studio"
           subtitle="Quick tools — each opens on its own page"
-          accent="text-averna-purple"
+          accent="text-averna-neon"
           action={{ label: "All tools", href: "/studio" }}
         />
         <StudioShelf group="practice" />
       </section>
       <section>
-        <SectionHeader icon={Newspaper} title="Reading & vocabulary" subtitle="Choose a lesson and build your vocabulary" accent="text-averna-cyan" />
+        <SectionHeader icon={Newspaper} title="Reading & vocabulary" subtitle="Choose a lesson and build your vocabulary" accent="text-averna-neon" />
         <DashRow at="md">
           <DailyArticle />
           <WordOfTheDay />
@@ -225,7 +225,7 @@ export async function PlayTab({ student }: TabPanelProps) {
           icon={Gamepad2}
           title="Word games"
           subtitle="Beat your own best — every day"
-          accent="text-averna-pink"
+          accent="text-averna-neon"
           action={{ label: "Practice Studio", href: "/studio#games" }}
         />
         <StudioShelf group="games" />

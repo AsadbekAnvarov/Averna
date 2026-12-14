@@ -7,6 +7,7 @@ import { Sun, GraduationCap, TrendingUp, Users, Gamepad2, type LucideIcon } from
 import { cn } from "@/lib/utils";
 import motion from "@/components/motion/interactions.module.css";
 import { appMotionDisabled } from "@/components/motion/interaction-mode";
+import theme from "@/components/dashboard/student-theme.module.css";
 import {
   DASHBOARD_TAB_KEYS,
   dashboardTabHref,
@@ -80,7 +81,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
         <div className="min-w-0">
           <nav
             aria-label="Dashboard sections"
-            className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border border-white/10 p-1 glass-strong shadow-lg sm:flex sm:gap-1 md:mx-auto md:w-fit md:rounded-full md:shadow-md"
+            className={cn(theme.sectionTabs, "grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-2xl border p-1 sm:flex sm:gap-1 md:mx-auto md:w-fit md:rounded-full")}
           >
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -95,7 +96,7 @@ export function DashboardTabs({ children }: { children: ReactNode }) {
                   {...(t.key === "fun" ? { "data-gamified": "" } : {})}
                   className={cn(
                     motion.control, motion.tab,
-                    "flex min-w-0 flex-1 md:flex-none flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] md:min-h-10 px-0 sm:px-5 md:px-4 py-2 sm:py-2.5 md:py-2 rounded-xl md:rounded-full text-[12px] min-[380px]:text-[13px] sm:text-sm font-semibold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
+                    "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0 py-2 text-[12px] font-semibold leading-none whitespace-nowrap min-h-11 min-[380px]:text-[13px] sm:flex-row sm:gap-2 sm:px-5 sm:text-sm md:flex-none md:rounded-full md:px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
                     !isActive && "text-gray-400 hover:text-white hover:bg-white/5"
                   )}
                   aria-current={isActive ? "page" : undefined}

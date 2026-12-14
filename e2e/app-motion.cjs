@@ -40,7 +40,9 @@ const html = `<!doctype html><html class="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="/tailwind.css" rel="stylesheet"><link href="/fixture.css" rel="stylesheet">
 <script>const p=new URLSearchParams(location.search);
-document.documentElement.dataset.gfx=p.get("gfx")||"full";</script></head>
+document.documentElement.dataset.gfx=p.get("gfx")||"full";
+if(p.get("theme")==="light") document.documentElement.className="light";
+if(p.get("contrast")==="high") document.documentElement.classList.add("contrast-high");</script></head>
 <body><div id="root"></div><script src="/fixture.js"></script></body></html>`;
 
 async function verify(page, url, opt) {
@@ -120,8 +122,13 @@ async function verify(page, url, opt) {
       platform: "browser", format: "iife", outfile: path.join(dir,"fixture.js"),
       alias: { "@":root, react: path.join(root,"node_modules/react"), "react-dom": path.join(root,"node_modules/react-dom") },
       plugins: [{ name:"synthetic-session", setup(b) {
-        b.onResolve({ filter: /^(next\/(navigation|link)|next-auth\/react)$/ },({path}) => ({ path, namespace:"stub" }));
-        b.onLoad({filter:/.*/,namespace:"stub"},({path:p}) => ({contents:p==="next-auth/react" ? auth : nextStub,loader:"tsx",resolveDir:root}));
+        const fixtures = {
+          "next-auth/react": auth,
+          "@/lib/auth": "export async function signOut() {}",
+          "@/components/notification-bell": "export function NotificationBell(){return <a href='/notifications' aria-label='Notifications'>Notifications</a>}",
+        };
+        b.onResolve({ filter: /^(next\/(navigation|link)|next-auth\/react|@\/lib\/auth|@\/components\/notification-bell)$/ },({path}) => ({ path, namespace:"stub" }));
+        b.onLoad({filter:/.*/,namespace:"stub"},({path:p}) => ({contents:fixtures[p] ?? nextStub,loader:"tsx",resolveDir:root}));
       }}],
     });
     execFileSync(process.execPath, [
@@ -130,6 +137,10 @@ async function verify(page, url, opt) {
     ],{cwd:root,stdio:"pipe"});
     server = http.createServer((req,res) => {
       const pathname = new URL(req.url,"http://localhost").pathname;
+      if (pathname === "/logo.png") {
+        res.setHeader("Content-Type","image/png");
+        return res.end(readFileSync(path.join(root,"public/logo.png")));
+      }
       const file = ["fixture.js","fixture.css","tailwind.css"].find(f=>pathname==="/"+f);
       res.setHeader("Content-Type",file?.endsWith(".css") ? "text/css" : file ? "application/javascript" : "text/html");
       res.end(file ? readFileSync(path.join(dir,file)) : html);
@@ -158,7 +169,58 @@ async function verify(page, url, opt) {
         assert.equal(await current.locator("span[aria-hidden]").evaluate(el => getComputedStyle(el).opacity), "1");
       } finally { await page.close(); }
     }
-    console.log("PASS: 7 app-motion scenarios. Three roles, browser history, keyboard/focus, selected answers, feedback and all three opt-outs.");
+    for (const [width, theme, contrast] of [[320, "dark", false], [1440, "dark", false], [390, "light", false], [390, "dark", true]]) {
+      const page = await browser.newPage({viewport:{width,height:870}, reducedMotion:"reduce"});
+      const shades = theme === "light"
+        ? { canvas:"rgb(237, 245, 239)", surface:"rgb(250, 255, 252)", ink:"rgb(21, 46, 35)", muted:"rgb(72, 102, 87)", accent:"rgb(18, 99, 67)", line:"rgb(191, 212, 200)" }
+        : { canvas:"rgb(8, 20, 15)", surface:"rgb(18, 37, 28)", ink:"rgb(239, 248, 242)", muted:"rgb(170, 197, 182)", accent:"rgb(144, 228, 187)", line:"rgb(44, 74, 59)" };
+      const color = (loc, property="backgroundColor") => loc.evaluate((el, prop) => getComputedStyle(el)[prop], property);
+      try {
+        const base = "http://127.0.0.1:"+server.address().port+"/dashboard?fixture=student-emerald&theme="+theme+(contrast?"&contrast=high":"");
+        const setup = baseUrl => page.route("**/*", route => new URL(route.request().url()).host === new URL(baseUrl).host ? route.continue() : route.abort());
+        await setup(base);
+        for (const [key, label, cardTitle] of [
+          ["home","Today","Homework"], ["learn","Learn","Practice Studio"], ["progress","Progress","Band forecast"],
+          ["class","Class","My class"], ["fun","Play","Word games"],
+        ]) {
+          if (contrast && key !== "home") break;
+          await page.goto(base+"&tab="+key);
+          const preview = page.locator("[data-student-dashboard]");
+          const heading = page.getByRole("heading", { name:"Study dashboard" });
+          const card = page.locator("[data-ui='card']").filter({has:page.getByRole("heading",{name:cardTitle,exact:true})});
+          const tabNav = page.getByRole("navigation",{name:"Dashboard sections"});
+          const active = tabNav.getByRole("link",{name:label,exact:true});
+          assert.equal(await active.getAttribute("aria-current"),"page");
+          const bounds = await heading.boundingBox();
+          assert.ok(width < 1024 ? bounds.y > 55 : bounds.x > 255, "the app chrome doesn't cover the workspace title");
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
+          if (contrast) {
+            assert.notEqual(await color(card),shades.surface,"high contrast bypasses ordinary card surface");
+            await active.focus();
+            assert.equal(await color(active,"outlineWidth"),"3px","keeps the high contrast focus ring");
+            continue;
+          }
+          assert.equal(await color(preview),shades.canvas);
+          assert.equal(await color(heading,"color"),shades.ink);
+          assert.equal(await color(tabNav),shades.surface);
+          assert.equal(await color(active,"color"),shades.accent);
+          assert.notEqual(await color(active),await color(tabNav),"active tab must have its own shade");
+          assert.equal(await color(card),shades.surface);
+          assert.equal(await color(card,"borderTopColor"),shades.line);
+          assert.equal(await color(card.getByText("Your next step, at a glance."),"color"),shades.muted);
+          if(key==="home") {
+            const session = page.getByTestId("today-session");
+            const cta = session.getByRole("link", { name:/^Start:/ });
+            assert.equal(await color(cta),shades.accent);
+            assert.match(await color(session,"backgroundImage"),/^linear-gradient/);
+            if(process.env.STUDENT_QA_OUT){
+              await page.screenshot({path:path.join(process.env.STUDENT_QA_OUT,`student-${theme}-${width}.png`), fullPage:true});
+            }
+          }
+        }
+      } finally { await page.close(); }
+    }
+    console.log("PASS: 7 app-motion and 4 student palette scenarios. All five dashboard tabs, dark and light interiors, high contrast, history and keyboard/focus.");
   } finally {
     if (browser) await browser.close();
     if (server) await new Promise(r => server.close(r));

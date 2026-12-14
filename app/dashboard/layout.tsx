@@ -16,6 +16,7 @@ import { AccountNotice } from "@/components/account-notice";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { LevelUpCelebration } from "@/components/dashboard/level-up-celebration";
+import theme from "@/components/dashboard/student-theme.module.css";
 
 /**
  * Student dashboard shell: header, what-needs-you bar, blacklist banner, the
@@ -45,11 +46,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const { counts } = await getDashboardHomework(student.id, student.groupId);
 
   return (
-    <div className="min-h-screen premium-gradient dashboard-anim">
+    <div className={theme.root} data-student-dashboard="">
       <DaypartAmbiance />
       <SeasonalDecor />
-      <div className="container relative z-10 mx-auto px-4 py-3 sm:py-5 max-w-7xl pb-8 lg:pb-6">
-        <h1 className="sr-only">Student dashboard</h1>
+      <main className="container relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-3 sm:pt-5 lg:pb-6" aria-labelledby="student-dashboard-title">
         <DashboardHeader
           user={student.user}
           tools={
@@ -60,7 +60,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           }
         />
 
-        {/* What needs you today (swipes sideways on phones) */}
+        {/* Action notices stay above the sections on every viewport. */}
         <div className="mb-3">
           <Suspense fallback={<div className="h-8" />}>
             <StudentAttentionBar
@@ -84,7 +84,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         )}
 
         <DashboardTabs>{children}</DashboardTabs>
-      </div>
+      </main>
       <OnboardingWizard />
       <OnboardingTour />
       <LevelUpCelebration points={student.totalPoints} />

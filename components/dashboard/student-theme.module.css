@@ -1,0 +1,179 @@
+/* Dashboard-only, with the authenticated Emerald shell tokens when available. */
+.root {
+  --student-canvas: var(--emerald-canvas, #08140f);
+  --student-surface: var(--emerald-surface, #12251c);
+  --student-raised: var(--emerald-raised, #1b3126);
+  --student-ink: var(--emerald-ink, #eff8f2);
+  --student-muted: var(--emerald-muted, #aac5b6);
+  --student-line: var(--emerald-line, #2c4a3b);
+  --student-accent: var(--emerald-accent, #90e4bb);
+  --student-accent-ink: #103324;
+  --student-depth: 0 12px 32px -23px rgb(0 0 0 / .46);
+  --student-selection: color-mix(in srgb, var(--student-accent) 12%, var(--student-surface));
+  min-height: 100vh;
+  background-color: var(--student-canvas);
+  color: var(--student-ink);
+}
+
+:global(html.light) .root {
+  --student-canvas: var(--emerald-canvas, #edf5ef);
+  --student-surface: var(--emerald-surface, #fafffc);
+  --student-raised: var(--emerald-raised, #e5f1e9);
+  --student-ink: var(--emerald-ink, #152e23);
+  --student-muted: var(--emerald-muted, #486657);
+  --student-line: var(--emerald-line, #bfd4c8);
+  --student-accent: var(--emerald-accent, #126343);
+  --student-accent-ink: #fff;
+  --student-depth: 0 12px 32px -23px rgb(35 64 49 / .30);
+}
+
+/* Theme the existing text utility classes locally; semantic warning/chart
+   accents and the platform's high-contrast/reader settings are not changed. */
+:global(html:not(.light, .contrast-high)) .root {
+  --c-white: 239 248 242;
+  --c-gray-100: 232 244 236;
+  --c-gray-200: 220 236 226;
+  --c-gray-300: 189 213 200;
+  --c-gray-400: 170 197 182;
+  --c-gray-500: 149 180 162;
+  --c-averna-neon: 144 228 187;
+  --c-study-ink: 144 228 187;
+}
+:global(html.light:not(.contrast-high)) .root {
+  --c-white: 21 46 35;
+  --c-gray-100: 26 51 39;
+  --c-gray-200: 34 61 48;
+  --c-gray-300: 52 84 68;
+  --c-gray-400: 72 102 87;
+  --c-gray-500: 79 111 94;
+  --c-averna-neon: 18 99 67;
+  --c-study-ink: 18 99 67;
+}
+
+:global(html:not(.contrast-high)) .root :is(
+  :global([data-ui="card"]),
+  :global(.av-panel),
+  :global(.glass),
+  :global(.glass-strong),
+  :global(.glass-vibrant)
+):not(:global(.error-surface)) {
+  background: var(--student-surface);
+  border-color: var(--student-line);
+  box-shadow: var(--student-depth);
+  backdrop-filter: none;
+}
+
+.masthead,
+.sectionTabs {
+  background-color: var(--student-surface, #12251c);
+  border: 1px solid var(--student-line, #2c4a3b);
+}
+
+.masthead {
+  box-shadow: var(--student-depth);
+}
+
+.eyebrow {
+  color: var(--student-muted);
+}
+
+.emblem,
+.notice {
+  background-color: var(--student-raised);
+  border: 1px solid var(--student-line);
+  color: var(--student-ink);
+}
+
+.emblem,
+.notice svg {
+  color: var(--student-accent);
+}
+
+.notice:hover,
+.sectionTabs a:hover {
+  background-color: var(--student-selection);
+}
+
+.urgent {
+  background: rgb(var(--c-red-500) / .10);
+  border-color: rgb(var(--c-red-400) / .42);
+  color: rgb(var(--c-red-300));
+}
+
+.urgent:hover {
+  border-color: rgb(var(--c-red-400) / .75);
+}
+
+.sectionTabs a[aria-current="page"] {
+  color: var(--student-accent);
+  background-color: var(--student-selection);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--student-accent) 38%, var(--student-line));
+}
+
+.sectionTabs a[data-pending="true"] {
+  box-shadow: inset 0 0 0 1px var(--student-line);
+}
+
+:global(html:not(.contrast-high)) .root .session:global(.av-panel-hero) {
+  border-color: color-mix(in srgb, var(--student-accent) 27%, var(--student-line));
+  background: linear-gradient(145deg, var(--student-raised), var(--student-surface) 74%);
+}
+
+.lengthPicker,
+.step {
+  background-color: var(--student-surface);
+  border-color: var(--student-line);
+}
+
+.lengthOption[aria-checked="true"],
+.stepNext {
+  background-color: var(--student-selection);
+}
+
+.lengthOption[aria-checked="true"] {
+  color: var(--student-accent);
+  box-shadow: inset 0 0 0 1px var(--student-line);
+}
+
+.stepNext,
+.step:hover {
+  border-color: color-mix(in srgb, var(--student-accent) 48%, var(--student-line));
+}
+
+.stepDone {
+  background-color: var(--student-raised);
+}
+
+.primary {
+  background-color: var(--student-accent, #90e4bb);
+  color: var(--student-accent-ink, #103324);
+}
+
+.primary:hover {
+  background-color: color-mix(in srgb, var(--student-accent, #90e4bb) 88%, var(--student-ink, #eff8f2));
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-gfx="lite"])) :global(body:not(.focus-mode)) :is(.primary, .step, .lengthOption, .notice, .urgent) {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+}
+
+/* High contrast bypasses the dashboard palette, while keeping the same layout. */
+:global(html.contrast-high) .root {
+  --student-canvas: var(--av-canvas);
+  --student-surface: rgb(var(--hc-surface));
+  --student-raised: rgb(var(--hc-surface));
+  --student-ink: rgb(var(--c-white));
+  --student-muted: rgb(var(--c-white) / .9);
+  --student-line: rgb(var(--c-white) / .55);
+  --student-accent: rgb(var(--c-averna-neon));
+  --student-accent-ink: var(--av-canvas);
+  --student-depth: none;
+}
+
+@media (forced-colors: active) {
+  .primary { border: 1px solid ButtonText; }
+  .lengthOption[aria-checked="true"],
+  .sectionTabs a[aria-current="page"] { text-decoration: underline; }
+}

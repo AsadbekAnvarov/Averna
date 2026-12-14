@@ -16,6 +16,7 @@ import {
   type SessionStep,
 } from "@/lib/session/daily-plan";
 import { cn } from "@/lib/utils";
+import theme from "@/components/dashboard/student-theme.module.css";
 
 const EXAM_DATE_KEY = "averna_exam_date";
 
@@ -171,9 +172,8 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
         ref={heroRef}
         aria-labelledby="today-session-title"
         data-testid="today-session"
-        className="av-panel av-panel-hero relative h-full overflow-hidden rounded-3xl p-4 sm:p-6"
+        className={cn(theme.session, "av-panel av-panel-hero relative h-full rounded-3xl p-4 sm:p-6")}
       >
-        <div className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-averna-neon/10 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-3 sm:gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -186,7 +186,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                   {streak > 0 ? `Day ${streak}` : "Start a streak today"}
                 </span>
               </p>
-              <h2 id="today-session-title" className="mt-1 text-xl font-bold leading-tight text-white sm:text-2xl">
+              <h2 id="today-session-title" className="mt-1 text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">
                 {plan.allDone ? "Session complete — see you tomorrow" : "Today's session"}
               </h2>
               <p className="mt-0.5 text-sm text-gray-400">
@@ -196,7 +196,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
             <ProgressRing done={plan.doneCount} total={plan.steps.length} />
           </div>
 
-          <div role="radiogroup" aria-label="Session length" className="inline-flex w-fit rounded-xl border border-white/10 bg-white/[0.03] p-0.5">
+          <div role="radiogroup" aria-label="Session length" className={cn(theme.lengthPicker, "inline-flex w-fit max-w-full flex-wrap rounded-xl border p-0.5")}>
             {SESSION_LENGTHS.map((m) => (
               <button
                 key={m}
@@ -205,8 +205,8 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                 aria-checked={minutes === m}
                 onClick={() => choose(m)}
                 className={cn(
-                  "min-h-11 min-w-[4rem] rounded-lg px-3 text-sm font-medium transition-colors",
-                  minutes === m ? "bg-averna-neon/15 text-averna-neon" : "text-gray-400 hover:text-white"
+                  theme.lengthOption, "min-h-11 min-w-[4rem] rounded-lg px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon",
+                  minutes !== m && "text-gray-400 hover:text-white"
                 )}
               >
                 {m} min
@@ -223,12 +223,9 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                     href={step.href}
                     onClick={() => rememberStep(plan, step)}
                     className={cn(
-                      "group flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2 transition",
-                      step.done
-                        ? "border-averna-neon/20 bg-averna-neon/[0.04]"
-                        : isNext
-                          ? "border-averna-neon/40 bg-white/[0.04]"
-                          : "border-white/10 bg-white/[0.02] hover:border-white/20"
+                      theme.step, "group flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon",
+                      isNext && theme.stepNext,
+                      step.done && theme.stepDone
                     )}
                   >
                     <span
@@ -243,10 +240,10 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                       <span className="sr-only">
                         Step {i + 1}, {KIND_LABEL[step.kind]}:{" "}
                       </span>
-                      <span className={cn("block truncate text-sm font-semibold", step.done ? "text-gray-400 line-through decoration-averna-neon/40" : "text-white")}>
+                      <span className={cn("block text-sm font-semibold [overflow-wrap:anywhere]", step.done ? "text-gray-400 line-through decoration-averna-neon/40" : "text-white")}>
                         {step.title}
                       </span>
-                      {isNext && <span className="block truncate text-xs text-gray-400">{step.why}</span>}
+                      {isNext && <span className="block text-xs text-gray-400 [overflow-wrap:anywhere]">{step.why}</span>}
                       {step.done && <span className="sr-only"> (done)</span>}
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-gray-400">{step.estMinutes} min</span>
@@ -261,7 +258,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
               href={next.href}
               onClick={() => rememberStep(plan, next)}
               aria-label={`${cta}: ${next.title}`}
-              className="glow-cta inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-6 text-base font-semibold text-white transition hover:bg-averna-light sm:w-auto sm:self-start"
+              className={cn(theme.primary, "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon sm:w-auto sm:self-start")}
             >
               {cta} <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
@@ -287,7 +284,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
             href={next.href}
             onClick={() => rememberStep(plan, next)}
             data-testid="session-sticky"
-            className="glow-cta flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white shadow-lg"
+            className={cn(theme.primary, "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-averna-neon shadow-lg")}
           >
             {cta} · step {nextIndex + 1} of {plan.steps.length} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
