@@ -32,9 +32,9 @@ function activeHref(pathname: string, sections: NavSection[]): string | null {
 function getNavForRole(role: string | undefined): { sections: NavSection[]; label: string; accent: string } {
   switch (role) {
     case "ADMIN":
-      return { sections: ADMIN_NAV, label: "Admin paneli", accent: "averna-purple" };
+      return { sections: ADMIN_NAV, label: "Admin paneli", accent: "averna-neon" };
     case "TEACHER":
-      return { sections: TEACHER_NAV, label: "Teacher Portal", accent: "averna-cyan" };
+      return { sections: TEACHER_NAV, label: "Teacher Portal", accent: "averna-neon" };
     case "STUDENT":
     default:
       return { sections: STUDENT_NAV, label: "Student Portal", accent: "averna-neon" };
@@ -166,7 +166,7 @@ export function AppSidebar() {
         {/* Brand */}
         <div className="shrink-0 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-5 pb-3 border-b border-white/5">
           <div className="flex items-center gap-2">
-            <div className={cn("h-9 w-9 rounded-lg grid place-items-center font-bold text-black", `bg-${accent}`)}>
+            <div className="emerald-logo-mark h-9 w-9 rounded-lg grid place-items-center font-bold">
               A
             </div>
             <div className="min-w-0 flex-1">
@@ -274,6 +274,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <AppSidebar />
       <div
+        data-emerald-portal={chrome ? "" : undefined}
         className={cn(
           chrome &&
             "pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pl-64 lg:pr-0 pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-0 [--app-bar-h:calc(3.5rem+env(safe-area-inset-top))] lg:[--app-bar-h:0px]",

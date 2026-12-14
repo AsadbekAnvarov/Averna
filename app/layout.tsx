@@ -5,6 +5,7 @@ import { HTML_LANG_HEADER, isLandingLang } from "@/lib/landing-lang";
 import { SITE_URL } from "@/lib/site";
 import { Atkinson_Hyperlegible, Inter } from "next/font/google";
 import "./globals.css";
+import "./emerald-portal.css";
 import { Providers } from "@/components/providers";
 import { PwaInstaller } from "@/components/pwa-installer";
 import { PortalEnhancements } from "@/components/layout/portal-enhancements";

@@ -1,0 +1,144 @@
+/* Shared interior palette. The marker belongs to the existing AppShell, so
+   home/auth and the separate print/exam palettes keep their own appearance. */
+body:has([data-emerald-portal]) {
+  --emerald-canvas: #08140f;
+  --emerald-surface: #12251c;
+  --emerald-raised: #193125;
+  --emerald-ink: #eff8f2;
+  --emerald-muted: #aac5b6;
+  --emerald-line: #2c4a3b;
+  --emerald-accent: #90e4bb;
+  --emerald-on-accent: #10251a;
+  --emerald-rail: #0d1e16;
+  --emerald-shadow: 0 8px 28px -18px rgb(0 0 0 / .66);
+}
+html.light body:has([data-emerald-portal]) {
+  --emerald-canvas: #f0f7f3;
+  --emerald-surface: #fafffc;
+  --emerald-raised: #e5f2ea;
+  --emerald-ink: #123222;
+  --emerald-muted: #466653;
+  --emerald-line: #b8cfc0;
+  --emerald-accent: #12613e;
+  --emerald-on-accent: #fff;
+  --emerald-rail: #f7fcf9;
+  --emerald-shadow: 0 8px 28px -18px rgb(24 73 49 / .24);
+}
+html.contrast-high body:has([data-emerald-portal]) {
+  --emerald-canvas: #000;
+  --emerald-surface: #060606;
+  --emerald-raised: #111;
+  --emerald-ink: #fff;
+  --emerald-muted: #eee;
+  --emerald-line: #a8b1ac;
+  --emerald-accent: #b3f5d2;
+  --emerald-on-accent: #06110a;
+  --emerald-rail: #060606;
+  --emerald-shadow: none;
+}
+html.light.contrast-high body:has([data-emerald-portal]) {
+  --emerald-canvas: #fff;
+  --emerald-surface: #fff;
+  --emerald-raised: #f4f4f4;
+  --emerald-ink: #101010;
+  --emerald-muted: #303030;
+  --emerald-line: #5c625e;
+  --emerald-accent: #045a36;
+  --emerald-on-accent: #fff;
+  --emerald-rail: #fff;
+}
+
+@media screen {
+  html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) {
+    --av-canvas: var(--emerald-canvas);
+    --av-canvas-glow: rgb(59 139 99 / .14);
+    --av-canvas-glow-far: rgb(44 125 89 / .055);
+    --av-canvas-dot: rgb(144 228 187 / .065);
+    --background: 155 43% 5%;
+    --foreground: 140 39% 95%;
+    --card: 152 35% 11%;
+    --card-foreground: 140 39% 95%;
+    --popover: 151 32% 15%;
+    --popover-foreground: 140 39% 95%;
+    --secondary: 151 32% 15%;
+    --muted: 151 32% 15%;
+    --muted-foreground: 147 19% 72%;
+    --border: 150 25% 23%;
+    --input: 146 17% 44%;
+    --c-white: 239 248 242;
+    --c-gray-200: 225 241 231;
+    --c-gray-300: 199 222 210;
+    --c-gray-400: 170 197 182;
+    --c-gray-500: 147 177 160;
+    --c-surface-raised: 25 49 37;
+    --c-surface-well: 8 20 15;
+    --c-averna-primary: 4 115 79;
+    --c-averna-light: 20 118 82;
+    --c-averna-neon: 144 228 187;
+    --c-study-ink: 144 228 187;
+  }
+  html.light:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) {
+    --av-canvas-glow: rgb(56 130 90 / .09);
+    --av-canvas-glow-far: rgb(56 130 90 / .045);
+    --av-canvas-dot: rgb(21 100 59 / .085);
+    --background: 146 30% 95%;
+    --foreground: 150 47% 13%;
+    --card: 144 100% 99%;
+    --card-foreground: 150 47% 13%;
+    --popover: 144 100% 99%;
+    --popover-foreground: 150 47% 13%;
+    --secondary: 143 33% 92%;
+    --muted: 143 33% 92%;
+    --muted-foreground: 144 19% 34%;
+    --border: 140 19% 77%;
+    --input: 146 12% 44%;
+    --c-white: 18 50 34;
+    --c-gray-200: 42 71 56;
+    --c-gray-300: 52 83 65;
+    --c-gray-400: 70 102 83;
+    --c-gray-500: 78 109 91;
+    --c-surface-raised: 250 255 252;
+    --c-surface-well: 229 242 234;
+    --c-averna-primary: 4 115 79;
+    --c-averna-light: 20 118 82;
+    --c-averna-neon: 18 97 62;
+    --c-study-ink: 18 97 62;
+  }
+  html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi))
+    :where(.glass, .glass-strong, .av-panel):not(.av-panel-hero, .error-surface) {
+    background: var(--emerald-surface);
+    border-color: var(--emerald-line);
+    box-shadow: var(--emerald-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html:not(.contrast-high) body:has([data-emerald-portal]):not(:has(.exam-shell, .mock-cdi)) .av-panel-hero {
+    background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--emerald-accent) 15%, transparent), transparent 65%), var(--emerald-surface);
+    border-color: var(--emerald-line);
+  }
+  body:has([data-emerald-portal]) :is(.app-sidebar, .app-topbar, .emerald-mobile-nav) {
+    background: var(--emerald-rail);
+    border-color: var(--emerald-line);
+  }
+  body:has([data-emerald-portal]) .emerald-logo-mark {
+    color: var(--emerald-on-accent);
+    background-color: var(--emerald-accent);
+  }
+  body:has([data-emerald-portal]) .app-sidebar a[aria-current="page"] {
+    color: var(--emerald-accent);
+    background-color: var(--emerald-raised);
+    border-inline-start-color: var(--emerald-accent);
+  }
+  html:not(.contrast-high) body:has([data-emerald-portal]) .finance-shell {
+    --fin-bg: var(--emerald-canvas);
+    --fin-panel: var(--emerald-surface);
+    --fin-raised: var(--emerald-raised);
+    --fin-border: var(--emerald-line);
+    --fin-accent: var(--emerald-accent);
+  }
+  html:not(.contrast-high) body:has([data-emerald-portal]) .finance-tabs button[aria-pressed="true"] {
+    color: var(--emerald-accent);
+    background-color: var(--emerald-raised);
+    border-color: var(--emerald-line);
+  }
+}

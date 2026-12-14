@@ -33,11 +33,7 @@ const ITEMS: Record<Role, Item[]> = {
   ],
 };
 
-const ACCENT: Record<Role, { text: string; pill: string; bar: string; border: string }> = {
-  STUDENT: { text: "text-averna-neon", pill: "bg-averna-neon/15 text-averna-neon", bar: "bg-averna-neon", border: "border-averna-neon/20" },
-  TEACHER: { text: "text-averna-cyan", pill: "bg-averna-cyan/15 text-averna-cyan", bar: "bg-averna-cyan", border: "border-averna-cyan/20" },
-  ADMIN: { text: "text-averna-purple", pill: "bg-averna-purple/15 text-averna-purple", bar: "bg-averna-purple", border: "border-averna-purple/20" },
-};
+const ACCENT = { text: "text-averna-neon", pill: "bg-averna-neon/15 text-averna-neon", bar: "bg-averna-neon", border: "border-averna-neon/20" };
 
 /**
  * Fixed bottom tab bar on small screens (lg:hidden) for every role: one-tap
@@ -47,7 +43,7 @@ const ACCENT: Record<Role, { text: string; pill: string; bar: string; border: st
 export function MobileNav({ role }: { role: Role }) {
   const pathname = usePathname() || "";
   const items = ITEMS[role];
-  const accent = ACCENT[role];
+  const accent = ACCENT;
   // Most specific match wins (e.g. /teacher/homework/create → Homework,
   // /studio/essay-xray → Coach rather than Practice).
   const current = activeNavHref(pathname, items);
@@ -56,7 +52,7 @@ export function MobileNav({ role }: { role: Role }) {
     <nav
       aria-label={role === "ADMIN" ? "Asosiy boʻlimlar" : "Primary"}
       className={cn(
-        "lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
+        "emerald-mobile-nav lg:hidden fixed bottom-0 left-0 right-0 z-30 glass-strong border-t pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
         accent.border
       )}
     >
