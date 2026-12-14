@@ -21,6 +21,7 @@ import { PlacementPrompt } from "@/components/placement/placement-prompt";
 import { ProgressionHome, ProgressionLevel, ProgressionStreak } from "@/components/progression/progression-home";
 import { ProgressionSkeleton } from "@/components/progression/progression-skeleton";
 import { UpcomingHomework } from "@/components/dashboard/upcoming-homework";
+import { ErrorPanel } from "@/components/progression/error-panel";
 import { BandForecastSection, PathToTargetSection } from "@/components/forecast/forecast-sections";
 // Learn
 import { AvernaAiSection } from "@/components/dashboard/averna-ai-section";
@@ -55,6 +56,21 @@ export interface TabPanelProps {
   userId: string;
 }
 
+/** Stream the full assignment cards separately from the small priority task used by the session. */
+async function HomeworkCard({ studentId, groupId }: { studentId: string; groupId: string | null }) {
+  const hw = await getDashboardHomework(studentId, groupId).catch(() => null);
+  if (!hw) {
+    return (
+      <ErrorPanel
+        title="We couldn't load your homework."
+        retryHref="/homework"
+        retryLabel="Open homework"
+      />
+    );
+  }
+  return <UpcomingHomework homework={hw.shown} counts={hw.counts} />;
+}
+
 /**
  * Today: ONE calm hero — today's session behind a single Continue button —
  * with this week's streak and "Path to <target>" (band forecast + exam date,
@@ -64,8 +80,6 @@ export interface TabPanelProps {
  * so they left; /study/next still works on its own.)
  */
 export async function HomeTab({ student }: TabPanelProps) {
-  const hw = await getDashboardHomework(student.id, student.groupId);
-
   return (
     <>
       <DashRow cols={3}>
@@ -89,7 +103,14 @@ export async function HomeTab({ student }: TabPanelProps) {
         <PlacementPrompt studentId={student.id} />
       </Suspense>
       <Suspense fallback={<ProgressionSkeleton rows={3} />}>
-        <ProgressionHome studentId={student.id} homework={<UpcomingHomework homework={hw.shown} counts={hw.counts} />} />
+        <ProgressionHome
+          studentId={student.id}
+          homework={
+            <Suspense fallback={<WidgetSkeleton rows={3} />}>
+              <HomeworkCard studentId={student.id} groupId={student.groupId} />
+            </Suspense>
+          }
+        />
       </Suspense>
 
       {/* Calm shortcuts to the dedicated hubs (replaces the old redundant dashboard tabs) */}

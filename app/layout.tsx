@@ -7,8 +7,7 @@ import { Atkinson_Hyperlegible, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PwaInstaller } from "@/components/pwa-installer";
-import { CommandPalette } from "@/components/command-palette";
-import { LiveNotifications } from "@/components/live-notifications";
+import { PortalEnhancements } from "@/components/layout/portal-enhancements";
 import { AppShell } from "@/components/layout/app-sidebar";
 import { GFX_TIER_SCRIPT } from "@/components/motion/gfx-tier";
 import { THEME_COLORS, THEME_SCRIPT } from "@/components/theme/theme-script";
@@ -101,11 +100,12 @@ export default async function RootLayout({
       </head>
       <body className={inter.className}>
         <Providers>
-          <MockNavigationGuard><AppShell>{children}</AppShell>
-          <CommandPalette /></MockNavigationGuard>
+          <MockNavigationGuard>
+            <AppShell>{children}</AppShell>
+            <PortalEnhancements />
+          </MockNavigationGuard>
         </Providers>
         <PwaInstaller />
-        <LiveNotifications />
       </body>
     </html>
   );

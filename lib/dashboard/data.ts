@@ -26,23 +26,48 @@ export const getDashboardStudent = cache((userId: string) =>
 
 export type DashboardStudent = NonNullable<Awaited<ReturnType<typeof getDashboardStudent>>>;
 
-/**
- * Unsubmitted homework of the student's group: overdue (within the window) and
- * upcoming. `shown` is what the Today tab lists; `counts` covers every row read.
- */
-export const getDashboardHomework = cache(async (studentId: string, groupId: string | null) => {
-  if (!groupId) return { shown: [], counts: { overdue: 0, upcoming: 0 } };
+/** Same student, deadline cutoff and tie-breaker for the priority task and the full list. */
+const pendingHomework = cache((studentId: string, groupId: string) => {
   const now = new Date();
-  const rows = await db.homework.findMany({
+  return {
+    now,
     where: {
       groupId,
       dueDate: { gte: overdueWindowStart(now) },
       submissions: { none: { studentId } },
       ...forStudent(studentId),
     },
-    orderBy: { dueDate: "asc" },
+    orderBy: [{ dueDate: "asc" as const }, { id: "asc" as const }],
+  };
+});
+
+/** The session needs a real task, not all card data or the teacher relation. */
+export const getPriorityHomework = cache(async (studentId: string, groupId: string | null) => {
+  if (!groupId) return null;
+  const { where, orderBy } = pendingHomework(studentId, groupId);
+  return db.homework.findFirst({
+    where,
+    orderBy,
+    select: { id: true, title: true, dueDate: true },
+  });
+});
+
+/**
+ * Unsubmitted homework of the student's group: overdue (within the window) and
+ * upcoming. `shown` is what the Today tab lists; `counts` covers every row read.
+ */
+export const getDashboardHomework = cache(async (studentId: string, groupId: string | null) => {
+  if (!groupId) return { shown: [], counts: { overdue: 0, upcoming: 0 } };
+  const { now, where, orderBy } = pendingHomework(studentId, groupId);
+  const rows = await db.homework.findMany({
+    where,
+    orderBy,
     take: 50,
-    include: { teacher: { include: { user: { select: { name: true } } } } },
+    select: {
+      id: true, title: true, description: true, dueDate: true, points: true, difficulty: true, module: true,
+      contentKind: true, contentId: true, contentPart: true, contentTitle: true,
+      teacher: { select: { user: { select: { name: true } } } },
+    },
   });
   return {
     shown: orderDashboardHomework(rows, now).slice(0, DASHBOARD_HOMEWORK_SHOWN),

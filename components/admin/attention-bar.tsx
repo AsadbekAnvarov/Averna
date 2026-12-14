@@ -12,11 +12,11 @@ export async function AdminAttentionBar() {
     db.financeLead.count({ where: { status: "NEW" } }).catch(() => 0),
     db.student.count({ where: { groupId: null } }),
     db.rewardRedemption.count({ where: { status: "PENDING" } }),
-    db.teacher.findMany({ include: { groups: { include: { students: { select: { id: true } } } } } }),
+    db.teacher.findMany({ select: { groups: { select: { _count: { select: { students: true } } } } } }),
   ]);
 
   // Overloaded teachers: carrying > 1.5x the average student count
-  const loads = teachers.map((t) => t.groups.reduce((s, g) => s + g.students.length, 0));
+  const loads = teachers.map((t) => t.groups.reduce((s, g) => s + g._count.students, 0));
   const avg = loads.length > 0 ? loads.reduce((a, b) => a + b, 0) / loads.length : 0;
   const overloaded = avg > 0 ? loads.filter((l) => l > avg * 1.5).length : 0;
 

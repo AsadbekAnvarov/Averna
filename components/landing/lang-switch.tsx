@@ -63,7 +63,7 @@ export function LangSwitch({ current }: { current: LandingLang }) {
           aria-pressed={lang === selected}
           onClick={() => choose(lang)}
           className={cn(
-            "min-h-9 min-w-10 rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors",
+            "min-h-11 min-w-11 rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60",
             lang === selected ? "bg-brand text-white" : "text-ink-muted hover:text-ink"
           )}

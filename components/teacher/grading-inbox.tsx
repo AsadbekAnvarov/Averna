@@ -26,19 +26,18 @@ const MODULE_COLOR: Record<string, string> = {
  * in the review queue (PendingReviewsCard) and Reading / Listening are marked
  * automatically.
  */
-export async function GradingInbox({ teacherId }: { teacherId: string }) {
+export async function GradingInbox({ teacherId, total }: { teacherId: string; total: number }) {
   const where = { status: "SUBMITTED" as const, homework: { teacherId, contentKind: null } };
   const submissions = await db.homeworkSubmission.findMany({
     where,
-    include: {
-      student: { include: { user: { select: { name: true } } } },
+    select: {
+      id: true, submittedAt: true,
+      student: { select: { user: { select: { name: true } } } },
       homework: { select: { title: true, module: true, group: { select: { name: true } } } },
     },
     orderBy: { submittedAt: "asc" }, // oldest first — grade these first
     take: 6,
   });
-
-  const total = await db.homeworkSubmission.count({ where });
 
   return (
     <Card className={`${DASH_CARD} glass border-amber-400/30`}>

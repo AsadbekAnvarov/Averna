@@ -97,7 +97,7 @@ function errorOf(body: Record<string, unknown> | null, fallback: string): string
 function Switch({ on }: { on: boolean }) {
   return (
     <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-averna-cyan/70" : "bg-white/15"}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[calc(100%-1.375rem)]" : "left-0.5"}`} />
     </span>
   );
 }
@@ -265,7 +265,7 @@ export function TelegramConnect() {
   if (!status && !loadError) {
     summary = "Loading…";
     body = (
-      <p className="flex items-center gap-2 text-sm text-gray-400">
+      <p role="status" className="flex items-center gap-2 text-sm text-gray-400">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading…
       </p>
     );
@@ -273,7 +273,7 @@ export function TelegramConnect() {
     summary = "Couldn't load the connection";
     body = (
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-red-300">
+        <p role="alert" className="flex min-w-0 items-center gap-2 break-words text-sm text-red-300">
           <AlertTriangle className="h-4 w-4 shrink-0" /> {loadError}
         </p>
         <button
@@ -303,7 +303,7 @@ export function TelegramConnect() {
     body = (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm text-white">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-white [overflow-wrap:anywhere]">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-averna-neon" />
             <span>
               Connected as <span className="font-semibold">{who}</span>
@@ -341,7 +341,8 @@ export function TelegramConnect() {
                   key={key}
                   type="button"
                   onClick={() => void toggle(key)}
-                  disabled={busy === key}
+                  disabled={busy !== null}
+                  aria-busy={busy === key}
                   aria-pressed={on}
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:border-white/20 disabled:opacity-70"
                 >
@@ -349,7 +350,7 @@ export function TelegramConnect() {
                     {t.label}
                     <span className="block text-xs font-normal text-gray-400">{t.desc}</span>
                   </span>
-                  <Switch on={on} />
+                  {busy === key ? <Loader2 className="h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden /> : <Switch on={on} />}
                 </button>
               );
             })}
@@ -438,7 +439,7 @@ export function TelegramConnect() {
       id="telegram"
       icon={<Send />}
       title="Telegram"
-      subtitle="Homework, reviews and reminders in Telegram"
+      subtitle={status?.linked || loadError ? summary : "Manage alerts from the Averna bot"}
       summary={summary}
       accent="text-averna-cyan"
     >

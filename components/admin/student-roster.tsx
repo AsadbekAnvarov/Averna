@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { RosterPage, RosterRequest } from "@/app/admin/dashboard/roster";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Trash2, Snowflake, Search, Mic, X } from "lucide-react";
@@ -24,7 +25,7 @@ export interface RosterGroup {
 
 type Action = (formData: FormData) => void | Promise<void>;
 
-type SortKey = "name" | "level" | "group" | "status";
+type SortKey = RosterRequest["sort"];
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "name", label: "Ism (A–Z)" },
@@ -33,39 +34,11 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "status", label: "Holat" },
 ];
 
-const COLLATOR = new Intl.Collator("uz");
-
-/** Order the roster by the chosen key, always tie-breaking on name so the list
- *  never jitters between equal rows. Unassigned/blank values sort last. Pure. */
-function sortStudents(
-  list: RosterStudent[],
-  key: SortKey,
-  groupNameById: Record<string, string>
-): RosterStudent[] {
-  const LAST = "\uffff"; // sorts after any real text, so "no value" lands at the end
-  const byName = (a: RosterStudent, b: RosterStudent) =>
-    COLLATOR.compare((a.name ?? "").trim() || a.email, (b.name ?? "").trim() || b.email);
-  return [...list].sort((a, b) => {
-    if (key === "level") return COLLATOR.compare(a.level || LAST, b.level || LAST) || byName(a, b);
-    if (key === "group") {
-      const ga = a.groupId ? groupNameById[a.groupId] ?? LAST : LAST;
-      const gb = b.groupId ? groupNameById[b.groupId] ?? LAST : LAST;
-      return COLLATOR.compare(ga, gb) || byName(a, b);
-    }
-    if (key === "status") return Number(a.blacklisted) - Number(b.blacklisted) || byName(a, b);
-    return byName(a, b);
-  });
-}
-
-/**
- * Admin student roster with instant client-side search (by name or email) and
- * optional voice search (Web Speech API). The rows keep using the server
- * actions passed in as props (enroll / freeze / delete), so behaviour is
- * unchanged — this just makes finding one student among many fast. The search
- * bar only appears once the list is large enough to need it. Uzbek UI.
- */
+/** Queries are applied to the full roster, not just the visible page. */
 export function StudentRoster({
-  students,
+  initial,
+  pendingOnly,
+  loadPage,
   groups,
   levels,
   enrollAction,
@@ -73,7 +46,9 @@ export function StudentRoster({
   freezeAction,
   emptyText,
 }: {
-  students: RosterStudent[];
+  initial: RosterPage;
+  pendingOnly: boolean;
+  loadPage: (request: RosterRequest) => Promise<RosterPage>;
   groups: RosterGroup[];
   levels: string[];
   enrollAction: Action;
@@ -81,7 +56,13 @@ export function StudentRoster({
   freezeAction: Action;
   emptyText: string;
 }) {
-  const [q, setQ] = useState("");
+  const [q, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const setQ = (value: string) => { setQuery(value.slice(0, 120)); setPage(1); };
   const [sort, setSort] = useState<SortKey>("name");
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
@@ -127,18 +108,35 @@ export function StudentRoster({
   };
 
   const query = q.trim().toLowerCase();
-  const groupNameById = Object.fromEntries(groups.map((g) => [g.id, g.name]));
-  const matched = query
-    ? students.filter(
-        (s) =>
-          (s.name ?? "").toLowerCase().includes(query) ||
-          s.email.toLowerCase().includes(query) ||
-          (!!s.username && `@${s.username}`.includes(query))
-      )
-    : students;
-  const filtered = sortStudents(matched, sort, groupNameById);
+  useEffect(() => {
+    setError(false);
+    if (!query && sort === "name" && page === 1) {
+      setData(initial);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await loadPage({ pendingOnly, q: query, sort, page });
+        if (cancelled) return;
+        // Revalidation after a delete or enrolment can remove the final page.
+        const last = Math.max(1, Math.ceil(result.total / result.pageSize));
+        if (page > last) setPage(last);
+        else setData(result);
+      } catch {
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, query ? 250 : 0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [loadPage, initial, pendingOnly, page, query, sort, retry]);
 
-  const showSearch = students.length > 6;
+  const showSearch = initial.total > 6 || !!q || sort !== "name" || page > 1;
+  const pageCount = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const pager = "min-h-11 rounded-lg border border-white/15 px-3 text-sm font-medium text-white hover:bg-white/5 disabled:opacity-40";
 
   return (
     <div className="space-y-3">
@@ -147,6 +145,8 @@ export function StudentRoster({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
+              aria-label={pendingOnly ? "Yangi oʻquvchilarni qidirish" : "Barcha oʻquvchilarni qidirish"}
+              maxLength={120}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Ism, email yoki @login boʻyicha qidirish…"
@@ -190,7 +190,7 @@ export function StudentRoster({
                 <button
                   key={o.value}
                   type="button"
-                  onClick={() => setSort(o.value)}
+                  onClick={() => { setSort(o.value); setPage(1); }}
                   aria-pressed={active}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                     active ? "bg-averna-cyan/20 text-averna-cyan" : "text-gray-400 hover:text-white hover:bg-white/5"
@@ -204,15 +204,33 @@ export function StudentRoster({
         </div>
       )}
 
-      {showSearch && query && <p className="text-[11px] text-gray-500">{filtered.length} ta natija</p>}
-
-      {filtered.length === 0 ? (
-        <p className="text-gray-400 text-sm">{query ? "Hech narsa topilmadi." : emptyText}</p>
+      {loading ? (
+        <p role="status" className="py-3 text-sm text-gray-300">Oʻquvchilar yuklanmoqda…</p>
+      ) : error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-300">
+          Roʻyxatni yuklab boʻlmadi.
+          <button type="button" className={pager} onClick={() => setRetry((n) => n + 1)}>Qayta urinish</button>
+        </div>
+      ) : data.students.length === 0 ? (
+        <p role="status" className="text-gray-400 text-sm">{query ? "Hech narsa topilmadi." : emptyText}</p>
       ) : (
         <div className="space-y-2">
-          {filtered.map((s) => (
+          {(pageCount > 1 || query) && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span role="status" className="text-sm text-gray-300">
+                {data.total} ta natija{pageCount > 1 && ` · ${page} / ${pageCount}`}
+              </span>
+              {pageCount > 1 && (
+                <div className="flex gap-2">
+                  <button type="button" className={pager} disabled={page <= 1} onClick={() => setPage(page - 1)}>Oldingi</button>
+                  <button type="button" className={pager} disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Keyingi</button>
+                </div>
+              )}
+            </div>
+          )}
+          {data.students.map((s) => (
             <StudentRow
-              key={s.id}
+              key={JSON.stringify([s.id, s.groupId, s.level])}
               s={s}
               groups={groups}
               levels={levels}
@@ -266,6 +284,7 @@ function StudentRow({
         </p>
       </div>
       <select
+        aria-label={`Daraja: ${s.name || s.email}`}
         name="level"
         defaultValue={s.level ?? ""}
         className="rounded-md border border-input bg-background/60 px-2 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-averna-purple md:flex-1"
@@ -279,6 +298,7 @@ function StudentRow({
         ))}
       </select>
       <select
+        aria-label={`Guruh: ${s.name || s.email}`}
         name="groupId"
         defaultValue={s.groupId ?? ""}
         className="rounded-md border border-input bg-background/60 px-2 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-averna-cyan md:flex-1"

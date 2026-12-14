@@ -38,6 +38,7 @@ import { AdminAttentionBar } from "@/components/admin/attention-bar";
 import { AdminQuickActions, AdminToolsDisclosure } from "@/components/admin/dashboard-tools";
 import { ADMIN_DASHBOARD_TABS, ADMIN_TAB_ALIASES } from "@/components/admin/dashboard-navigation";
 import { StudentRoster } from "@/components/admin/student-roster";
+import { readRoster, type RosterRequest } from "./roster";
 import { LiveRefresh } from "@/components/ui/live-refresh";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DashRow } from "@/components/ui/dash-row";
@@ -141,7 +142,60 @@ async function deleteStudent(formData: FormData) {
   revalidatePath("/admin/dashboard");
 }
 
-export default async function AdminDashboard() {
+async function loadRosterPage(request: RosterRequest) {
+  "use server";
+  const session = await auth();
+  if (session?.user?.role !== "ADMIN") throw new Error("Faqat adminlar uchun");
+  return readRoster(request);
+}
+
+async function AdminRosters() {
+  const [pending, all, groups] = await Promise.all([
+    readRoster({ pendingOnly: true, page: 1, sort: "name", q: "" }),
+    readRoster({ pendingOnly: false, page: 1, sort: "name", q: "" }),
+    db.group.findMany({
+      select: { id: true, name: true, teacher: { select: { user: { select: { name: true } } } } },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+  const rosterGroups = groups.map((g) => ({ id: g.id, name: g.name, teacherName: g.teacher?.user?.name ?? null }));
+  return (
+    <>
+      {[pending, all].map((initial, index) => {
+        const pendingOnly = index === 0;
+        return (
+          <div key={pendingOnly ? "pending" : "all"}>
+            <SectionHeader
+              icon={pendingOnly ? UserPlus : Users}
+              title={`${pendingOnly ? "Yangi oʻquvchilarni qabul qilish" : "Barcha oʻquvchilar"} (${initial.total})`}
+              subtitle={pendingOnly ? "Daraja belgilang va guruhga biriktiring" : "Platformadagi barcha oʻquvchilar"}
+              accent={pendingOnly ? "text-averna-pink" : "text-averna-cyan"}
+            />
+            <Card className={pendingOnly ? "glass border-averna-pink/30" : "glass border-averna-cyan/30"}>
+              <CardContent className="pt-4 sm:pt-5">
+                <StudentRoster
+                  initial={initial}
+                  pendingOnly={pendingOnly}
+                  loadPage={loadRosterPage}
+                  groups={rosterGroups}
+                  levels={LEVELS}
+                  enrollAction={enrollStudent}
+                  deleteAction={deleteStudent}
+                  freezeAction={toggleFreeze}
+                  emptyText={pendingOnly ? "Qabul kutayotgan oʻquvchilar yoʻq." : "Hozircha oʻquvchilar yoʻq."}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export default async function AdminDashboard({ searchParams }: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
   if (session.user.role === "STUDENT") redirect("/dashboard");
@@ -157,24 +211,9 @@ export default async function AdminDashboard() {
     );
   }
 
-  const [students, groups] = await Promise.all([
-    db.student.findMany({
-      include: {
-        user: { select: { name: true, email: true, username: true } },
-        group: { select: { name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    db.group.findMany({
-      // Use `select` (not `include`) on teacher so we never query teacher
-      // scalar columns the dashboard doesn't need (keeps it resilient to
-      // schema changes like `ieltsBand`).
-      include: { teacher: { select: { user: { select: { name: true } } } } },
-      orderBy: { name: "asc" },
-    }),
-  ]);
-
-  const pending = students.filter((s) => !s.groupId);
+  const { tab } = await searchParams;
+  const requested = typeof tab === "string" ? ADMIN_TAB_ALIASES[tab] ?? tab : "";
+  const activeTab = ADMIN_DASHBOARD_TABS.find((t) => t.key === requested)?.key ?? "overview";
   const firstName = (session.user.name ?? "Admin").split(" ")[0];
 
   const tabs = ADMIN_DASHBOARD_TABS;
@@ -195,19 +234,6 @@ export default async function AdminDashboard() {
     { href: "/notifications", label: "Bildirishnomalar", desc: "Tizim xabarlari", icon: Bell, iconBg: "bg-averna-purple/15 text-averna-purple", hover: "hover:border-averna-purple/40" },
     { href: "/messages", label: "Xabarlar", desc: "Oʻquvchilar bilan yozishma", icon: MessageSquare, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
   ];
-
-  const rosterGroups = groups.map((g) => ({ id: g.id, name: g.name, teacherName: g.teacher?.user?.name ?? null }));
-  const toRoster = (s: (typeof students)[number]) => ({
-    id: s.id,
-    name: s.user.name,
-    email: s.user.email,
-    username: s.user.username ?? null,
-    level: s.level,
-    groupId: s.groupId,
-    blacklisted: s.blacklisted,
-  });
-  const pendingRoster = pending.map(toRoster);
-  const studentsRoster = students.map(toRoster);
 
   return (
     <div className="min-h-screen premium-gradient">
@@ -239,10 +265,11 @@ export default async function AdminDashboard() {
         <PanelTabs
           tabs={tabs}
           storageKey="averna_admin_tab"
+          serverTab={activeTab}
           aliases={ADMIN_TAB_ALIASES}
           wrapOnMobile
           content={{
-            overview: (
+            overview: activeTab === "overview" && (
               <>
                 <AdminQuickActions />
                 <Suspense fallback={<div className="h-64 rounded-2xl bg-white/5 animate-pulse" />}>
@@ -258,48 +285,21 @@ export default async function AdminDashboard() {
                 </DashRow>
               </>
             ),
-            people: (
+            people: activeTab === "people" && (
               <>
-                <details className="space-y-4" id="leads">
+                <details className="space-y-4 scroll-mt-20" id="leads">
                   <summary className="cursor-pointer min-h-11 text-lg font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-cyan">Lidlar va sinov darslari</summary>
                   <p className="text-sm text-gray-400 my-3">Kelishi rejalashtirilganlar. Lidni qabul qilish sayt akkauntini avtomatik yaratmaydi. Akkaunt va guruhga biriktirish alohida tasdiqlanadi.</p>
                   <Suspense fallback={<div className="h-32 rounded-xl bg-white/5 animate-pulse" />}><DashboardLeads/></Suspense>
                 </details>
-                <div>
-                  <SectionHeader icon={UserPlus} title={`Yangi oʻquvchilarni qabul qilish (${pending.length})`} subtitle="Daraja belgilang va guruhga biriktiring" accent="text-averna-pink" />
-                  <Card id="enroll" className="glass border-averna-pink/30 scroll-mt-6">
-                    <CardContent className="pt-4 sm:pt-5">
-                      <StudentRoster
-                        students={pendingRoster}
-                        groups={rosterGroups}
-                        levels={LEVELS}
-                        enrollAction={enrollStudent}
-                        deleteAction={deleteStudent}
-                        freezeAction={toggleFreeze}
-                        emptyText="🎉 Qabul kutayotgan oʻquvchilar yoʻq."
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
-                <div>
-                  <SectionHeader icon={Users} title={`Barcha oʻquvchilar (${students.length})`} subtitle="Platformadagi barcha oʻquvchilar" accent="text-averna-cyan" />
-                  <Card className="glass border-averna-cyan/30">
-                    <CardContent className="pt-4 sm:pt-5">
-                      <StudentRoster
-                        students={studentsRoster}
-                        groups={rosterGroups}
-                        levels={LEVELS}
-                        enrollAction={enrollStudent}
-                        deleteAction={deleteStudent}
-                        freezeAction={toggleFreeze}
-                        emptyText="Hozircha oʻquvchilar yoʻq."
-                      />
-                    </CardContent>
-                  </Card>
+                <div id="enroll" className="scroll-mt-20 space-y-5">
+                  <Suspense fallback={<div className="h-64 rounded-2xl bg-white/5 animate-pulse" />}>
+                    <AdminRosters />
+                  </Suspense>
                 </div>
               </>
             ),
-            insights: (
+            insights: activeTab === "insights" && (
               <>
                 <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
                   <Suspense fallback={<div className="h-72 rounded-2xl bg-white/5 animate-pulse" />}>

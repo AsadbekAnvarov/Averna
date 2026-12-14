@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { getDashboardHomework, getDashboardStudent } from "@/lib/dashboard/data";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
@@ -16,11 +17,29 @@ import { OnboardingTour } from "@/components/onboarding-tour";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { LevelUpCelebration } from "@/components/dashboard/level-up-celebration";
 
-/**
- * Student dashboard shell: header, what-needs-you bar, blacklist banner, the
- * tab bar, onboarding and level-up. It stays mounted while the student switches
- * tabs; only the page (the active tab, see ./page.tsx) is re-rendered.
- */
+/** Keep the focus strip out of the critical path for Today's session. */
+async function FocusStrip({
+  studentId,
+  groupId,
+  userId,
+}: {
+  studentId: string;
+  groupId: string | null;
+  userId: string;
+}) {
+  // Request-cached with the homework card. Never show zero counts on failure.
+  const hw = await getDashboardHomework(studentId, groupId).catch(() => null);
+  if (!hw) {
+    return (
+      <Link href="/homework" className="inline-flex min-h-11 items-center text-sm font-medium text-averna-neon underline">
+        Check homework
+      </Link>
+    );
+  }
+  return <StudentAttentionBar userId={userId} homeworkDue={hw.counts.upcoming} homeworkOverdue={hw.counts.overdue} />;
+}
+
+/** Keep authentication and profile checks ahead of any student-specific UI. */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
@@ -39,9 +58,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       />
     );
   }
-
-  // Shared with the Today tab through React cache (one query per request).
-  const { counts } = await getDashboardHomework(student.id, student.groupId);
 
   return (
     <div className="min-h-screen premium-gradient dashboard-anim">
@@ -62,12 +78,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
         {/* Compact focus strip */}
         <div className="mb-3 sm:mb-4">
-          <Suspense fallback={<div className="h-9" />}>
-            <StudentAttentionBar
-              userId={session.user.id}
-              homeworkDue={counts.upcoming}
-              homeworkOverdue={counts.overdue}
-            />
+          <Suspense fallback={<div aria-hidden className="h-9 w-40 rounded-full bg-white/5 motion-safe:animate-pulse" />}>
+            <FocusStrip studentId={student.id} groupId={student.groupId} userId={session.user.id} />
           </Suspense>
         </div>
 
@@ -87,7 +99,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           {children}
         </main>
       </div>
-      <OnboardingWizard />
+      <OnboardingWizard
+        key={session.user.id}
+        userId={session.user.id}
+        hasGoal={!!(student.targetBand?.trim() || student.personalGoal?.trim())}
+      />
       <OnboardingTour />
       <LevelUpCelebration points={student.totalPoints} />
     </div>

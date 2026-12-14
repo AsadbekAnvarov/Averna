@@ -9,12 +9,8 @@ import { CheckSquare, MessageSquare, CheckCircle2 } from "lucide-react";
  * to carry became the "Who needs help today" list right below it (idea 10),
  * which names each student and why.
  */
-export async function TeacherAttentionBar({ teacherId, userId }: { teacherId: string; userId: string }) {
-  const [toGrade, unread] = await Promise.all([
-    // Classic homework only: exam homework waiting for a teacher is counted by the review queue card.
-    db.homeworkSubmission.count({ where: { status: "SUBMITTED", homework: { teacherId, contentKind: null } } }),
-    db.message.count({ where: { receiverId: userId, read: false } }),
-  ]);
+export async function TeacherAttentionBar({ toGrade, userId }: { toGrade: number; userId: string }) {
+  const unread = await db.message.count({ where: { receiverId: userId, read: false } });
 
   const chips = [
     toGrade > 0 && {

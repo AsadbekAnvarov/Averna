@@ -10,25 +10,11 @@ import type { LandingLang } from "@/lib/landing-lang";
 export interface LandingCopy {
   langName: string;
   nav: { signIn: string; about: string };
-  hero: { eyebrow: string; titleLead: string; titleAccent: string; titleTail: string; subtitle: string; ctaPrimary: string; ctaSecondary: string };
+  hero: { titleLead: string; titleAccent: string; subtitle: string; ctaPrimary: string; more: string };
+  sample: { title: string; before: string; why: string; after: string; next: string; task: string };
+  about: { title: string; group: string; groupBody: string; personal: string; personalBody: string; tools: string; description: string };
   stats: { students: string; tests: string; skillsValue: string; skills: string };
   features: { title: string; items: { title: string; body: string }[] };
-  difference: {
-    title: string;
-    subtitle: string;
-    teachersBadge: string;
-    teachersTitle: string;
-    teachersBody: string;
-    lessonsBadge: string;
-    lessonsTitle: string;
-    lessonsBody: string;
-    tableTitle: string;
-    colFeature: string;
-    colTypical: string;
-    colAverna: string;
-    rows: [string, string, string][];
-    moreLink: string;
-  };
   desktop: {
     badge: string;
     title: string;
@@ -38,7 +24,7 @@ export interface LandingCopy {
     allReleases: string;
   };
   steps: { title: string; items: { title: string; body: string }[] };
-  free: { title: string; body: string; points: string[]; cta: string; telegramCta: string };
+  free: { title: string; body: string; points: string[] };
   form: {
     title: string;
     subtitle: string;
@@ -63,14 +49,28 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     langName: "Oʻzbekcha",
     nav: { signIn: "Kirish", about: "Biz haqimizda" },
     hero: {
-      eyebrow: "Fargʻonadagi IELTS tayyorlov markazi",
-      titleLead: "IELTS imtihoniga",
-      titleAccent: "ishonch bilan",
-      titleTail: "tayyorlaning",
-      subtitle:
-        "Haqiqiy imtihon formatidagi mashqlar, Writing va Speaking boʻyicha tezkor AI fikr-mulohaza, Band 8.0+ oʻqituvchilar nazorati va har kuni aniq reja — barchasi bitta platformada.",
-      ctaPrimary: "Birinchi dars — bepul",
-      ctaSecondary: "Platformaga kirish",
+      titleLead: "Fargʻonada",
+      titleAccent: "IELTS tayyorgarligi",
+      subtitle: "Ustoz bilan darsda mashq qiling, uyda esa shaxsiy rejangiz boʻyicha davom eting. Writing va Speaking boʻyicha fikr-mulohaza keyingi mashqni tanlashga yordam beradi.",
+      ctaPrimary: "Bepul darsga yozilish",
+      more: "Averna haqida",
+    },
+    sample: {
+      title: "Tahlil namunasi",
+      before: "Birinchi variant",
+      why: "Sotuv ulushi qanchaga oshganini aniq koʻrsating. 20% dan 35% gacha oʻsish 15 foiz punktini tashkil etadi.",
+      after: "Tahrirdan soʻng",
+      next: "Endi keyingi davrni ham shu usulda taqqoslang.",
+      task: "Keyingi mashq",
+    },
+    about: {
+      title: "Avernada taʼlim qanday tashkil etilgan?",
+      group: "Ustoz bilan dars",
+      groupBody: "Fargʻonadagi markazimizda IELTS savollarini muhokama qiling, javoblaringizni tahlil qiling va guruhingiz bilan muntazam mashq qiling.",
+      personal: "Mustaqil tayyorgarlik",
+      personalBody: "Darsdan keyin platformadan uy vazifalarini oching, oʻtgan xatolaringizni takrorlang va toʻrtta koʻnikma boʻyicha natijalaringizni kuzating.",
+      tools: "Oʻquvchining imkoniyatlari",
+      description: "Fargʻonada IELTS tayyorgarligi: ustoz bilan darslar, sinov imtihonlari va Writing hamda Speaking boʻyicha fikr-mulohaza. Birinchi dars bepul.",
     },
     stats: { students: "oʻquvchi platformada", tests: "topshirilgan mashq testi", skillsValue: "4", skills: "koʻnikma: Reading, Listening, Writing, Speaking" },
     features: {
@@ -79,31 +79,8 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         { title: "Haqiqiy imtihon kabi", body: "Kompyuterda topshiriladigan IELTS formatidagi Reading, Listening, Writing va Speaking mock imtihonlari." },
         { title: "Tezkor fikr-mulohaza", body: "Writing va Speaking ishlaringiz darhol baholanadi, oʻqituvchingiz esa natijani koʻrib chiqadi." },
         { title: "Har kuni aniq reja", body: "Platforma zaif tomonlaringizni aniqlab, bugungi mashgʻulotni tayyorlaydi va kutilayotgan ballingizni koʻrsatadi." },
-        { title: "Jonli Speaking amaliyoti", body: "Har kuni 19:00–21:00 oraligʻida darajangizga mos sherik bilan suhbatlashing va AI Examiner bilan mashq qiling." },
+        { title: "Jonli Speaking amaliyoti", body: "Darajangizga mos sherik bilan suhbatlashing yoki AI Examiner bilan mashq qiling." },
       ],
-    },
-    difference: {
-      title: "Kuchli ustozlar va natijaga qaratilgan tizim",
-      subtitle: "Oddiy kurslardan farqimiz — tajribali jamoa, uzunroq darslar va har bir oʻquvchi uchun shaxsiy raqamli platforma.",
-      teachersBadge: "IELTS 8.0+ · Band 9.0",
-      teachersTitle: "Faqat yuqori balli ustozlar",
-      teachersBody: "Barcha oʻqituvchilarimiz rasmiy IELTS 8.0+ natijaga ega, ustozlarimizdan biri esa mukammal Band 9.0 sohibi.",
-      lessonsBadge: "2 soat+ darslar",
-      lessonsTitle: "Koʻproq jonli amaliyot",
-      lessonsBody: "Odatiy 1.5 soat oʻrniga har bir dars 2 soatdan ortiq davom etadi — kurs davomida haftalab qoʻshimcha amaliyot.",
-      tableTitle: "Averna va oddiy oʻquv markazi",
-      colFeature: "Imkoniyat",
-      colTypical: "Oddiy markaz",
-      colAverna: "Averna",
-      rows: [
-        ["Ustozlar darajasi", "Turli xil", "IELTS 8.0+ (biri Band 9.0)"],
-        ["Dars davomiyligi", "1.5 soat", "2+ soat"],
-        ["AI Writing tekshiruvi", "—", "Bir zumda va batafsil"],
-        ["Kunlik Speaking klubi", "Kamdan-kam", "Har kuni 19:00–21:00"],
-        ["1-on-1 ikkinchi ustoz", "—", "Bepul band qilinadigan slotlar"],
-        ["Natijalar nazorati", "Qogʻozda", "Jonli tahlil va Band prognozi"],
-      ],
-      moreLink: "Averna haqida batafsil",
     },
     desktop: {
       badge: "Windows va MacBook",
@@ -125,12 +102,10 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       title: "Birinchi dars — bepul",
       body: "Birinchi darsda oʻqituvchi bilan tanishasiz, platformani sinab koʻrasiz va oʻz darajangizni bilib olasiz — hech qanday toʻlovsiz.",
       points: ["Oʻqituvchi bilan jonli dars", "Darajangizni aniqlovchi kirish testi", "Platformadan foydalanishni koʻrsatib beramiz", "Hech qanday toʻlov va majburiyat yoʻq"],
-      cta: "Platformaga kirish",
-      telegramCta: "Telegram orqali yozish",
     },
     form: {
       title: "Bepul sinov darsiga yoziling",
-      subtitle: "Bir daqiqa ham olmaydi. Administrator qulay vaqtni siz bilan kelishib oladi.",
+      subtitle: "Administrator qulay vaqtni siz bilan kelishib oladi.",
       name: "Ismingiz",
       namePlaceholder: "Masalan, Aziza",
       phone: "Telefon raqamingiz",
@@ -149,20 +124,34 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         generic: "Yuborib boʻlmadi. Birozdan soʻng qayta urinib koʻring.",
       },
     },
-    footer: { location: "Fargʻona, Oʻzbekiston · Har kuni 09:00–21:00", rights: "Barcha huquqlar himoyalangan." },
+    footer: { location: "Fargʻona, Oʻzbekiston", rights: "Barcha huquqlar himoyalangan." },
   },
   ru: {
     langName: "Русский",
     nav: { signIn: "Войти", about: "О нас" },
     hero: {
-      eyebrow: "Центр подготовки к IELTS в Фергане",
-      titleLead: "Готовьтесь к IELTS",
-      titleAccent: "уверенно",
-      titleTail: "",
-      subtitle:
-        "Задания в формате настоящего экзамена, мгновенная AI-проверка Writing и Speaking, преподаватели Band 8.0+ и понятный план на каждый день — всё на одной платформе.",
-      ctaPrimary: "Первый урок — бесплатно",
-      ctaSecondary: "Войти на платформу",
+      titleLead: "Подготовка к IELTS",
+      titleAccent: "в Фергане",
+      subtitle: "Занимайтесь с преподавателем в центре и продолжайте дома по личному плану. Разбор Writing и Speaking подскажет, что именно потренировать на следующем занятии.",
+      ctaPrimary: "Записаться на бесплатный урок",
+      more: "Об Averna",
+    },
+    sample: {
+      title: "Пример разбора",
+      before: "Первый вариант",
+      why: "Покажите, насколько выросла доля продаж. Рост с 20% до 35% составляет 15 процентных пунктов.",
+      after: "После правки",
+      next: "Сравните долю продаж за следующий период по тому же принципу.",
+      task: "Следующее задание",
+    },
+    about: {
+      title: "Как учатся в Averna",
+      group: "На занятии в центре",
+      groupBody: "Вместе с преподавателем разбирайте задания IELTS, обсуждайте свои ответы и практикуйте разговорную речь в группе своего уровня.",
+      personal: "Между занятиями",
+      personalBody: "На платформе вы найдёте домашнее задание, вернётесь к прошлым ошибкам и сможете отследить прогресс по каждому из четырёх навыков.",
+      tools: "Возможности для учеников",
+      description: "Подготовка к IELTS в Фергане: занятия с преподавателем, пробные экзамены и разбор Writing и Speaking. Первый урок бесплатно.",
     },
     stats: { students: "учеников на платформе", tests: "пройденных тренировочных тестов", skillsValue: "4", skills: "навыка: Reading, Listening, Writing, Speaking" },
     features: {
@@ -171,31 +160,8 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         { title: "Как на настоящем экзамене", body: "Пробные экзамены по Reading, Listening, Writing и Speaking в компьютерном формате IELTS." },
         { title: "Быстрая обратная связь", body: "Ваши Writing и Speaking оцениваются сразу, а преподаватель проверяет результат." },
         { title: "Понятный план на каждый день", body: "Платформа находит слабые места, готовит занятие на сегодня и показывает ожидаемый балл." },
-        { title: "Живая практика Speaking", body: "Ежедневный Speaking Club 19:00–21:00 с партнёром вашего уровня и AI Examiner 24/7." },
+        { title: "Живая практика Speaking", body: "Тренируйте устную речь с партнёром своего уровня или отвечайте на вопросы AI Examiner." },
       ],
-    },
-    difference: {
-      title: "Сильные преподаватели и системная подготовка",
-      subtitle: "Мы не обычный курс: проверенные преподаватели, более длинные уроки и собственная цифровая платформа для каждого ученика.",
-      teachersBadge: "IELTS 8.0+ · Band 9.0",
-      teachersTitle: "Преподаватели высокого уровня",
-      teachersBody: "Все преподаватели имеют подтверждённый IELTS 8.0+, а один из наших учителей — обладатель идеального Band 9.0.",
-      lessonsBadge: "Уроки 2+ часа",
-      lessonsTitle: "Больше живой практики",
-      lessonsBody: "Вместо стандартных 1.5 часов каждый урок длится более 2 часов — за курс это даёт недели дополнительной практики.",
-      tableTitle: "Averna и обычный учебный центр",
-      colFeature: "Критерий",
-      colTypical: "Обычный центр",
-      colAverna: "Averna",
-      rows: [
-        ["Уровень преподавателей", "Разный", "IELTS 8.0+ (один Band 9.0)"],
-        ["Длительность урока", "1.5 часа", "2+ часа"],
-        ["AI-проверка Writing", "—", "Мгновенная и подробная"],
-        ["Ежедневный Speaking", "Редко", "Каждый день 19:00–21:00"],
-        ["1-on-1 второй учитель", "—", "Бесплатные слоты по записи"],
-        ["Контроль прогресса", "На бумаге", "Живой дашборд и прогноз Band"],
-      ],
-      moreLink: "Подробнее об Averna",
     },
     desktop: {
       badge: "Windows и MacBook",
@@ -217,12 +183,10 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       title: "Первый урок — бесплатно",
       body: "Знакомство с Averna ни к чему не обязывает: на первом уроке вы познакомитесь с преподавателем, попробуете платформу и узнаете свой уровень.",
       points: ["Живой урок с преподавателем", "Вступительный тест на уровень", "Покажем, как пользоваться платформой", "Никакой оплаты и обязательств"],
-      cta: "Войти на платформу",
-      telegramCta: "Написать в Telegram",
     },
     form: {
       title: "Запишитесь на бесплатный пробный урок",
-      subtitle: "Это займёт меньше минуты. Администратор согласует с вами удобное время.",
+      subtitle: "Администратор согласует с вами удобное время.",
       name: "Ваше имя",
       namePlaceholder: "Например, Азиза",
       phone: "Номер телефона",
@@ -241,20 +205,34 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         generic: "Не удалось отправить. Попробуйте немного позже.",
       },
     },
-    footer: { location: "Фергана, Узбекистан · Ежедневно 09:00–21:00", rights: "Все права защищены." },
+    footer: { location: "Фергана, Узбекистан", rights: "Все права защищены." },
   },
   en: {
     langName: "English",
     nav: { signIn: "Sign in", about: "About" },
     hero: {
-      eyebrow: "IELTS preparation centre in Fergana",
-      titleLead: "Prepare for IELTS",
-      titleAccent: "with confidence",
-      titleTail: "",
-      subtitle:
-        "Practice in the real exam format, instant AI feedback on Writing and Speaking, Band 8.0+ teachers and a clear plan for every day — all on one platform.",
-      ctaPrimary: "Your first lesson is free",
-      ctaSecondary: "Sign in to the platform",
+      titleLead: "IELTS preparation",
+      titleAccent: "in Fergana",
+      subtitle: "Learn with a teacher in class and keep practising at home with a personal plan. Feedback on your Writing and Speaking helps you decide what to work on next.",
+      ctaPrimary: "Book a free lesson",
+      more: "About Averna",
+    },
+    sample: {
+      title: "Sample feedback",
+      before: "First draft",
+      why: "Show the size of the change. A rise from 20% to 35% is an increase of 15 percentage points.",
+      after: "Revised version",
+      next: "Try the same comparison for the next period.",
+      task: "Next task",
+    },
+    about: {
+      title: "How learning works at Averna",
+      group: "In the classroom",
+      groupBody: "Work through IELTS tasks with a teacher, discuss your answers and practise speaking with classmates at your level at our centre in Fergana.",
+      personal: "Between lessons",
+      personalBody: "Open your homework, revisit past mistakes and follow your progress in all four skills on the Averna platform.",
+      tools: "Tools for your studies",
+      description: "Prepare for IELTS in Fergana with guided lessons, mock exams and feedback on Writing and Speaking. Your first lesson is free.",
     },
     stats: { students: "students on the platform", tests: "practice tests completed", skillsValue: "4", skills: "skills: Reading, Listening, Writing, Speaking" },
     features: {
@@ -263,31 +241,8 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         { title: "Just like the real exam", body: "Computer-delivered IELTS-format mock exams for Reading, Listening, Writing and Speaking." },
         { title: "Fast feedback", body: "Your Writing and Speaking are assessed right away, and your teacher reviews the result." },
         { title: "A clear plan every day", body: "The platform finds your weak spots, prepares today's session and shows your expected band." },
-        { title: "Live Speaking practice", body: "Daily 19:00–21:00 Speaking Lobby with classmates at your level plus 24/7 AI Examiner." },
+        { title: "Live Speaking practice", body: "Speak with a classmate at your level or practise answering questions with the AI Examiner." },
       ],
-    },
-    difference: {
-      title: "Elite teachers and a system built for results",
-      subtitle: "Not a typical IELTS course — proven high-scoring teachers, longer lessons and a dedicated digital platform for every student.",
-      teachersBadge: "IELTS 8.0+ · Band 9.0",
-      teachersTitle: "Proven high-scoring teachers",
-      teachersBody: "Every teacher holds a verified IELTS 8.0+ score, and one of our teachers holds a perfect Band 9.0.",
-      lessonsBadge: "2h+ lessons",
-      lessonsTitle: "More focused class time",
-      lessonsBody: "Instead of 1.5 hours, every lesson runs for 2+ hours — adding up to weeks of extra guided practice over a course.",
-      tableTitle: "Averna vs. a Typical Centre",
-      colFeature: "Feature",
-      colTypical: "Typical Centre",
-      colAverna: "Averna",
-      rows: [
-        ["Teacher level", "Varies", "IELTS 8.0+ (one Band 9.0)"],
-        ["Lesson length", "1.5 hours", "2+ hours"],
-        ["AI Writing feedback", "—", "Instant, detailed"],
-        ["Daily Speaking Time", "Rare", "Every day 19:00–21:00"],
-        ["1-on-1 Second Teacher", "—", "Free bookable slots"],
-        ["Progress tracking", "Paper / none", "Live dashboard + Band forecast"],
-      ],
-      moreLink: "Learn more about Averna",
     },
     desktop: {
       badge: "Windows & MacBook",
@@ -309,12 +264,10 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       title: "Your first lesson is free",
       body: "Getting to know Averna costs nothing: in the first lesson you meet your teacher, try the platform and find out your level.",
       points: ["A live lesson with a teacher", "A placement test to find your level", "A walkthrough of the platform", "No payment, no commitment"],
-      cta: "Sign in to the platform",
-      telegramCta: "Message on Telegram",
     },
     form: {
       title: "Book a free trial lesson",
-      subtitle: "It takes less than a minute. An administrator will agree a convenient time with you.",
+      subtitle: "An administrator will agree a convenient time with you.",
       name: "Your name",
       namePlaceholder: "e.g. Aziza",
       phone: "Phone number",
@@ -333,6 +286,6 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         generic: "Could not send. Please try again a little later.",
       },
     },
-    footer: { location: "Fergana, Uzbekistan · Daily 09:00–21:00", rights: "All rights reserved." },
+    footer: { location: "Fergana, Uzbekistan", rights: "All rights reserved." },
   },
 };

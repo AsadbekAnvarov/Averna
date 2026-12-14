@@ -108,7 +108,7 @@ export function SettingsGroup({
     <section
       ref={sectionRef}
       id={id}
-      className="glass scroll-mt-[calc(var(--app-bar-h,0px)+0.75rem)] overflow-hidden rounded-2xl border border-white/5"
+      className="min-w-0 scroll-mt-[calc(var(--app-bar-h,0px)+0.75rem)] overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-sm target:border-brand-ink/60"
     >
       <h2 aria-labelledby={titleId}>
         <button
@@ -118,22 +118,22 @@ export function SettingsGroup({
           aria-labelledby={titleId}
           aria-describedby={lineId}
           onClick={toggle}
-          className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-averna-neon/60 sm:px-4"
+          className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-brand/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-averna-neon/60 sm:px-4"
         >
           <span
             aria-hidden="true"
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br from-white/15 to-white/[0.03] [&_svg]:h-[18px] [&_svg]:w-[18px]",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 [&_svg]:h-[18px] [&_svg]:w-[18px]",
               accent
             )}
           >
             {icon}
           </span>
           <span className="min-w-0 flex-1">
-            <span id={titleId} className="block text-[15px] font-bold leading-5 tracking-tight text-white">
+            <span id={titleId} className="block text-base font-semibold leading-5 tracking-tight text-ink">
               {title}
             </span>
-            <span id={lineId} className="block truncate text-xs leading-4 text-gray-400">
+            <span id={lineId} className={cn("mt-0.5 block text-xs leading-4 text-ink-muted", expanded ? "[overflow-wrap:anywhere]" : "truncate")}>
               {expanded ? (subtitle ?? summary) : summary}
             </span>
           </span>
@@ -143,7 +143,7 @@ export function SettingsGroup({
       <div
         id={panelId}
         hidden={open === false}
-        className={cn("divide-y divide-white/5 border-t border-white/5", open === null && !phoneOpen && "max-lg:hidden")}
+        className={cn("divide-y divide-line border-t border-line", open === null && !phoneOpen && "max-lg:hidden")}
       >
         {children}
       </div>

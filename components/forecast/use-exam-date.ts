@@ -1,36 +1,69 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 
-/** The device's IELTS exam date (same key the onboarding wizard and Today's session use). */
-export const EXAM_DATE_KEY = "averna_exam_date";
+// Never import the old device-wide key: we cannot tell which learner owned it.
+export function examDateKey(userId: string) {
+  return `averna_exam_date_v2:${userId}`;
+}
 
-/**
- * `[examDate, save, loaded]` — null until read after mount, so the server
- * render and the first client render match.
- */
+const CHANGED = "averna-exam-date-changed";
+
+export function storeExamDate(userId: string, next: string): boolean {
+  if (!userId) return false;
+  const key = examDateKey(userId);
+  try {
+    if (next) localStorage.setItem(key, next);
+    else localStorage.removeItem(key);
+    // The native storage event only reaches other tabs. Refresh Today and
+    // the forecast immediately when the wizard or a sibling card saves.
+    window.dispatchEvent(new CustomEvent(CHANGED, { detail: key }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function useExamDate(): [string | null, (date: string) => void, boolean] {
-  const [date, setDate] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const { data } = useSession();
+  const owner = data?.user?.id ?? "";
+  const [snapshot, setSnapshot] = useState<{ owner: string; date: string | null } | null>(null);
 
   useEffect(() => {
-    try {
-      setDate(localStorage.getItem(EXAM_DATE_KEY) || null);
-    } catch {
-      /* storage blocked — no exam date */
+    if (!owner) {
+      setSnapshot(null);
+      return;
     }
-    setLoaded(true);
-  }, []);
+    const key = examDateKey(owner);
+    const read = () => {
+      try {
+        setSnapshot({ owner, date: localStorage.getItem(key) || null });
+      } catch {
+        setSnapshot({ owner, date: null });
+      }
+    };
+    const otherTab = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) read();
+    };
+    const thisTab = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === key) read();
+    };
+    read();
+    window.addEventListener("storage", otherTab);
+    window.addEventListener(CHANGED, thisTab);
+    return () => {
+      window.removeEventListener("storage", otherTab);
+      window.removeEventListener(CHANGED, thisTab);
+    };
+  }, [owner]);
 
   const save = useCallback((next: string) => {
-    setDate(next || null);
-    try {
-      if (next) localStorage.setItem(EXAM_DATE_KEY, next);
-      else localStorage.removeItem(EXAM_DATE_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+    if (!owner) return;
+    if (!storeExamDate(owner, next)) setSnapshot({ owner, date: next || null });
+  }, [owner]);
 
-  return [date, save, loaded];
+  // Hide the old date immediately, even before effects run on an account switch.
+  const loaded = !!owner && snapshot?.owner === owner;
+  return [loaded ? snapshot.date : null, save, loaded];
 }

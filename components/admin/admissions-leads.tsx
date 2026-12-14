@@ -108,7 +108,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
   };
 
   return (
-    <div id="leads" className="space-y-5 scroll-mt-20">
+    <div className="space-y-5">
       <section className="glass rounded-2xl border border-white/10 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>

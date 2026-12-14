@@ -16,13 +16,13 @@ export async function TeacherWorkload() {
       id: true,
       isSecondTeacher: true,
       user: { select: { name: true } },
-      groups: { select: { students: { select: { id: true } } } },
+      groups: { select: { _count: { select: { students: true } } } },
     },
   });
 
   const rows = teachers
     .map((t) => {
-      const students = t.groups.reduce((sum, g) => sum + g.students.length, 0);
+      const students = t.groups.reduce((sum, g) => sum + g._count.students, 0);
       return {
         id: t.id,
         name: t.user.name ?? "Oʻqituvchi",

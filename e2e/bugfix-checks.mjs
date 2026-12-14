@@ -608,20 +608,21 @@ async function caseModals(browser) {
       .then(() => true)
       .catch(() => false);
 
-  // Welcome tour, then the setup wizard (both flags cleared).
+  // The short setup is only for new students. The tour is now opt-in.
   await step(id, "onboarding tour / wizard", () =>
     withContext(browser, { phone: true, viewport, onboardingDone: false }, async (context) => {
       const page = await open(context, "/dashboard");
-      const skip = page.locator('button[aria-label="Skip"]').first();
-      if (!(await shows(skip, 10_000))) {
-        violation(id, "onboarding tour", "setup: the tour did not open with averna_onboarding_done_v1 cleared");
+      const wizard = page.getByRole("dialog", { name: "Set your IELTS goal" });
+      if (await shows(wizard, 2_000)) await checkModal(page, id, "onboarding wizard");
+      else note(id, "onboarding wizard", "not shown: the seeded student already has a goal / target band");
+      await page.getByRole("button", { name: "Take a tour", exact: true }).click();
+      const closeTour = page.getByRole("button", { name: "Close tour" });
+      if (!(await shows(closeTour, 10_000))) {
+        violation(id, "onboarding tour", "setup: the opt-in tour did not open");
         return;
       }
       await checkModal(page, id, "onboarding tour");
-      await skip.click();
-      await page.waitForTimeout(3_000); // the wizard asks /api/profile first
-      if (await page.evaluate(() => window.__bf.modal())) await checkModal(page, id, "onboarding wizard");
-      else note(id, "onboarding wizard", "not shown: the seeded student already has a goal / target band");
+      await closeTour.click();
       await page.close();
     })
   );

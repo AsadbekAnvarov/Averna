@@ -1,11 +1,12 @@
 /** The Progress band forecast card and Today's "Path to 7.0" card. */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { SKILLS, type SkillKey } from "@/lib/engine/progression/config";
 import type { ForecastInput, ForecastResult } from "@/lib/forecast/band-forecast";
 import { BandForecastCard } from "@/components/forecast/band-forecast-card";
 import { PathToTargetCard } from "@/components/forecast/path-to-target-card";
 
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { id: "student-1" } } }) }));
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-05-12T09:00:00+05:00");
 const r = (skill: SkillKey, daysAgo: number, band: number): ForecastResult => ({ skill, band, at: NOW - daysAgo * DAY });
@@ -69,12 +70,12 @@ describe("<PathToTargetCard/> (Today)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set your exam date" }));
     fireEvent.change(screen.getByLabelText("When is your IELTS exam?"), { target: { value: "2026-12-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(localStorage.getItem("averna_exam_date")).toBe("2026-12-15");
+    expect(localStorage.getItem("averna_exam_date_v2:student-1")).toBe("2026-12-15");
     expect(screen.getByText(/^Exam in 217 days — on track to reach it first\./)).toBeTruthy();
   });
 
   it("without enough results points to the missing practice", () => {
-    localStorage.setItem("averna_exam_date", "2026-06-01");
+    localStorage.setItem("averna_exam_date_v2:student-1", "2026-06-01");
     render(<PathToTargetCard input={input([r("READING", 10, 6), r("READING", 2, 6.5)])} />);
     expect(screen.getByText("Take 2 Listening tests to see your forecast.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Practise Listening/ }).getAttribute("href")).toBe("/learning/listening");

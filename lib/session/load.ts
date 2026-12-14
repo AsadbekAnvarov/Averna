@@ -1,13 +1,13 @@
 /**
  * Server half of the Daily Session: reads the facts lib/session/daily-plan.ts
  * plans from. Cheap, indexed queries only, cached per request (the Today tab
- * shares loadSessions / getDashboardHomework with the rest of the page). It
+ * shares loadSessions, but never waits for the full homework cards). It
  * never settles rewards or writes anything.
  */
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { tashkentDateKey, tashkentDayDiff, tashkentDayStart } from "@/lib/utils";
-import { getDashboardHomework } from "@/lib/dashboard/data";
+import { getPriorityHomework } from "@/lib/dashboard/data";
 import { SKILLS } from "@/lib/engine/progression/config";
 import { buildSkillProfile, parseTargetBand } from "@/lib/engine/progression/skills";
 import { hashString } from "@/lib/engine/progression/missions";
@@ -72,7 +72,7 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
   const now = new Date();
   const dayKey = tashkentDateKey(now);
   const dayStart = tashkentDayStart(now);
-  const [sessions, logs, dueWords, hw] = await Promise.all([
+  const [sessions, logs, dueWords, first] = await Promise.all([
     loadSessions(studentId),
     db.activityLog.findMany({
       where: { studentId, createdAt: { gte: dayStart }, action: { in: SESSION_ACTIONS } },
@@ -80,7 +80,7 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
       take: 200,
     }),
     db.reviewItem.count({ where: { studentId, dueAt: { lte: now } } }).catch(() => 0),
-    getDashboardHomework(studentId, student.groupId),
+    getPriorityHomework(studentId, student.groupId),
   ]);
 
   // The morning picture: today's own results don't reshuffle today's plan.
@@ -107,7 +107,6 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
   const doneRows = submittedIds.length
     ? await db.homework.findMany({ where: { id: { in: submittedIds.slice(0, 5) } }, select: { id: true, title: true } }).catch(() => [])
     : [];
-  const first = hw.shown[0];
 
   const gap = tashkentDayDiff(now, new Date(student.lastActiveDate));
   const status = streakStatus(student.currentStreak, gap, student.streakFreezes ?? 0);

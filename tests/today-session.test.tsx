@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { DailyPlanFacts, TodayActivity } from "@/lib/session/daily-plan";
 
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { id: "student-1" } } }) }));
 const nav = vi.hoisted(() => ({ params: new URLSearchParams(), pathname: "/learning/listening/x" }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => nav.params,

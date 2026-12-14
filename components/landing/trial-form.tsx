@@ -73,7 +73,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
   ];
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <form onSubmit={onSubmit} noValidate aria-busy={status.kind === "sending"} className="space-y-4">
       <div>
         <label htmlFor={`${id}-name`} className="text-sm font-medium text-ink">
           {copy.name}
@@ -111,7 +111,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
       </div>
       <fieldset>
         <legend className="text-sm font-medium text-ink">{copy.time}</legend>
-        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {times.map((t) => (
             <button
               key={t.value || "any"}
@@ -148,7 +148,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
         type="submit"
         disabled={status.kind === "sending"}
         className={cn(
-          "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white",
+          "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-base font-semibold text-white",
           "transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:opacity-70",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         )}
@@ -156,7 +156,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
         {status.kind === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {status.kind === "sending" ? copy.sending : copy.submit}
       </button>
-      <p className="text-center text-xs text-ink-subtle">{copy.privacy}</p>
+      <p className="text-center text-xs text-ink-muted">{copy.privacy}</p>
     </form>
   );
 }

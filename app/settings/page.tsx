@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { BrowserAlerts } from "@/components/settings/browser-alerts";
+import { SettingsFinder } from "@/components/settings/settings-finder";
 import { SettingsPanel } from "@/components/settings/settings-panel";
 import { SettingsGroup } from "@/components/settings/settings-group";
 import { TelegramConnect } from "@/components/settings/telegram-connect";
@@ -16,6 +18,7 @@ export default async function SettingsPage() {
   if (!session?.user) redirect("/auth/signin");
 
   const role = (session.user as { role?: string }).role;
+  const dashboardHref = role === "ADMIN" ? "/admin/dashboard" : role === "TEACHER" ? "/teacher/dashboard" : "/dashboard";
   const profileHref =
     role === "ADMIN" ? "/admin/profile" : role === "TEACHER" ? "/teacher/profile" : "/profile";
 
@@ -30,7 +33,7 @@ export default async function SettingsPage() {
       : null;
 
   const accountLinks = [
-    { href: profileHref, label: "Edit profile", desc: "Name, avatar and goal", icon: User },
+    { href: profileHref, label: "Edit profile", desc: role === "STUDENT" ? "Name, avatar and goal" : "Name and contact details", icon: User },
     { href: "/notifications", label: "Notifications", desc: "View recent alerts", icon: Bell },
   ];
 
@@ -45,8 +48,8 @@ export default async function SettingsPage() {
         accent="text-averna-neon"
       >
         {accountLinks.map(({ href, label, desc, icon: Icon }) => (
-          <Link key={href} href={href} className="flex items-center gap-3 p-3 transition-colors hover:bg-white/[0.04] sm:px-4">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-averna-primary/20 text-averna-neon">
+          <Link key={href} href={href} className="flex items-center gap-3 p-3 transition-colors hover:bg-brand/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink sm:px-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand-ink">
               <Icon className="h-5 w-5" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
@@ -56,6 +59,7 @@ export default async function SettingsPage() {
             <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
           </Link>
         ))}
+        <BrowserAlerts />
         {/* Saved on this device: flashcards, articles, Listening parts (idea 7). */}
         {role === "STUDENT" && <OfflineSettingsRow />}
       </SettingsGroup>
@@ -68,12 +72,13 @@ export default async function SettingsPage() {
     <div className="min-h-screen premium-gradient">
       <div className="container mx-auto max-w-3xl px-4 py-4 pb-8 sm:py-6 lg:max-w-6xl lg:pb-6">
         <PageHeader
-          back={{ href: "/dashboard", label: "Back to Dashboard" }}
+          back={{ href: dashboardHref, label: "Back to Dashboard" }}
           icon={Settings}
           title="Settings"
-          subtitle="Manage your account and personalise how Averna looks and feels."
+          subtitle="Adjust your study space, account and notifications."
         />
 
+        <SettingsFinder isStudent={role === "STUDENT"} />
         {/* Display · Reading comfort · Native-language hints | Account · Telegram · Comfort · Sound (saved on this device) */}
         <SettingsPanel student={student} account={account} />
       </div>

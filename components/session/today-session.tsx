@@ -17,7 +17,7 @@ import {
 } from "@/lib/session/daily-plan";
 import { cn } from "@/lib/utils";
 
-const EXAM_DATE_KEY = "averna_exam_date";
+import { useExamDate } from "@/components/forecast/use-exam-date";
 
 export interface TodaySessionProps {
   facts: DailyPlanFacts;
@@ -88,7 +88,7 @@ function rememberStep(plan: DailyPlan, step: SessionStep) {
 export function TodaySession({ facts: initialFacts, firstName, streak, greeting }: TodaySessionProps) {
   const [facts, setFacts] = useState(initialFacts);
   const [minutes, setMinutes] = useState<SessionLength>(DEFAULT_SESSION_LENGTH);
-  const [examDate, setExamDate] = useState<string | null>(null);
+  const [examDate] = useExamDate();
   const [announce, setAnnounce] = useState("");
   const [heroVisible, setHeroVisible] = useState(true);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -96,7 +96,6 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
   useEffect(() => {
     try {
       setMinutes(parseSessionLength(localStorage.getItem(SESSION_LENGTH_KEY)));
-      setExamDate(localStorage.getItem(EXAM_DATE_KEY) || null);
     } catch {
       /* storage blocked — defaults stay */
     }

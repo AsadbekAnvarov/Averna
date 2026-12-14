@@ -47,7 +47,9 @@ import { WidgetSkeleton } from "@/components/ui/widget-skeleton";
 import { DashRow } from "@/components/ui/dash-row";
 import { CalendarClock as CalendarClockIcon, LayoutGrid, Zap } from "lucide-react";
 
-export default async function TeacherDashboard() {
+export default async function TeacherDashboard({ searchParams }: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
 
@@ -56,13 +58,26 @@ export default async function TeacherDashboard() {
   // Admins have their own panel
   if (session.user.role === "ADMIN") redirect("/admin/dashboard");
 
-  const teacher = await db.teacher.findUnique({
-    where: { userId: session.user.id },
-    include: {
-      groups: { include: { students: true, homework: true } },
-      homework: { include: { submissions: true } },
-    },
-  });
+  const { tab } = await searchParams;
+  const activeTab = tab === "teaching" || tab === "insights" ? tab : "overview";
+  // Counts, not every pupil, assignment and submission. Share the same grading
+  // count between the summary, attention bar and inbox.
+  const [teacher, pendingGrading] = await Promise.all([
+    db.teacher.findUnique({
+      where: { userId: session.user.id },
+      select: {
+        id: true,
+        groups: { select: {
+          id: true, name: true, level: true, schedule: true,
+          _count: { select: { students: true } },
+        } },
+        _count: { select: { homework: true } },
+      },
+    }),
+    db.homeworkSubmission.count({
+      where: { status: "SUBMITTED", homework: { teacher: { userId: session.user.id }, contentKind: null } },
+    }),
+  ]);
 
   if (!teacher) {
     return (
@@ -73,20 +88,15 @@ export default async function TeacherDashboard() {
     );
   }
 
-  const totalStudents = teacher.groups.reduce((sum, g) => sum + g.students.length, 0);
-  const totalHomework = teacher.homework.length;
-  // Classic homework only: Writing / Speaking exam homework waits in the review queue (PendingReviewsCard).
-  const pendingGrading = teacher.homework.reduce(
-    (sum, hw) => (hw.contentKind ? sum : sum + hw.submissions.filter(s => s.status === "SUBMITTED").length),
-    0
-  );
+  const totalStudents = teacher.groups.reduce((sum, group) => sum + group._count.students, 0);
+  const totalHomework = teacher._count.homework;
 
   const firstName = (session.user.name ?? "Teacher").split(" ")[0];
 
   const groupOptions = teacher.groups.map((g) => ({
     id: g.id,
     name: g.name,
-    count: g.students.length,
+    count: g._count.students,
   }));
 
   const stats = [
@@ -234,7 +244,7 @@ export default async function TeacherDashboard() {
                   </span>
                   <span className="text-gray-400 flex items-center gap-1">
                     <Users className="h-3.5 w-3.5" />
-                    {group.students.length}
+                    {group._count.students}
                   </span>
                 </div>
               </Link>
@@ -311,7 +321,7 @@ export default async function TeacherDashboard() {
         {/* What needs attention today: work counts, then the students who need a hand (idea 10). */}
         <div className="mb-4">
           <Suspense fallback={<div className="h-10" />}>
-            <TeacherAttentionBar teacherId={teacher.id} userId={session.user.id} />
+            <TeacherAttentionBar toGrade={pendingGrading} userId={session.user.id} />
           </Suspense>
         </div>
         <div className="mb-6">
@@ -323,9 +333,10 @@ export default async function TeacherDashboard() {
         <PanelTabs
           tabs={tabs}
           storageKey="averna_teacher_tab"
+          serverTab={activeTab}
           wrapOnMobile
           content={{
-            overview: (
+            overview: activeTab === "overview" && (
               <>
                 {statCards}
                 <div>
@@ -341,7 +352,7 @@ export default async function TeacherDashboard() {
                   <SectionHeader icon={CheckSquare} title="Needs Action" subtitle="Grade work and keep your groups in the loop" accent="text-amber-400" />
                   <DashRow className="gap-4 lg:gap-5 items-stretch [&>*]:h-full">
                     <Suspense fallback={<WidgetSkeleton rows={4} />}>
-                      <GradingInbox teacherId={teacher.id} />
+                      <GradingInbox teacherId={teacher.id} total={pendingGrading} />
                     </Suspense>
                     <Suspense fallback={<WidgetSkeleton rows={4} />}>
                       <PendingReviewsCard viewer={{ id: session.user.id, role: session.user.role }} />
@@ -353,7 +364,7 @@ export default async function TeacherDashboard() {
                 </div>
               </>
             ),
-            teaching: (
+            teaching: activeTab === "teaching" && (
               <>
                 <div>
                   <SectionHeader icon={Wand2} title="AI Teaching Tools" subtitle="Prep lessons, mark essays and get AI backup — grounded in your class data" accent="text-averna-purple" />
@@ -377,7 +388,7 @@ export default async function TeacherDashboard() {
                 </div>
               </>
             ),
-            insights: (
+            insights: activeTab === "insights" && (
               <>
                 <div>
                   <SectionHeader icon={LayoutGrid} title="Class Insights" subtitle="Attendance, grades and trends" accent="text-averna-purple" />

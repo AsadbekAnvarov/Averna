@@ -101,7 +101,7 @@ describe("POST /api/public/trial", () => {
     expect(mocks.create).toHaveBeenCalledWith({
       data: { fullName: "Aziza", phone: "+998901234567", note: "Manba: bosh sahifa (bepul sinov darsi) · Qulay vaqt: ertalab" },
     });
-    expect(mocks.notifyUsers).toHaveBeenCalledWith(["admin-1"], expect.objectContaining({ link: "/admin/dashboard?tab=people" }));
+    expect(mocks.notifyUsers).toHaveBeenCalledWith(["admin-1"], expect.objectContaining({ link: "/admin/dashboard?tab=people#leads" }));
   });
 
   it("does not store the same phone twice in a day", async () => {

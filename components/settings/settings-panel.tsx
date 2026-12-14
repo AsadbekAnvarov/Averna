@@ -1,10 +1,10 @@
 "use client";
 
 import { AMBIANCE_KEY, SEASONAL_KEY, decorOn } from "@/components/dashboard/decor-prefs";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
 import {
-  Eye, EyeOff, Type, Snowflake, LogOut, Volume2, Music, Moon, Sun, Palette, Sparkles, Play, Headphones,
+  Check, Eye, EyeOff, Type, Snowflake, LogOut, Volume2, Music, Moon, Sun, Palette, Sparkles, Play, Headphones,
   Glasses, AlignJustify, Contrast, Ruler, Languages, BookOpenText,
   type LucideIcon,
 } from "lucide-react";
@@ -18,8 +18,8 @@ import { DEFAULT_PREFS, type L1Choice } from "@/lib/comfort/prefs";
 import { L1_NAME, l1Hint, type L1Lang } from "@/lib/l1/hints";
 import { levelWantsHints, suggestL1 } from "@/lib/l1/level";
 import { displaySummary, effectsSummary, hintsSummary, readingSummary, soundSummary } from "@/lib/settings/summary";
-import { type LandingLang } from "@/lib/landing-lang";
-import { readClientLang, writeClientLang } from "@/lib/public-copy";
+import { LANDING_LANG_COOKIE, type LandingLang } from "@/lib/landing-lang";
+import { readClientLang } from "@/lib/public-copy";
 import { cn } from "@/lib/utils";
 import { wipeOfflineData } from "@/lib/offline/store";
 
@@ -60,19 +60,34 @@ export function SettingsPanel({
   const [focus, setFocus] = useState(false);
   const [seasonal, setSeasonal] = useState(false);
   const [ambiance, setAmbiance] = useState(false);
+  const [notice, setNotice] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [uiLang, setUiLang] = useState<LandingLang>("en");
 
   useEffect(() => {
-    setFocus(localStorage.getItem("averna_focus_mode") === "1");
+    try {
+      setFocus(localStorage.getItem("averna_focus_mode") === "1");
+      setUiLang(readClientLang("en"));
+    } catch {
+      setNotice("Storage is blocked. Some preferences may reset when you leave.");
+    }
     setSeasonal(decorOn(SEASONAL_KEY));
     setAmbiance(decorOn(AMBIANCE_KEY));
-    setUiLang(readClientLang("en"));
   }, []);
 
   const applyUiLang = (next: LandingLang) => {
-    setUiLang(next);
-    writeClientLang(next);
+    try {
+      // The signed-in interface stays in English. Do not relabel this document.
+      document.cookie = `${LANDING_LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+      if (!document.cookie.split(/;\s*/).includes(`${LANDING_LANG_COOKIE}=${next}`)) {
+        setNotice("Allow cookies to remember your site language.");
+        return;
+      }
+      setUiLang(next);
+      setNotice("");
+    } catch {
+      setNotice("Allow cookies to remember your site language.");
+    }
   };
 
   // The server already knows the student's level: hints elsewhere need not ask again.
@@ -81,21 +96,30 @@ export function SettingsPanel({
     if (student) primeStudentLevel(studentLevel);
   }, [student, studentLevel]);
 
+  const saveEffect = (key: string, value: boolean) => {
+    try {
+      localStorage.setItem(key, value ? "1" : "0");
+      setNotice("");
+    } catch {
+      setNotice("Could not save these effects. Check your browser’s storage settings.");
+    }
+  };
+
   const applyFocus = (v: boolean) => {
     setFocus(v);
     document.body.classList.toggle("focus-mode", v);
-    localStorage.setItem("averna_focus_mode", v ? "1" : "0");
+    saveEffect("averna_focus_mode", v);
   };
 
   const applySeasonal = (v: boolean) => {
     setSeasonal(v);
-    localStorage.setItem("averna_seasonal", v ? "1" : "0");
+    saveEffect(SEASONAL_KEY, v);
     window.dispatchEvent(new Event("averna-seasonal"));
   };
 
   const applyAmbiance = (v: boolean) => {
     setAmbiance(v);
-    localStorage.setItem("averna_ambiance", v ? "1" : "0");
+    saveEffect(AMBIANCE_KEY, v);
     window.dispatchEvent(new Event("averna-ambiance"));
   };
 
@@ -111,6 +135,7 @@ export function SettingsPanel({
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-5">
       {/* ================================================== first column */}
       <div className="min-w-0 space-y-3 lg:space-y-4">
+        {notice && <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-amber-300">{notice}</p>}
         {/* ------------------------------------------------------ Display */}
         <SettingsGroup
           id="display"
@@ -121,17 +146,7 @@ export function SettingsPanel({
           accent="text-averna-cyan"
           phoneOpen
         >
-          <Row icon={mode === "dark" ? Moon : Sun} iconClass={mode === "dark" ? "text-averna-purple" : "text-amber-400"} title="Theme">
-            <Segmented
-              label="Theme"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "dark", label: "Dark" },
-                { value: "light", label: "Light" },
-              ]}
-            />
-          </Row>
+          <ThemePicker mode={mode} onChange={setMode} />
           <Row icon={Type} iconClass="text-averna-cyan" title="Text size">
             <Segmented
               label="Text size"
@@ -144,9 +159,9 @@ export function SettingsPanel({
               ]}
             />
           </Row>
-          <Row icon={Languages} iconClass="text-averna-neon" title="Interface language">
+          <Row icon={Languages} iconClass="text-averna-neon" title="Site language" detail="Home, About and sign-in pages">
             <Segmented
-              label="Interface language"
+              label="Site language"
               value={uiLang}
               onChange={applyUiLang}
               options={[
@@ -206,13 +221,12 @@ export function SettingsPanel({
             tone="bg-averna-purple/70"
             iconOn="text-averna-purple"
           />
-          {/* A two-line sample in the chosen font, spacing and contrast. */}
+          {/* Keep the sample visible at every font size and line spacing. */}
           <div className="p-3 sm:px-4">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-              <p className="line-clamp-2 text-sm text-gray-100">
-                <span className="font-semibold text-gray-400">Preview · </span>
-                The museum opened in 1998 and now welcomes over two million visitors a year. Most of them come to see its
-                collection of early aircraft, the largest in the region.
+            <div className="rounded-xl border-l-2 border-brand-ink bg-brand/5 px-3 py-2">
+              <p className="mb-1 text-xs font-semibold text-brand-ink">Reading preview</p>
+              <p className="text-sm text-ink">
+                The museum opened in 1998. Today, over two million visitors come each year.
               </p>
             </div>
           </div>
@@ -291,7 +305,7 @@ export function SettingsPanel({
             />
             {prefs.ui && (
               <div className="space-y-3 px-3 pb-3 animate-fade-in sm:px-4">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                   {UI_PACKS.map((p) => (
                     <button
                       key={p.key}
@@ -303,14 +317,14 @@ export function SettingsPanel({
                         preview("success", p.key);
                       }}
                       className={cn(
-                        "rounded-xl border px-2 py-2 text-center transition-colors",
+                        "min-h-11 min-w-0 rounded-xl border px-2 py-2 text-center transition-colors [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-brand-ink",
                         prefs.uiPack === p.key
                           ? "border-averna-pink/50 bg-averna-pink/10 text-white"
                           : "border-white/10 text-gray-300 hover:border-white/20 hover:text-white"
                       )}
                     >
                       <span className="block text-sm font-semibold">{p.label}</span>
-                      <span className="mt-0.5 block text-[11px] leading-tight text-gray-400">{p.desc}</span>
+                      <span className="mt-0.5 block text-xs leading-tight text-ink-muted">{p.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -362,7 +376,7 @@ export function SettingsPanel({
                             {s.label}
                             {active && <EqualizerBars />}
                           </span>
-                          <span className="block truncate text-[11px] text-gray-400">{s.desc}</span>
+                          <span className="block text-xs text-ink-muted">{s.desc}</span>
                         </span>
                       </button>
                     );
@@ -399,17 +413,56 @@ export function SettingsPanel({
 
 /* ------------------------------------------------------------ building blocks */
 
+function ThemePicker({ mode, onChange }: { mode: "dark" | "light"; onChange: (mode: "dark" | "light") => void }) {
+  return (
+    <div role="group" aria-label="Theme" className="grid grid-cols-2 gap-2 p-3 sm:px-4">
+      {(["dark", "light"] as const).map((choice) => {
+        const selected = mode === choice;
+        const dark = choice === "dark";
+        const Icon = dark ? Moon : Sun;
+        return (
+          <button
+            key={choice}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(choice)}
+            className={cn(
+              "min-h-11 min-w-0 rounded-xl border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink",
+              selected ? "border-brand-ink bg-brand/10" : "border-line hover:border-line-strong"
+            )}
+          >
+            {/* Show the two actual palettes side by side, independently of the selected theme. */}
+            <span aria-hidden className={cn("mb-2 flex h-9 items-center gap-2 rounded-lg border px-2", dark ? "border-[#24303c] bg-[#0c121b]" : "border-[#dce4ec] bg-[#f5f7fa]")}>
+              <span className={cn("h-5 w-1 rounded-full", dark ? "bg-[#34d399]" : "bg-[#067a52]")} />
+              <span className="min-w-0 flex-1 space-y-1">
+                <span className={cn("block h-1 w-2/3 rounded-full", dark ? "bg-[#d1d5db]" : "bg-[#334155]")} />
+                <span className={cn("block h-1 w-5/6 rounded-full", dark ? "bg-[#475569]" : "bg-[#cbd5e1]")} />
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <Icon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
+              {dark ? "Dark" : "Light"}
+              {selected && <Check className="ml-auto h-4 w-4 shrink-0 text-brand-ink" aria-hidden />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * A labelled control: label and control share one line when both fit (desktop,
  * Theme and Text size on most phones) and wrap to two lines when they don't.
  */
-function Row({ icon: Icon, iconClass, title, children }: { icon: LucideIcon; iconClass: string; title: string; children: ReactNode }) {
+function Row({ icon: Icon, iconClass, title, detail, children }: { icon: LucideIcon; iconClass: string; title: string; detail?: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 sm:px-4">
-      <span className="flex shrink-0 items-center gap-3 text-sm font-medium text-white">
-        <Icon className={cn("h-5 w-5 shrink-0", iconClass)} aria-hidden="true" /> {title}
+      <span className="flex min-w-0 items-center gap-3 text-sm font-medium text-ink">
+        <Icon className={cn("h-5 w-5 shrink-0", iconClass)} aria-hidden="true" />
+        <span>{title}{detail && <span className="mt-0.5 block text-xs font-normal text-ink-muted">{detail}</span>}</span>
       </span>
-      <div className="min-w-[13.5rem] flex-1 sm:max-w-72">{children}</div>
+      <div className="min-w-0 flex-1 basis-56 sm:max-w-72">{children}</div>
     </div>
   );
 }
@@ -432,8 +485,8 @@ function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             // 44 px tall on phones; the label may wrap onto two lines.
-            "min-h-11 rounded-lg px-1.5 py-1.5 text-sm font-medium leading-tight transition-colors sm:min-h-9",
-            value === o.value ? "bg-white/10 text-white shadow" : "text-gray-400 hover:text-white"
+            "min-h-11 min-w-0 rounded-lg px-1 py-1.5 text-sm font-medium leading-tight transition-colors [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-brand-ink sm:min-h-9",
+            value === o.value ? "bg-brand text-white shadow-sm" : "text-ink-muted hover:bg-white/5 hover:text-ink"
           )}
         >
           <span lang={o.lang}>{o.label}</span>
@@ -540,23 +593,26 @@ function ToggleRow({
   icon: LucideIcon; title: string; desc: string; on: boolean; onChange: (v: boolean) => void;
   tone: string; iconOn: string;
 }) {
+  const descriptionId = useId();
   return (
     <button
       type="button"
       role="switch"
+      aria-label={title}
+      aria-describedby={descriptionId}
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className="flex min-h-11 w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-white/[0.03] sm:px-4"
+      className="flex min-h-11 w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-brand/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ink sm:px-4"
     >
       <span className="flex min-w-0 items-center gap-3">
         <Icon className={cn("h-5 w-5 shrink-0", on ? iconOn : "text-gray-400")} aria-hidden="true" />
         <span className="min-w-0">
           <span className="block text-sm font-medium text-white">{title}</span>
-          <span className="block text-xs text-gray-400">{desc}</span>
+          <span id={descriptionId} className="mt-0.5 block text-xs leading-4 text-ink-muted">{desc}</span>
         </span>
       </span>
       <span aria-hidden="true" className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", on ? tone : "bg-white/15")}>
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[22px]" : "left-0.5")} />
+        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[calc(100%-1.375rem)]" : "left-0.5")} />
       </span>
     </button>
   );
