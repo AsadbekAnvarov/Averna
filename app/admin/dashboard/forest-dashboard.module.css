@@ -1,0 +1,162 @@
+.dashboard {
+  --admin-canvas: var(--emerald-canvas, #08140f);
+  --admin-surface: var(--emerald-surface, #12251c);
+  --admin-raised: var(--emerald-raised, #193328);
+  --admin-line: var(--emerald-line, #2c4a3b);
+  --admin-ink: var(--emerald-ink, #eff8f2);
+  --admin-muted: var(--emerald-muted, #aac5b6);
+  --admin-accent: var(--emerald-accent, #90e4bb);
+  --admin-hero: #18382a;
+  --admin-primary: #235f46;
+  --admin-primary-hover: #2b7455;
+  --admin-shadow: rgba(1, 12, 6, .2);
+  background: var(--admin-canvas);
+  color: var(--admin-ink);
+  min-width: 0;
+}
+
+:global(html.light) .dashboard {
+  --admin-canvas: var(--emerald-canvas, #eef5f0);
+  --admin-surface: var(--emerald-surface, #f9fcfa);
+  --admin-raised: var(--emerald-raised, #e5f1e9);
+  --admin-line: var(--emerald-line, #b5cebf);
+  --admin-ink: var(--emerald-ink, #183427);
+  --admin-muted: var(--emerald-muted, #475f52);
+  --admin-accent: var(--emerald-accent, #1c6a48);
+  --admin-hero: #d6ebdf;
+  --admin-primary: #245d45;
+  --admin-primary-hover: #194c36;
+  --admin-shadow: rgba(39, 89, 63, .08);
+}
+
+.hero {
+  background: radial-gradient(ellipse at 96% 0%, var(--admin-hero), transparent 71%), var(--admin-surface);
+  border: 1px solid var(--admin-line);
+  border-radius: 22px;
+  box-shadow: 0 9px 24px var(--admin-shadow);
+  padding: clamp(1.15rem, 3vw, 2.3rem);
+}
+
+.eyebrow {
+  color: var(--admin-accent);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.heading {
+  overflow-wrap: anywhere;
+  color: var(--admin-ink);
+  font-size: clamp(1.8rem, 4.2vw, 3.3rem);
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+
+.accent { color: var(--admin-accent); }
+.muted { color: var(--admin-muted); }
+
+.dashboard :global(.glass),
+.dashboard :global(.glass-strong) {
+  background: var(--admin-surface);
+  box-shadow: 0 7px 20px var(--admin-shadow);
+  backdrop-filter: none;
+}
+
+/* Leave warning and destructive borders alone. */
+.dashboard :global(.glass):not([class*="border-red-"], [class*="border-amber-"], [class*="border-orange-"]),
+.dashboard :global(.glass-strong) {
+  border-color: var(--admin-line);
+}
+
+.dashboard :global(.glass) :global(.bg-white\/5),
+.dashboard :global(.glass) :global(.bg-white\/\[0\.03\]),
+.dashboard :global(.glass) :global(.bg-background\/60) {
+  background-color: var(--admin-raised);
+}
+
+.dashboard :is(:global(.text-white), :global(.text-ink)) { color: var(--admin-ink); }
+.dashboard :is(:global(.text-gray-300), :global(.text-gray-400), :global(.text-gray-500)) { color: var(--admin-muted); }
+
+/* Former decorative neon categories share one foreground, not the risk colors. */
+.dashboard :is(:global(.text-averna-neon), :global(.text-averna-cyan), :global(.text-averna-purple),
+  :global(.text-averna-blue), :global(.text-purple-400)) {
+  color: var(--admin-accent);
+}
+
+/* Decorative widget badges use the same raised surface. Red/amber stay semantic. */
+.dashboard :global(.glass) :is([class*="bg-averna-cyan/"], [class*="bg-averna-blue/"], [class*="bg-averna-purple/"]) {
+  background-color: var(--admin-raised);
+}
+
+.dashboard :global(.glass) :is([class*="border-white/"], [class*="border-averna-blue/"],
+[class*="border-averna-cyan/"], [class*="border-averna-purple/"]) {
+  border-color: var(--admin-line);
+}
+
+.dashboard :global(.glass-strong) :is(button, a)[aria-current="page"] {
+  background: var(--admin-raised);
+  border: 1px solid var(--admin-accent);
+  color: var(--admin-accent);
+  box-shadow: none;
+}
+
+.dashboard :global(.glass-strong) :is(button, a):not([aria-current="page"]):hover {
+  background: var(--admin-raised);
+  color: var(--admin-ink);
+}
+
+.dashboard :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+/* Keep locally scoped primary buttons legible even though the old dark theme
+   used white for both button labels and ordinary text. */
+.dashboard :is(button, a):global(.bg-averna-primary) {
+  background-color: var(--admin-primary);
+  color: #f5fff9;
+}
+.dashboard :is(button, a):global(.bg-averna-primary):hover { background-color: var(--admin-primary-hover); }
+
+.quickAction,
+.toolAction {
+  background-color: var(--admin-raised);
+  border: 1px solid var(--admin-line);
+  color: var(--admin-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quickAction:hover,
+.toolAction:hover {
+  border-color: var(--admin-accent);
+  color: var(--admin-ink);
+}
+
+.tileIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--admin-line);
+  color: var(--admin-accent);
+  background: var(--admin-surface);
+}
+
+.intake {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-line);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+/* Old glow bubbles are decorative and visually compete with card information. */
+.dashboard :global(.glass) > :global(.pointer-events-none.absolute):is(:global(.blur-2xl), :global(.blur-3xl)) { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-gfx="lite"])) .quickAction,
+  :global(html:not([data-gfx="lite"])) .toolAction {
+    transition: border-color 150ms ease, background-color 150ms ease, scale 130ms ease;
+  }
+  :global(html:not([data-gfx="lite"])) :is(.quickAction, .toolAction):active { scale: .985; }
+}

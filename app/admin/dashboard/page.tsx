@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Card, CardContent } from "@/components/ui/card";
+import styles from "./forest-dashboard.module.css";
 import {
   Users,
   BookOpen,
@@ -180,20 +181,20 @@ export default async function AdminDashboard() {
   const tabs = ADMIN_DASHBOARD_TABS;
 
   const actions = [
-    { href: "/admin/analytics", label: "Tahlil", desc: "Platforma tahlili", icon: BarChart3, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
-    { href: "/admin/groups", label: "Guruhlar", desc: "Sinflar va jadvallar", icon: Layers, iconBg: "bg-averna-purple/15 text-averna-purple", hover: "hover:border-averna-purple/40" },
-    { href: "/admin/teachers", label: "Oʻqituvchilar", desc: "Xodimlar akkauntlari", icon: GraduationCap, iconBg: "bg-averna-blue/15 text-averna-blue", hover: "hover:border-averna-blue/40" },
-    { href: "/admin/rewards", label: "Mukofotlar va soʻrovlar", desc: "Almashtirishlarni tasdiqlash", icon: Gift, iconBg: "bg-averna-pink/15 text-averna-pink", hover: "hover:border-averna-pink/40" },
-    { href: "/admin/announcements", label: "Eʼlonlar", desc: "Yangiliklarni tarqatish", icon: Megaphone, iconBg: "bg-orange-400/15 text-orange-400", hover: "hover:border-orange-400/40" },
-    { href: "/admin/content", label: "Kontent", desc: "Darslar va materiallar", icon: Layers, iconBg: "bg-averna-purple/15 text-averna-purple", hover: "hover:border-averna-purple/40" },
-    { href: "/admin/system", label: "Tizim holati", desc: "Holatni kuzatish", icon: Activity, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
-    { href: "/admin/logs", label: "Audit jurnali", desc: "Barcha amallarni kuzatish", icon: ScrollText, iconBg: "bg-gray-400/15 text-gray-300", hover: "hover:border-white/30" },
-    { href: "/teacher/reviews", label: "Tekshiruv navbati", desc: "Barcha tekshiruvlarni nazorat qilish", icon: ShieldCheck, iconBg: "bg-averna-pink/15 text-averna-pink", hover: "hover:border-averna-pink/40" },
-    { href: "/teacher/mock", label: "Mock natijalari", desc: "Guruhlar natijalarini koʻrish", icon: BarChart3, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
-    { href: "/admin/listening-audio", label: "Listening audio", desc: "Audio kutubxonasini boshqarish", icon: BookOpen, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
-    { href: "/admin/generate-tests", label: "Test generatori", desc: "Original testlar yaratish", icon: Sparkles, iconBg: "bg-averna-neon/15 text-averna-neon", hover: "hover:border-averna-neon/40" },
-    { href: "/notifications", label: "Bildirishnomalar", desc: "Tizim xabarlari", icon: Bell, iconBg: "bg-averna-purple/15 text-averna-purple", hover: "hover:border-averna-purple/40" },
-    { href: "/messages", label: "Xabarlar", desc: "Oʻquvchilar bilan yozishma", icon: MessageSquare, iconBg: "bg-averna-cyan/15 text-averna-cyan", hover: "hover:border-averna-cyan/40" },
+    { href: "/admin/analytics", label: "Tahlil", desc: "Platforma tahlili", icon: BarChart3 },
+    { href: "/admin/groups", label: "Guruhlar", desc: "Sinflar va jadvallar", icon: Layers },
+    { href: "/admin/teachers", label: "Oʻqituvchilar", desc: "Xodimlar akkauntlari", icon: GraduationCap },
+    { href: "/admin/rewards", label: "Mukofotlar va soʻrovlar", desc: "Almashtirishlarni tasdiqlash", icon: Gift },
+    { href: "/admin/announcements", label: "Eʼlonlar", desc: "Yangiliklarni tarqatish", icon: Megaphone },
+    { href: "/admin/content", label: "Kontent", desc: "Darslar va materiallar", icon: Layers },
+    { href: "/admin/system", label: "Tizim holati", desc: "Holatni kuzatish", icon: Activity },
+    { href: "/admin/logs", label: "Audit jurnali", desc: "Barcha amallarni kuzatish", icon: ScrollText },
+    { href: "/teacher/reviews", label: "Tekshiruv navbati", desc: "Barcha tekshiruvlarni nazorat qilish", icon: ShieldCheck },
+    { href: "/teacher/mock", label: "Mock natijalari", desc: "Guruhlar natijalarini koʻrish", icon: BarChart3 },
+    { href: "/admin/listening-audio", label: "Listening audio", desc: "Audio kutubxonasini boshqarish", icon: BookOpen },
+    { href: "/admin/generate-tests", label: "Test generatori", desc: "Original testlar yaratish", icon: Sparkles },
+    { href: "/notifications", label: "Bildirishnomalar", desc: "Tizim xabarlari", icon: Bell },
+    { href: "/messages", label: "Xabarlar", desc: "Oʻquvchilar bilan yozishma", icon: MessageSquare },
   ];
 
   const rosterGroups = groups.map((g) => ({ id: g.id, name: g.name, teacherName: g.teacher?.user?.name ?? null }));
@@ -210,24 +211,25 @@ export default async function AdminDashboard() {
   const studentsRoster = students.map(toRoster);
 
   return (
-    <div className="min-h-screen premium-gradient">
-      <div className="container mx-auto px-4 py-4 sm:py-6 max-w-5xl">
+    <div className={styles.dashboard + " min-h-screen"} data-admin-forest-dashboard>
+      <div className="mx-auto max-w-[70rem] px-4 py-4 sm:px-6 sm:py-6">
         <AdminHeader user={{ name: session.user.name ?? "Admin", email: session.user.email ?? "" }} />
 
-        {/* Welcome banner */}
-        <div className="mb-3 sm:mb-5 animate-fade-in">
-          <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-averna-purple/10 border border-averna-purple/20 text-averna-purple text-xs font-medium">
-              <ShieldCheck className="h-3.5 w-3.5" />
+        <section className={styles.hero + " mb-4 sm:mb-5"} aria-labelledby="admin-dashboard-title">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
+            <div className={styles.eyebrow + " inline-flex items-center gap-2"}>
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
               Admin boshqaruv markazi
             </div>
             <LiveRefresh />
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-            Xush kelibsiz, <span className="neon-text">{firstName}</span>
+          <h1 className={styles.heading + " font-bold"} id="admin-dashboard-title">
+            Xush kelibsiz, <span className={styles.accent}>{firstName}</span>
           </h1>
-          <p className="text-gray-400 mt-1">Oʻquvchilar, xodimlar va butun platformani shu yerdan boshqaring.</p>
-        </div>
+          <p className={styles.muted + " mt-3 max-w-[50ch] text-sm leading-relaxed sm:text-base"}>
+            Oʻquvchilar, xodimlar va butun platformani shu yerdan boshqaring.
+          </p>
+        </section>
 
         {/* What needs attention */}
         <div className="mb-3 sm:mb-4">
@@ -260,13 +262,13 @@ export default async function AdminDashboard() {
             ),
             people: (
               <>
-                <details className="space-y-4" id="leads">
+                <details className={styles.intake + " space-y-4 scroll-mt-20"} id="leads">
                   <summary className="cursor-pointer min-h-11 text-lg font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-cyan">Lidlar va sinov darslari</summary>
                   <p className="text-sm text-gray-400 my-3">Kelishi rejalashtirilganlar. Lidni qabul qilish sayt akkauntini avtomatik yaratmaydi. Akkaunt va guruhga biriktirish alohida tasdiqlanadi.</p>
                   <Suspense fallback={<div className="h-32 rounded-xl bg-white/5 animate-pulse" />}><DashboardLeads/></Suspense>
                 </details>
                 <div>
-                  <SectionHeader icon={UserPlus} title={`Yangi oʻquvchilarni qabul qilish (${pending.length})`} subtitle="Daraja belgilang va guruhga biriktiring" accent="text-averna-pink" />
+                  <SectionHeader icon={UserPlus} title={`Yangi oʻquvchilarni qabul qilish (${pending.length})`} subtitle="Daraja belgilang va guruhga biriktiring" accent={styles.accent} />
                   <Card id="enroll" className="glass border-averna-pink/30 scroll-mt-6">
                     <CardContent className="pt-4 sm:pt-5">
                       <StudentRoster
@@ -282,7 +284,7 @@ export default async function AdminDashboard() {
                   </Card>
                 </div>
                 <div>
-                  <SectionHeader icon={Users} title={`Barcha oʻquvchilar (${students.length})`} subtitle="Platformadagi barcha oʻquvchilar" accent="text-averna-cyan" />
+                  <SectionHeader icon={Users} title={`Barcha oʻquvchilar (${students.length})`} subtitle="Platformadagi barcha oʻquvchilar" accent={styles.accent} />
                   <Card className="glass border-averna-cyan/30">
                     <CardContent className="pt-4 sm:pt-5">
                       <StudentRoster
@@ -335,7 +337,7 @@ export default async function AdminDashboard() {
                   </Suspense>
                 </DashRow>
                 <div>
-                <SectionHeader icon={ShieldCheck} title="Boshqaruv vositalari" subtitle="Butun platformani shu yerdan boshqaring" accent="text-averna-purple" />
+                <SectionHeader icon={ShieldCheck} title="Boshqaruv vositalari" subtitle="Butun platformani shu yerdan boshqaring" accent={styles.accent} />
                 <Card className="glass border-averna-primary/30">
                   <CardContent className="pt-4 sm:pt-5">
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -345,10 +347,10 @@ export default async function AdminDashboard() {
                           <Link
                             key={action.href}
                             href={action.href}
-                            className="group flex flex-col items-center text-center gap-2.5 p-4 rounded-2xl bg-averna-dark/30 border border-white/5 transition-all duration-300 hover:bg-averna-dark/60 hover:-translate-y-1 hover:border-averna-neon/40 hover:shadow-[0_14px_40px_-16px_rgba(0,229,255,0.35)]"
+                            className={styles.toolAction + " flex flex-col items-start gap-3 rounded-xl p-3 text-left sm:p-4"}
                           >
-                            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${action.iconBg} transition-transform duration-300 group-hover:scale-110`}>
-                              <Icon className="h-6 w-6" />
+                            <div className={styles.tileIcon + " h-10 w-10 rounded-lg"}>
+                              <Icon className="h-5 w-5" aria-hidden />
                             </div>
                             <div className="min-w-0 w-full">
                               <p className="font-semibold text-white text-sm">{action.label}</p>

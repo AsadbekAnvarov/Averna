@@ -1,24 +1,39 @@
 import Link from "next/link";
-import { UserPlus,GraduationCap,Layers,MessageSquare } from "lucide-react";
+import { UserPlus, GraduationCap, Layers, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
-export function AdminQuickActions(){
- return <div className="glass rounded-2xl p-3.5 sm:p-5">
-                  <h2 className="text-lg font-semibold text-white">Tezkor amallar</h2>
-                  <p className="text-sm text-gray-400 mt-1">Qabul, oʻqituvchilar va guruhlar — eng koʻp ishlatiladigan amallar.</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-3 sm:mt-4">
-                    {[
-                      {href:"/admin/dashboard?tab=people#enroll",label:"Oʻquvchini qabul qilish",icon:UserPlus},
-                      {href:"/admin/teachers",label:"Oʻqituvchilar",icon:GraduationCap},
-                      {href:"/admin/groups",label:"Guruhlar",icon:Layers},
-                      {href:"/messages",label:"Xabarlar",icon:MessageSquare},
-                    ].map(action=><Link key={action.href} href={action.href} className="flex items-center gap-2 min-h-11 rounded-xl border border-averna-neon/20 bg-averna-neon/5 px-3 py-2 sm:py-3 text-sm font-medium text-white hover:bg-averna-neon/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon"><action.icon className="h-5 w-5 shrink-0 text-averna-neon"/>{action.label}</Link>)}
-                  </div>
-                </div>;
+import styles from "@/app/admin/dashboard/forest-dashboard.module.css";
+
+export function AdminQuickActions() {
+  const actions = [
+    { href: "/admin/dashboard?tab=people#enroll", label: "Oʻquvchini qabul qilish", icon: UserPlus },
+    { href: "/admin/teachers", label: "Oʻqituvchilar", icon: GraduationCap },
+    { href: "/admin/groups", label: "Guruhlar", icon: Layers },
+    { href: "/messages", label: "Xabarlar", icon: MessageSquare },
+  ];
+  return (
+    <section className="glass rounded-2xl border p-4 sm:p-5" aria-labelledby="admin-quick-actions">
+      <h2 id="admin-quick-actions" className="text-lg font-semibold text-white">Tezkor amallar</h2>
+      <p className="mt-1 text-sm text-gray-400">Qabul, oʻqituvchilar va guruhlar: eng koʻp ishlatiladigan amallar.</p>
+      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {actions.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className={styles.quickAction + " flex min-h-14 items-center gap-2 rounded-xl p-2.5 text-sm font-medium sm:gap-3 sm:p-3"}>
+            <span className={styles.tileIcon + " h-7 w-7 rounded-lg sm:h-9 sm:w-9"}>
+              <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
+            </span>
+            <span className="min-w-0">{label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
-export function AdminToolsDisclosure({children}:{children:ReactNode}){
- return <details className="glass rounded-2xl p-4 sm:p-5">
-  <summary className="cursor-pointer min-h-11 text-lg font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-purple">Qoʻshimcha boshqaruv vositalari</summary>
-  <p className="text-sm text-gray-400 mt-2 mb-5">Kontent, xabarlar va tizim vositalari. Kundalik amallar uchun yuqoridagi asosiy boʻlimlardan foydalaning.</p>
-  {children}
- </details>;
+
+export function AdminToolsDisclosure({ children }: { children: ReactNode }) {
+  return (
+    <details className="glass rounded-2xl border p-4 sm:p-5">
+      <summary className="min-h-11 cursor-pointer text-lg font-semibold text-white">Qoʻshimcha boshqaruv vositalari</summary>
+      <p className="mb-5 mt-2 text-sm text-gray-400">Kontent, xabarlar va tizim vositalari. Kundalik amallar uchun yuqoridagi asosiy boʻlimlardan foydalaning.</p>
+      {children}
+    </details>
+  );
 }
