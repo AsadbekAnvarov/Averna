@@ -9,7 +9,7 @@ describe("Vercel deploy-time schema boundary", () => {
     "does not invoke production SQL in %j",
     (environment) => {
       const output = execFileSync(process.execPath, [script], {
-        env: { VERCEL_ENV: environment, PATH: "", DATABASE_URL: "must-not-be-used" },
+        env: { NODE_ENV: "test", VERCEL_ENV: environment, PATH: "", DATABASE_URL: "must-not-be-used" },
         encoding: "utf8",
       });
       expect(output).toContain("Schema deploy skipped");
