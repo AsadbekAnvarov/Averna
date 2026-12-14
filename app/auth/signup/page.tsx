@@ -13,7 +13,9 @@ import { AlertCircle, CheckCircle, Loader2, XCircle } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { USERNAME_MAX, USERNAME_TEXT, normalizeUsername } from "@/lib/account/username-rules";
 import { useUsernameCheck } from "@/components/account/use-username-check";
-import { LANDING_LANGS, type LandingLang } from "@/lib/landing-lang";
+import type { LandingLang } from "@/lib/landing-lang";
+import { AuthLanguage } from "../auth-language";
+import publicTheme from "@/components/landing/public-theme.module.css";
 import { AUTH_COPY, readClientLang, writeClientLang } from "@/lib/public-copy";
 
 const personalGoals = [
@@ -103,26 +105,9 @@ export default function SignUpPage() {
   };
 
   return (
-    <main className="min-h-screen premium-gradient flex flex-col items-center justify-center px-4 py-6">
+    <main lang={lang} className="min-h-screen flex flex-col items-center justify-center px-4 py-6">
       <div className="w-full max-w-md">
-        {/* Compact top language switcher */}
-        <div className="mb-4 flex justify-end">
-          <div role="group" aria-label="Language" className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] p-1">
-            {LANDING_LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={lang === l}
-                onClick={() => chooseLang(l)}
-                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold uppercase transition-colors ${
-                  lang === l ? "bg-averna-primary text-white" : "text-gray-400 hover:text-white"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
+        <AuthLanguage current={lang} onChange={chooseLang} />
 
         {/* Unified Averna Logo */}
         <div className="text-center mb-5 animate-fade-in">
@@ -130,11 +115,11 @@ export default function SignUpPage() {
             <Logo size={56} showText={false} />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">Averna</h1>
-          <p className="text-sm text-averna-neon">{t.signUpSubtitle}</p>
+          <p className="text-sm text-ink-soft">{t.signUpSubtitle}</p>
         </div>
 
         {/* Sign Up Card — compact without redundant Confirm Password */}
-        <Card className="glass border-white/10 animate-fade-in">
+        <Card className="glass border-white/10">
           <CardHeader className="pb-3">
             <CardTitle as="h2" className="text-xl sm:text-2xl text-center">
               {t.signUpTitle}
@@ -145,7 +130,7 @@ export default function SignUpPage() {
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-3.5">
               {error && (
-                <div className="bg-red-500/10 border border-red-500/60 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2">
+                <div role="alert" className="bg-red-500/10 border border-red-500/45 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="text-sm">{error}</span>
                 </div>
@@ -196,7 +181,7 @@ export default function SignUpPage() {
                 <p id="username-status" aria-live="polite" className="min-h-[1rem] text-xs">
                   {usernameStatus.state === "checking" ? (
                     <span className="inline-flex items-center gap-1 text-gray-400">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> {U.checking}
+                      <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> {U.checking}
                     </span>
                   ) : usernameStatus.state === "available" ? (
                     <span className="inline-flex items-center gap-1 text-averna-neon">
@@ -253,7 +238,7 @@ export default function SignUpPage() {
                   <SelectTrigger className="bg-background/50">
                     <SelectValue placeholder={t.goalPlaceholder} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={publicTheme.page + " " + publicTheme.popup}>
                     {personalGoals.map((goal) => (
                       <SelectItem key={goal} value={goal}>
                         {goal}
@@ -268,12 +253,12 @@ export default function SignUpPage() {
             <CardFooter className="flex flex-col space-y-3">
               <Button
                 type="submit"
-                className="w-full min-h-11 bg-averna-primary hover:bg-averna-light text-white font-semibold"
+                className={publicTheme.primary + " w-full min-h-12 font-semibold"}
                 disabled={isLoading || success}
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                     {t.creatingBtn}
                   </>
                 ) : (

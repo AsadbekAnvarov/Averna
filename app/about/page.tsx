@@ -43,7 +43,7 @@ export default async function AboutPage() {
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">{about.description}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {lessons.map(({ title, body, Icon }) => (
-              <article key={title} className="rounded-2xl border border-line bg-white/[0.025] p-6">
+              <article key={title} className="rounded-2xl border border-line bg-surface-raised p-6">
                 <Icon className="mb-4 size-6 text-amber-400" aria-hidden="true" />
                 <h2 className="text-xl font-semibold tracking-tight text-ink">{title}</h2>
                 <p className="mt-2 leading-relaxed text-ink-soft">{body}</p>
@@ -66,7 +66,7 @@ export default async function AboutPage() {
             })}
           </ul>
         </section>
-        <section id="trial" tabIndex={-1} className="scroll-mt-6 rounded-3xl border border-line-strong bg-brand/5 p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:p-8" aria-labelledby="book-title">
+        <section id="trial" tabIndex={-1} className="scroll-mt-6 rounded-3xl border border-line-strong bg-surface-raised p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:p-8" aria-labelledby="book-title">
           <h2 id="book-title" className="text-2xl font-bold text-ink">{free.title}</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{free.body}</p>
           <div className="mt-6 max-w-xl">

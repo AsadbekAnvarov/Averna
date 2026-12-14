@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import publicTheme from "./public-theme.module.css";
 import type { LandingCopy } from "./copy";
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; field?: "name" | "phone" };
@@ -148,9 +149,8 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
         type="submit"
         disabled={status.kind === "sending"}
         className={cn(
-          "av-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-base font-semibold text-white",
-          "hover:brightness-110 disabled:opacity-70",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          publicTheme.primary,
+          "av-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-base font-semibold disabled:cursor-not-allowed"
         )}
       >
         {status.kind === "sending" && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}

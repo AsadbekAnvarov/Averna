@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
+import publicTheme from "./public-theme.module.css";
 import { LANDING_LANG_COOKIE, LANDING_LANGS, type LandingLang } from "./copy";
 
 const SHORT: Record<LandingLang, string> = { uz: "UZ", ru: "RU", en: "EN" };
@@ -65,7 +66,7 @@ export function LangSwitch({ current }: { current: LandingLang }) {
           className={cn(
             "av-press min-h-11 min-w-11 rounded-full px-2.5 text-xs font-semibold tracking-wide",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60",
-            lang === selected ? "bg-brand text-white" : "text-ink-muted hover:text-ink"
+            lang === selected ? publicTheme.languageActive : "text-ink-muted hover:text-ink"
           )}
         >
           {SHORT[lang]}

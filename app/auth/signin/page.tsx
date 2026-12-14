@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { PasswordInput } from "@/components/ui/password-input";
-import { LANDING_LANGS, type LandingLang } from "@/lib/landing-lang";
+import type { LandingLang } from "@/lib/landing-lang";
+import { AuthLanguage } from "../auth-language";
+import publicTheme from "@/components/landing/public-theme.module.css";
 import { AUTH_COPY, readClientLang, writeClientLang } from "@/lib/public-copy";
 
 export default function SignInPage() {
@@ -71,26 +73,9 @@ export default function SignInPage() {
   };
 
   return (
-    <main className="min-h-screen premium-gradient flex flex-col items-center justify-center px-4 py-6">
+    <main lang={lang} className="min-h-screen flex flex-col items-center justify-center px-4 py-6">
       <div className="w-full max-w-md">
-        {/* Compact top language switcher */}
-        <div className="mb-4 flex justify-end">
-          <div role="group" aria-label="Language" className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] p-1">
-            {LANDING_LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={lang === l}
-                onClick={() => chooseLang(l)}
-                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold uppercase transition-colors ${
-                  lang === l ? "bg-averna-primary text-white" : "text-gray-400 hover:text-white"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
+        <AuthLanguage current={lang} onChange={chooseLang} />
 
         {/* Unified Averna branding */}
         <div className="text-center mb-6 animate-fade-in">
@@ -98,11 +83,11 @@ export default function SignInPage() {
             <Logo size={64} showText={false} />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1.5">Averna</h1>
-          <p className="text-sm text-averna-neon">{t.signInSubtitle}</p>
+          <p className="text-sm text-ink-soft">{t.signInSubtitle}</p>
         </div>
 
         {/* Sign In Card */}
-        <Card className="glass border-white/10 animate-fade-in">
+        <Card className="glass border-white/10">
           <CardHeader className="pb-4">
             <CardTitle as="h2" className="text-xl sm:text-2xl text-center">
               {t.signInTitle}
@@ -120,7 +105,7 @@ export default function SignInPage() {
               )}
 
               {error && (
-                <div className="bg-red-500/10 border border-red-500/60 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2">
+                <div role="alert" className="bg-red-500/10 border border-red-500/45 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span className="text-sm">{error}</span>
                 </div>
@@ -146,7 +131,7 @@ export default function SignInPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="password">{t.password}</Label>
-                  <Link href="/auth/forgot-password" className="text-xs font-medium text-averna-neon hover:underline">
+                  <Link href="/auth/forgot-password" className="inline-flex min-h-11 items-center text-xs font-medium text-averna-neon underline-offset-4 hover:underline">
                     {t.forgotPassword}
                   </Link>
                 </div>
@@ -177,12 +162,12 @@ export default function SignInPage() {
             <CardFooter className="flex flex-col space-y-3.5">
               <Button
                 type="submit"
-                className="w-full min-h-11 bg-averna-primary hover:bg-averna-light text-white font-semibold"
+                className={publicTheme.primary + " w-full min-h-12 font-semibold"}
                 disabled={isLoading}
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                     {t.signingIn}
                   </>
                 ) : (

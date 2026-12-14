@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import publicTheme from "@/components/landing/public-theme.module.css";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 export function AccountLinkForm({
@@ -83,7 +84,7 @@ export function AccountLinkForm({
     }
   };
   return (
-    <main className="min-h-screen premium-gradient flex items-center justify-center px-4 py-10">
+    <main lang="en" className="min-h-screen flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-lg">
         <Logo size={64} showText={false} />
         <section className="account-link-form mt-7 rounded-2xl border border-white/15 bg-white/5 p-6 sm:p-8">
@@ -184,7 +185,7 @@ export function AccountLinkForm({
                   </div>
                 </>
               )}
-              <Button className="min-h-11 w-full" disabled={busy} type="submit">
+              <Button className={publicTheme.primary + " min-h-12 w-full"} disabled={busy} type="submit">
                 {busy ? (
                   "Please wait…"
                 ) : hasToken ? (

@@ -3,7 +3,7 @@
   position: relative;
   isolation: isolate;
   --studio-gold: 214 181 108;
-  --studio-jade: 102 226 166;
+  --studio-jade: 151 197 147;
   --studio-out: cubic-bezier(.18, .72, .22, 1);
 }
 
@@ -13,7 +13,7 @@
   inset: 3% 0 4%;
   border-radius: 2.5rem;
   background:
-    radial-gradient(ellipse at 75% 57%, rgb(var(--studio-jade) / .09), transparent 63%),
+    radial-gradient(ellipse at 75% 57%, rgb(var(--studio-jade) / .045), transparent 63%),
     radial-gradient(ellipse at 30% 78%, rgb(var(--studio-gold) / .055), transparent 54%);
   content: "";
   pointer-events: none;
@@ -125,7 +125,7 @@
     translate: 0 -2px;
   }
   :global(html:not([data-gfx="lite"])) .bookAction:hover {
-    box-shadow: 0 9px 21px -10px rgb(var(--studio-jade) / .68);
+    box-shadow: 0 9px 21px -10px rgb(var(--studio-jade) / .25);
   }
   :global(html:not([data-gfx="lite"])) .quizAction:hover {
     background-color: rgb(var(--studio-jade) / .07);

@@ -6,8 +6,9 @@ import { ArrowRight, BookOpen, CheckCircle2, RotateCcw, Search } from "lucide-re
 import type { LandingLang } from "@/lib/landing-lang";
 import { passage, questions, TRY_COPY } from "./try-copy";
 import styles from "./reading-motion.module.css";
+import publicTheme from "./public-theme.module.css";
 
-const primary = "av-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink disabled:cursor-not-allowed disabled:opacity-50";
+const primary = publicTheme.primary + " av-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-sm font-semibold disabled:cursor-not-allowed";
 const secondary = "av-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink";
 
 // No account, timer or persistence: a shared classroom computer starts clean on reload.
@@ -33,7 +34,7 @@ export function Diagnostic({ lang, bookingLabel }: { lang: LandingLang; bookingL
   }
 
   return (
-    <section className="mt-5 overflow-hidden rounded-3xl border border-line-strong bg-white/[0.025]" aria-labelledby="reading-question">
+    <section className="mt-5 overflow-hidden rounded-3xl border border-line-strong bg-surface-raised" aria-labelledby="reading-question">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-7">
         <h2 ref={heading} tabIndex={-1} id="reading-question" className="scroll-mt-6 text-lg font-semibold text-ink focus:outline-none">
           {complete ? t.result : `${t.question} ${index + 1} / ${questions.length}`}

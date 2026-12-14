@@ -1,5 +1,153 @@
-/* A darker fill keeps white labels legible even on hover. The portal
-   keeps its own theme and tokens. */
+/* Public landing and account pages only. Lime means “primary action”;
+   reading text, fields and surfaces stay neutral. */
 .page {
-  --c-averna-primary: 4 120 87;
+  --public-canvas: #101714;
+  --public-field: #131c17;
+  --public-control: #728376;
+  --public-focus: #b9e6aa;
+  --public-action: #a3ee69;
+  --public-action-hover: #b1f27f;
+  --public-action-ink: #172415;
+  --public-action-edge: #a3ee69;
+  --public-selected: #26392a;
+  --c-white: 245 248 243;
+  --c-gray-200: 232 239 232;
+  --c-gray-300: 220 229 220;
+  --c-gray-400: 188 203 190;
+  --c-gray-500: 164 179 167;
+  --c-averna-primary: 80 127 81;
+  --c-averna-neon: 166 210 163;
+  --c-amber-400: 227 185 126;
+  --c-red-300: 255 181 173;
+  --c-red-400: 244 155 148;
+  --c-red-500: 234 143 137;
+  --c-study-ink: 166 210 163;
+  --c-surface-raised: 26 36 29;
+  --background: 146 19% 9%;
+  --card: 138 16% 12%;
+  --card-foreground: 96 24% 96%;
+  --muted-foreground: 135 12% 77%;
+  --primary: 95 79% 67%;
+  --primary-foreground: 112 26% 11%;
+  --input: 135 8% 48%;
+  --ring: 105 48% 76%;
+  background: var(--public-canvas);
+  color: rgb(var(--c-white));
+  color-scheme: dark;
+}
+
+:global(html.light) .page {
+  --public-canvas: #eff3ed;
+  --public-field: #fbfdfa;
+  --public-control: #66776b;
+  --public-focus: #335b35;
+  --public-action-edge: #4b6b32;
+  --public-selected: #dfeadd;
+  --c-white: 23 38 28;
+  --c-gray-200: 30 46 34;
+  --c-gray-300: 43 61 47;
+  --c-gray-400: 62 80 66;
+  --c-gray-500: 74 91 77;
+  --c-averna-primary: 58 100 62;
+  --c-averna-neon: 48 95 54;
+  --c-amber-400: 134 84 29;
+  --c-red-300: 144 40 38;
+  --c-red-400: 154 50 48;
+  --c-red-500: 158 43 43;
+  --c-study-ink: 48 95 54;
+  --c-surface-raised: 251 253 250;
+  --background: 100 20% 95%;
+  --card: 100 43% 99%;
+  --card-foreground: 140 25% 12%;
+  --muted-foreground: 132 13% 28%;
+  --input: 138 8% 43%;
+  --ring: 123 28% 32%;
+  color-scheme: light;
+}
+
+:global(html.contrast-high) .page {
+  --c-white: inherit;
+  --c-gray-300: inherit;
+  --c-gray-400: inherit;
+  --c-gray-500: inherit;
+  --c-averna-neon: inherit;
+  --muted-foreground: inherit;
+  --public-focus: rgb(var(--hc-focus));
+}
+
+.page .primary {
+  border: 1px solid var(--public-action-edge);
+  background: var(--public-action);
+  color: var(--public-action-ink);
+}
+
+.page .primary:not(:disabled, [aria-disabled="true"]):hover {
+  background: var(--public-action-hover);
+  color: var(--public-action-ink);
+}
+
+.page .primary:disabled {
+  background: var(--public-selected);
+  border-color: var(--public-control);
+  color: rgb(var(--c-white));
+  opacity: 1;
+}
+
+.page .secondary { border-color: var(--public-control); }
+.page .languageActive {
+  background: var(--public-selected);
+  color: rgb(var(--c-white));
+  box-shadow: inset 0 0 0 1px var(--public-control);
+}
+
+.page :is(.primary, .secondary, .languageActive):focus-visible {
+  outline: 2px solid var(--public-focus);
+  outline-offset: 3px;
+}
+
+/* The signup options portal to document.body, so they get their own scope. */
+.page.popup {
+  background: rgb(var(--c-surface-raised));
+  border-color: var(--public-control);
+}
+
+.page.popup [role="option"][data-highlighted] {
+  background: var(--public-selected);
+  color: rgb(var(--c-white));
+}
+
+/* Keep the shared components; change only their public surfaces. */
+.page :is(:global(.glass), :global(.account-link-form)) {
+  background: rgb(var(--c-surface-raised));
+  border-color: rgb(var(--c-white) / .17);
+  box-shadow: 0 12px 32px -26px #0009;
+  backdrop-filter: none;
+}
+
+.page :is(:global(.glass), :global(.account-link-form)):hover {
+  box-shadow: 0 12px 32px -26px #0009;
+}
+
+.page :is(
+  input:not([type="hidden"], [type="checkbox"], [type="radio"]),
+  button[role="combobox"]
+) {
+  min-height: 44px;
+  border-color: var(--public-control);
+  background: var(--public-field);
+  color: rgb(var(--c-white));
+  font-size: 1rem;
+}
+
+.page input[aria-invalid="true"]:not([type="hidden"]) { border-color: rgb(var(--c-red-400)); }
+.page input[type="radio"] { accent-color: var(--public-focus); }
+
+.page :is(input, button[role="combobox"]):focus-visible {
+  outline: 2px solid var(--public-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .page .primary, .page .secondary { border-color: ButtonText; }
+  .page :is(.primary, .secondary, .languageActive):focus-visible { outline-color: Highlight; }
 }

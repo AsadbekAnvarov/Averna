@@ -69,21 +69,21 @@ export default async function HomePage() {
           </svg>
           <div className={studio.intro + " min-w-0"}>
             <h1 id="averna-home-title" className="max-w-xl text-balance text-[clamp(2rem,6vw,4rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-ink">
-              {t.hero.titleLead}{" "}<span className={studio.accent + " text-emerald-300"}>{t.hero.titleAccent}</span>
+              {t.hero.titleLead}{" "}<span className={studio.accent + " text-ink"}>{t.hero.titleAccent}</span>
             </h1>
             <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              <Link href="/auth/signup" data-av-public-action="signup" className={studio.bookAction + " av-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink"}>
+              <Link href="/auth/signup" data-av-public-action="signup" className={studio.bookAction + " " + publicTheme.primary + " av-press inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold"}>
                 {t.nav.signUp}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
               </Link>
-              <Link href="/auth/signin" data-av-public-action="signin" className={studio.quizAction + " av-press inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-4 py-2.5 text-center text-sm font-semibold text-ink hover:border-brand-ink/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink"}>
+              <Link href="/auth/signin" data-av-public-action="signin" className={studio.quizAction + " " + publicTheme.secondary + " av-press inline-flex min-h-12 items-center justify-center rounded-xl border px-4 py-2.5 text-center text-sm font-semibold text-ink hover:bg-brand/10"}>
                 {t.nav.signIn}
               </Link>
             </div>
           </div>
           <div className={studio.cardFrame + " self-center"}>
             <section aria-labelledby="centre-info-title" className="rounded-2xl border border-line bg-surface-raised px-5 py-6 sm:p-7">
-              <p className="flex items-center gap-2 text-sm font-medium text-emerald-300">
+              <p className="flex items-center gap-2 text-sm font-medium text-ink-muted">
                 <MapPin className="size-4 shrink-0" aria-hidden="true" />
                 {t.footer.location}
               </p>

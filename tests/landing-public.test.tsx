@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import HomePage, { generateMetadata } from "@/app/page";
+import publicTheme from "@/components/landing/public-theme.module.css";
 import AboutPage from "@/app/about/page";
 import { LANDING_COPY, LANDING_LANGS } from "@/components/landing/copy";
 
@@ -50,8 +51,8 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     const signIn = within(main).getByRole("link", { name: t.nav.signIn });
     expect(register.getAttribute("href")).toBe("/auth/signup");
     expect(signIn.getAttribute("href")).toBe("/auth/signin");
-    expect(register.classList.contains("bg-brand")).toBe(true);
-    expect(signIn.classList.contains("bg-brand")).toBe(false);
+    expect(register.classList.contains(publicTheme.primary)).toBe(true);
+    expect(signIn.classList.contains(publicTheme.primary)).toBe(false);
     expect(within(main).getAllByRole("link")).toHaveLength(2);
     expect(container.querySelectorAll('a[href="/auth/signin"]')).toHaveLength(1);
     expect(container.querySelectorAll('a[href="/auth/signup"]')).toHaveLength(1);
