@@ -6,6 +6,7 @@ import {
   parseSessionLength,
   SESSION_LENGTHS,
   SPEAKING_ITEM,
+  HOMEWORK_SOON_DAYS,
   withSessionFrom,
   type DailyPlanInput,
   type FocusTasks,
@@ -42,7 +43,6 @@ const activityArb: fc.Arbitrary<TodayActivity> = fc.oneof(
   fc.record({ action: fc.constant("SRS_REVIEW"), count: fc.integer({ min: 1, max: 20 }) }),
   fc.record({ action: fc.constant("WARMUP_COMPLETED") }),
   fc.record({ action: fc.constant("IELTS_TEST_COMPLETED"), module: fc.constantFrom(...SKILLS), score: fc.constantFrom(0, 5.5, 6.5) }),
-  fc.record({ action: fc.constant("HOMEWORK_SUBMITTED"), homeworkId: fc.constantFrom("hw-1", "hw-2") }),
   fc.record({ action: fc.constant("SPEAKING_SESSION_COMPLETED"), kind: fc.constantFrom("peer", null) }),
   fc.record({ action: fc.constant("DAILY_CHALLENGE") }),
   fc.record({ action: fc.constantFrom("BADGE", "LOGIN", "MISSION_COMPLETED") })
@@ -58,11 +58,11 @@ const inputArb: fc.Arbitrary<DailyPlanInput> = fc.record({
     fc.record({
       id: fc.constant("hw-1"),
       title: fc.constant("Unit 4 essay"),
+      duration: fc.constantFrom(null, "20 min", "60 min", "About 36 min"),
       dueAt: fc.integer({ min: -10 * 24, max: 10 * 24 }).map((h) => new Date(NOW + h * H + 1).toISOString()),
     }),
     { nil: null }
   ),
-  homeworkDoneToday: fc.constantFrom([], [{ id: "hw-2", title: "Listening homework" }]),
   skills: skillArb,
   tasks: fc.constant(TASKS),
   activities: fc.array(activityArb, { maxLength: 6 }),
@@ -70,15 +70,13 @@ const inputArb: fc.Arbitrary<DailyPlanInput> = fc.record({
   examDate: fc.option(fc.constantFrom("2026-05-20", "2026-09-01", "2025-01-01"), { nil: null }),
 });
 
-const isOverdue = (i: DailyPlanInput) => !!i.homework && Date.parse(i.homework.dueAt) < i.now;
-
 describe("buildDailyPlan — properties", () => {
-  it("has 2–4 steps whose estimates total within ±40% of the chosen length", () => {
+  it("has 2–3 practice steps whose estimates total within ±40% of the chosen length", () => {
     fc.assert(
       fc.property(inputArb, (i) => {
         const p = buildDailyPlan(i);
         expect(p.steps.length).toBeGreaterThanOrEqual(2);
-        expect(p.steps.length).toBeLessThanOrEqual(4);
+        expect(p.steps.length).toBeLessThanOrEqual(3);
         expect(p.totalMinutes).toBe(p.steps.reduce((a, s) => a + s.estMinutes, 0));
         expect(p.totalMinutes).toBeGreaterThanOrEqual(i.minutes * 0.6);
         expect(p.totalMinutes).toBeLessThanOrEqual(i.minutes * 1.4);
@@ -87,15 +85,18 @@ describe("buildDailyPlan — properties", () => {
     );
   });
 
-  it("always includes overdue homework, before the focus", () => {
+  it("shows near and overdue deadlines independently of session estimates and done flags", () => {
     fc.assert(
       fc.property(inputArb, (i) => {
-        fc.pre(isOverdue(i));
         const p = buildDailyPlan(i);
-        const idx = p.steps.findIndex((s) => s.id === `homework-${i.homework!.id}`);
-        expect(idx).toBeGreaterThanOrEqual(0);
-        const focus = p.steps.findIndex((s) => s.kind === "focus");
-        if (focus >= 0) expect(idx).toBeLessThan(focus);
+        const deadline = i.homework ? Date.parse(i.homework.dueAt) : Infinity;
+        if (deadline - i.now <= HOMEWORK_SOON_DAYS * 24 * H) {
+          expect(p.homeworkDue).toMatchObject({ ...i.homework, overdue: deadline < i.now });
+        } else {
+          expect(p.homeworkDue).toBeNull();
+        }
+        const practiceOnly = buildDailyPlan({ ...i, homework: null });
+        expect(p.steps).toEqual(practiceOnly.steps);
       }),
       { numRuns: 300 }
     );
@@ -127,7 +128,6 @@ describe("buildDailyPlan — properties", () => {
           const a = i.activities;
           if (s.id === "warmup-review") expect(a.some((x) => x.action === "SRS_REVIEW")).toBe(true);
           else if (s.id === "warmup-60s") expect(a.some((x) => x.action === "WARMUP_COMPLETED")).toBe(true);
-          else if (s.kind === "homework") expect(a.some((x) => x.action === "HOMEWORK_SUBMITTED" && `homework-${x.homeworkId}` === s.id)).toBe(true);
           else if (s.kind === "focus")
             expect(
               a.some(
@@ -175,8 +175,7 @@ describe("buildDailyPlan — examples", () => {
     targetBand: 7,
     dueWords: 12,
     homework: null,
-    homeworkDoneToday: [],
-    skills: SKILLS.map((skill) => ({ skill, label: LABEL[skill], sessions: 5, recentAvg: skill === "LISTENING" ? 6.5 : 7, daysSince: 1 })),
+      skills: SKILLS.map((skill) => ({ skill, label: LABEL[skill], sessions: 5, recentAvg: skill === "LISTENING" ? 6.5 : 7, daysSince: 1 })),
     tasks: TASKS,
     activities: [],
     minutes: 10,
@@ -199,14 +198,11 @@ describe("buildDailyPlan — examples", () => {
     expect(buildDailyPlan({ ...base, dueWords: 0, skills, minutes: 20 }).steps[1].skill).toBe("READING");
   });
 
-  it("overdue homework takes the 5-minute session; done when submitted", () => {
-    const homework = { id: "hw-1", title: "Unit 4 essay", dueAt: new Date(NOW - 26 * H).toISOString() };
-    const p = buildDailyPlan({ ...base, minutes: 5, homework });
-    expect(p.steps.map((s) => s.kind)).toEqual(["warmup", "homework"]);
-    expect(p.steps[1].why).toMatch(/Overdue/);
-    const done = buildDailyPlan({ ...base, minutes: 5, homework, activities: [{ action: "HOMEWORK_SUBMITTED", homeworkId: "hw-1" }] });
-    expect(done.steps[1].done).toBe(true);
-    expect(done.next?.kind).toBe("warmup");
+  it.each(SESSION_LENGTHS)("keeps a 60-minute full Writing assignment visible in a %i-minute practice", (minutes) => {
+    const homework = { id: "hw-1", title: "Full Writing test", dueAt: new Date(NOW + H).toISOString(), duration: "60 min" };
+    const p = buildDailyPlan({ ...base, minutes, homework });
+    expect(p.homeworkDue).toMatchObject({ id: "hw-1", duration: "60 min", href: "/homework/hw-1", overdue: false });
+    expect(p.totalMinutes).toBeLessThan(60);
   });
 
   it("20 min: a speaking-partner bonus when the focus is not Speaking", () => {

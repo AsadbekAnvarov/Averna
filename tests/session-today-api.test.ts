@@ -22,7 +22,6 @@ const facts: DailyPlanFacts = {
   // All 4 due words were reviewed this morning.
   dueWords: 0,
   homework: null,
-  homeworkDoneToday: [],
   skills: [
     { skill: "READING", label: "Reading", sessions: 3, recentAvg: 7, daysSince: 1 },
     { skill: "LISTENING", label: "Listening", sessions: 3, recentAvg: 6, daysSince: 1 },

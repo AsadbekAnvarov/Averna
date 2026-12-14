@@ -21,7 +21,6 @@ const facts = (activities: TodayActivity[] = []): DailyPlanFacts => ({
   targetBand: 7,
   dueWords: 12,
   homework: null,
-  homeworkDoneToday: [],
   skills: [
     { skill: "READING", label: "Reading", sessions: 4, recentAvg: 7, daysSince: 1 },
     { skill: "LISTENING", label: "Listening", sessions: 4, recentAvg: 6.5, daysSince: 2 },
@@ -81,9 +80,52 @@ describe("<TodaySession/>", () => {
 
   it("all done: session complete with a small Do more link and no Continue", () => {
     hero(facts([REVIEWED, LISTENED]));
-    expect(screen.getByRole("heading", { name: "Session complete — see you tomorrow" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Practice complete" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Do more" }).getAttribute("href")).toBe("/studio");
     expect(screen.queryByRole("link", { name: /^(Continue|Start)/ })).toBeNull();
+  });
+
+  it("keeps the current deadline actionable after another homework was handed in and practice is complete", async () => {
+    const result = facts([REVIEWED, LISTENED]);
+    const data = {
+      ...result, now: NOW + 1000,
+      homework: { id: "urgent", title: "Full Writing test", dueAt: new Date(NOW + 3_600_000).toISOString(), duration: "60 min" },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ facts: data }) }));
+    hero({
+      ...facts([REVIEWED]),
+      homework: { id: "old", title: "Yesterday's Listening", dueAt: new Date(NOW - 1000).toISOString(), duration: "About 35 min" },
+    });
+    expect(screen.getByRole("link", { name: /Open homework: Yesterday/ })).toBeTruthy();
+
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(screen.getByRole("heading", { name: "Practice complete" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("You still have homework due.");
+    expect(screen.queryByRole("link", { name: /Open homework: Yesterday/ })).toBeNull();
+    for (const len of [5, 10, 20]) {
+      fireEvent.click(screen.getByRole("radio", { name: `${len} min` }));
+      const deadline = screen.getByRole("region", { name: "Homework deadline" });
+      expect(within(deadline).getByRole("link", { name: "Open homework: Full Writing test" }).getAttribute("href")).toBe("/homework/urgent");
+      expect(within(deadline).getByText("60 min")).toBeTruthy();
+      expect(within(deadline).getByText(/Tashkent/).getAttribute("datetime")).toBe(data.homework.dueAt);
+    }
+  });
+
+  it("does not restore a stale deadline when the server already has newer facts", async () => {
+    const old = { ...facts(), homework: { id: "old", title: "Old assignment", dueAt: new Date(NOW).toISOString(), duration: null } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ facts: old }) }));
+    const view = hero(old);
+    view.rerender(<TodaySession facts={{ ...facts(), now: NOW + 1 }} firstName="Aziz" streak={4} greeting="Good morning" />);
+    expect(screen.queryByRole("region", { name: "Homework deadline" })).toBeNull();
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(screen.queryByRole("region", { name: "Homework deadline" })).toBeNull();
+  });
+
+  it("does not guess an estimate for free-form homework", () => {
+    hero({ ...facts(), homework: { id: "essay", title: "Essay changes", dueAt: new Date(NOW).toISOString(), duration: null } });
+    const deadline = screen.getByRole("region", { name: "Homework deadline" });
+    expect(within(deadline).getByRole("link", { name: "Open homework: Essay changes" })).toBeTruthy();
+    expect(within(deadline).queryByText("Assignment duration:")).toBeNull();
   });
 
   it("length picker: 20 min adds the bonus and is remembered on this device", () => {

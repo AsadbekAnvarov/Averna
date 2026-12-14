@@ -15,7 +15,7 @@ import {
   type SessionLength,
   type SessionStep,
 } from "@/lib/session/daily-plan";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 import { useExamDate } from "@/components/forecast/use-exam-date";
 
@@ -30,7 +30,6 @@ export interface TodaySessionProps {
 function StepIcon({ step }: { step: SessionStep }) {
   const cls = "h-4 w-4";
   if (step.kind === "warmup") return <Zap className={cls} aria-hidden />;
-  if (step.kind === "homework") return <ClipboardList className={cls} aria-hidden />;
   if (step.kind === "bonus") return <Sparkles className={cls} aria-hidden />;
   if (step.skill === "READING") return <BookOpen className={cls} aria-hidden />;
   if (step.skill === "LISTENING") return <Headphones className={cls} aria-hidden />;
@@ -38,7 +37,7 @@ function StepIcon({ step }: { step: SessionStep }) {
   return <Mic className={cls} aria-hidden />;
 }
 
-const KIND_LABEL: Record<SessionStep["kind"], string> = { warmup: "Warm-up", focus: "Focus", homework: "Homework", bonus: "Bonus" };
+const KIND_LABEL: Record<SessionStep["kind"], string> = { warmup: "Warm-up", focus: "Focus", bonus: "Bonus" };
 
 /** Done / total as a ring; the text equivalent is the visible "1/3" plus the label. */
 function ProgressRing({ done, total }: { done: number; total: number }) {
@@ -77,7 +76,7 @@ function rememberStep(plan: DailyPlan, step: SessionStep) {
 }
 
 /**
- * "Today's session" — the one calm hero of the Today tab. A 2–4 step plan
+ * "Today's session" — the one calm hero of the Today tab. A 2–3 step practice plan
  * (lib/session/daily-plan.ts) built from the server's facts plus two device
  * preferences (length, exam date), a progress ring, and ONE primary button to
  * the first unfinished step. Comes back to life without a reload: when the tab
@@ -86,7 +85,8 @@ function rememberStep(plan: DailyPlan, step: SessionStep) {
  * bar while the hero is scrolled out of view.
  */
 export function TodaySession({ facts: initialFacts, firstName, streak, greeting }: TodaySessionProps) {
-  const [facts, setFacts] = useState(initialFacts);
+  const [refreshedFacts, setRefreshedFacts] = useState<DailyPlanFacts | null>(null);
+  const facts = refreshedFacts && refreshedFacts.now >= initialFacts.now ? refreshedFacts : initialFacts;
   const [minutes, setMinutes] = useState<SessionLength>(DEFAULT_SESSION_LENGTH);
   const [examDate] = useExamDate();
   const [announce, setAnnounce] = useState("");
@@ -112,11 +112,10 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
     const newly = plan.steps.filter((s) => s.done && !doneIds.current.has(s.id));
     doneIds.current = new Set(plan.steps.filter((s) => s.done).map((s) => s.id));
     if (fresh && newly.length) {
-      setAnnounce(
-        plan.allDone
-          ? "Session complete. See you tomorrow."
-          : `Step done: ${newly.map((s) => s.title).join(", ")}. ${plan.doneCount} of ${plan.steps.length} complete.`
-      );
+      const completed = plan.homeworkDue ? "Practice complete. You still have homework due." : "Practice complete.";
+      setAnnounce(plan.allDone
+        ? completed
+        : `Step done: ${newly.map((s) => s.title).join(", ")}. ${plan.doneCount} of ${plan.steps.length} complete.`);
     }
   }, [plan, facts]);
 
@@ -125,7 +124,10 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
       const res = await fetch(`/api/session/today?minutes=${minutes}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as { facts?: DailyPlanFacts };
-      if (data?.facts && data.facts.dayKey) setFacts(data.facts);
+      if (data?.facts?.dayKey) {
+        const updated = data.facts;
+        setRefreshedFacts(previous => !previous || updated.now >= previous.now ? updated : previous);
+      }
     } catch {
       /* offline — keep what we have */
     }
@@ -186,14 +188,34 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
                 </span>
               </p>
               <h2 id="today-session-title" className="mt-1 text-xl font-bold leading-tight text-white sm:text-2xl">
-                {plan.allDone ? "Session complete — see you tomorrow" : "Today's session"}
+                {plan.allDone ? "Practice complete" : "Today's session"}
               </h2>
               <p className="mt-0.5 text-sm text-gray-400">
-                About {plan.totalMinutes} min · {plan.steps.length} steps
+                About {plan.totalMinutes} min of practice · {plan.steps.length} steps
               </p>
             </div>
             <ProgressRing done={plan.doneCount} total={plan.steps.length} />
           </div>
+
+          {plan.homeworkDue && (
+            <section aria-label="Homework deadline" className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] p-3">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-200">
+                <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
+                <strong>{plan.homeworkDue.overdue ? "Overdue homework" : "Homework due soon"}</strong>
+                <time dateTime={plan.homeworkDue.dueAt}>{formatDateTime(plan.homeworkDue.dueAt)} (Tashkent)</time>
+              </p>
+              <p className="mt-1 break-words text-sm font-medium text-white">{plan.homeworkDue.title}</p>
+              {plan.homeworkDue.duration && (
+                <p className="mt-0.5 text-xs text-gray-300">
+                  <span className="sr-only">Assignment duration: </span>{plan.homeworkDue.duration}
+                </p>
+              )}
+              <Link href={plan.homeworkDue.href} aria-label={`Open homework: ${plan.homeworkDue.title}`}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-averna-cyan underline-offset-4 hover:underline">
+                Open homework <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </section>
+          )}
 
           <div role="radiogroup" aria-label="Session length" className="inline-flex w-fit rounded-xl border border-white/10 bg-white/[0.03] p-0.5">
             {SESSION_LENGTHS.map((m) => (
@@ -267,11 +289,13 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
           ) : (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-300">
               <span className="inline-flex items-center gap-1.5 text-averna-neon">
-                <CheckCircle2 className="h-4 w-4" aria-hidden /> All {plan.steps.length} steps done.
+                <CheckCircle2 className="h-4 w-4" aria-hidden /> All {plan.steps.length} practice steps done.
               </span>
-              <Link href="/studio" className="inline-flex min-h-11 items-center text-sm font-medium text-averna-cyan underline-offset-4 hover:underline">
-                Do more
-              </Link>
+              {!plan.homeworkDue && (
+                <Link href="/studio" className="inline-flex min-h-11 items-center text-sm font-medium text-averna-cyan underline-offset-4 hover:underline">
+                  Do more
+                </Link>
+              )}
             </p>
           )}
         </div>

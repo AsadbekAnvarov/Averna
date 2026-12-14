@@ -8,6 +8,8 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { tashkentDateKey, tashkentDayDiff, tashkentDayStart } from "@/lib/utils";
 import { getPriorityHomework } from "@/lib/dashboard/data";
+import { listListeningExams, listReadingExams } from "@/lib/ielts/catalog";
+import { homeworkDuration } from "@/lib/session/homework-timing";
 import { SKILLS } from "@/lib/engine/progression/config";
 import { buildSkillProfile, parseTargetBand } from "@/lib/engine/progression/skills";
 import { hashString } from "@/lib/engine/progression/missions";
@@ -21,7 +23,6 @@ export const SESSION_ACTIONS = [
   "SRS_REVIEW",
   "WARMUP_COMPLETED",
   "IELTS_TEST_COMPLETED",
-  "HOMEWORK_SUBMITTED",
   "SPEAKING_SESSION_COMPLETED",
   "DAILY_CHALLENGE",
 ];
@@ -37,7 +38,6 @@ export function toTodayActivity(l: { action: string; details: unknown }): TodayA
     action: l.action,
     module: str(d.module),
     score: num(d.score),
-    homeworkId: str(d.homeworkId),
     count: num(d.count),
     kind: str(d.kind),
   };
@@ -87,7 +87,12 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
   const before = sessions.filter((s) => s.fact.dayKey !== dayKey);
   const targetBand = parseTargetBand(student.targetBand);
   const profile = buildSkillProfile(before.map((s) => s.fact), targetBand, dayStart.getTime());
-  const hints = await contentHints(before, profile, now.getTime());
+  // Share the cached catalog with the skill suggestions when possible.
+  const [hints, summaries] = await Promise.all([
+    contentHints(before, profile, now.getTime()),
+    first?.contentKind === "READING" ? listReadingExams()
+      : first?.contentKind === "LISTENING" ? listListeningExams() : [],
+  ]);
   const snap = (k: (typeof SKILLS)[number]) => profile.find((p) => p.skill === k);
   const plan = (k: (typeof SKILLS)[number], short = false) => {
     const a = activityForSkill(k, snap(k), hints, { short });
@@ -100,14 +105,6 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
     SPEAKING: [SPEAKING_ITEM, plan("SPEAKING")],
   };
 
-  const activities = logs.map(toTodayActivity);
-  const submittedIds = Array.from(
-    new Set(activities.filter((a) => a.action === "HOMEWORK_SUBMITTED" && a.homeworkId).map((a) => a.homeworkId as string))
-  );
-  const doneRows = submittedIds.length
-    ? await db.homework.findMany({ where: { id: { in: submittedIds.slice(0, 5) } }, select: { id: true, title: true } }).catch(() => [])
-    : [];
-
   const gap = tashkentDayDiff(now, new Date(student.lastActiveDate));
   const status = streakStatus(student.currentStreak, gap, student.streakFreezes ?? 0);
 
@@ -118,11 +115,13 @@ export const getDailySessionData = cache(async (studentId: string): Promise<Dail
       seed: hashString(student.id),
       targetBand,
       dueWords,
-      homework: first ? { id: first.id, title: first.title, dueAt: new Date(first.dueDate).toISOString() } : null,
-      homeworkDoneToday: doneRows,
+      homework: first ? {
+        id: first.id, title: first.title, dueAt: new Date(first.dueDate).toISOString(),
+        duration: homeworkDuration(first, summaries),
+      } : null,
       skills: profile.map((p) => ({ skill: p.skill, label: p.label, sessions: p.sessions, recentAvg: p.recentAvg, daysSince: p.daysSince })),
       tasks,
-      activities,
+      activities: logs.map(toTodayActivity),
     },
     person: {
       firstName: (student.user.name ?? "there").split(" ")[0] || "there",

@@ -48,7 +48,7 @@ export const getPriorityHomework = cache(async (studentId: string, groupId: stri
   return db.homework.findFirst({
     where,
     orderBy,
-    select: { id: true, title: true, dueDate: true },
+    select: { id: true, title: true, dueDate: true, contentKind: true, contentId: true, contentPart: true },
   });
 });
 

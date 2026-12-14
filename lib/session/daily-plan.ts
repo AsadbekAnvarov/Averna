@@ -3,7 +3,9 @@
  * GET /api/session/today) and the client hero, which rebuilds the plan when the
  * student switches the session length (5 / 10 / 20 min).
  *
- * A plan is 2–4 steps. Each step has a kind, an honest one-line reason, an
+ * A plan is 2–3 practice steps. Homework due soon or overdue stays visible
+ * separately: choosing a short practice never changes an assignment's length.
+ * Each step has a kind, an honest one-line reason, an
  * estimate, a link (tagged `from=session` so the target page can offer "Back to
  * today's session") and a `done` flag derived ONLY from today's verified
  * activity logs — the planner never stores anything.
@@ -13,16 +15,12 @@
  *                 the step stays stable) → "Review N due words" (/flashcards,
  *                 SRS_REVIEW); otherwise the 60-second warm-up (/studio/warm-up,
  *                 WARMUP_COMPLETED).
- *   2. homework — OVERDUE homework is always included and comes before the
- *                 focus. Otherwise homework submitted today (shown done), or
- *                 homework due within HOMEWORK_SOON_DAYS days. In 5 / 10 min it
- *                 takes the rest of the session (no focus step that day).
- *   3. focus    — the weakest skill (never-tried skills first, rotating by day;
+ *   2. focus    — the weakest skill (never-tried skills first, rotating by day;
  *                 then the biggest gap to the target band), with the largest
  *                 concrete exam task that fits the length. When that skill's
  *                 smallest task can't fit (Reading 20 min in a 10-min session),
  *                 the next skill in line takes the slot and the reason says so.
- *   4. bonus    — 20 min only, when there is room: a speaking partner, or the
+ *   3. bonus    — 20 min only, when there is room: a speaking partner, or the
  *                 daily 5-question challenge when the focus is already Speaking.
  *
  * The total of the estimates stays within ±40 % of the chosen length, no kind
@@ -45,7 +43,7 @@ export const SESSION_FROM_VALUE = "session";
 /** sessionStorage key: the step the student just opened ({ step, total, day }), for the return bar. */
 export const SESSION_STEP_KEY = "averna_session_step";
 
-export type SessionStepKind = "warmup" | "focus" | "homework" | "bonus";
+export type SessionStepKind = "warmup" | "focus" | "bonus";
 
 export interface SessionStep {
   id: string;
@@ -66,8 +64,10 @@ export interface DailyPlan {
   totalMinutes: number;
   doneCount: number;
   allDone: boolean;
-  /** First unfinished step — the Continue / Start target. */
+  /** First unfinished practice step, or null when the practice is done. */
   next: SessionStep | null;
+  /** Independent of practice completion and the selected practice length. */
+  homeworkDue: (PlanHomework & { href: string; overdue: boolean }) | null;
 }
 
 /** One of today's activity logs, normalised (ActivityLog action + the details the planner reads). */
@@ -77,8 +77,6 @@ export interface TodayActivity {
   module?: string | null;
   /** IELTS_TEST_COMPLETED: the band (0 = blank attempt, does not count). */
   score?: number | null;
-  /** HOMEWORK_SUBMITTED: the homework. */
-  homeworkId?: string | null;
   /** SRS_REVIEW: cards reviewed in that request. */
   count?: number | null;
   /** SPEAKING_SESSION_COMPLETED: "peer" for a speaking-partner session. */
@@ -108,6 +106,8 @@ export interface PlanHomework {
   title: string;
   /** ISO deadline. */
   dueAt: string;
+  /** e.g. "60 min" from the test, never inferred from the practice length. */
+  duration: string | null;
 }
 
 /** Everything the server knows; the client adds `minutes` and `examDate`. */
@@ -121,8 +121,6 @@ export interface DailyPlanFacts {
   dueWords: number;
   /** First unsubmitted homework (overdue first), if any. */
   homework: PlanHomework | null;
-  /** Homework submitted today (keeps the step on the plan, checked). */
-  homeworkDoneToday: { id: string; title: string }[];
   skills: SkillFact[];
   tasks: FocusTasks;
   activities: TodayActivity[];
@@ -259,88 +257,53 @@ export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
       skill: null,
     });
   }
-  const warmMin = steps[0].estMinutes;
-
-  // 2. Homework
+  // Track the nearest unsubmitted assignment separately. Yesterday's
+  // deadline (or submitting a different assignment today) cannot erase it.
   const hw = input.homework;
   const hwDue = hw ? Date.parse(hw.dueAt) : NaN;
-  const overdue = !!hw && Number.isFinite(hwDue) && hwDue < input.now;
-  const soon = !!hw && Number.isFinite(hwDue) && !overdue && hwDue - input.now <= HOMEWORK_SOON_DAYS * DAY_MS;
-  const doneHw = input.homeworkDoneToday?.[0] ?? null;
-  const pick = overdue ? hw : doneHw ?? (soon ? hw : null);
-  let homework: SessionStep | null = null;
-  if (pick) {
-    const isDone = acts.some((a) => a.action === "HOMEWORK_SUBMITTED" && a.homeworkId === pick.id);
-    const dueAt = pick === hw ? hwDue : NaN;
-    const days = Number.isFinite(dueAt) ? Math.ceil((dueAt - input.now) / DAY_MS) : null;
-    homework = {
-      id: `homework-${pick.id}`,
-      kind: "homework",
-      title: pick.title,
-      why: isDone
-        ? "Submitted today — your teacher has it."
-        : overdue
-          ? "Overdue — your teacher is waiting for it."
-          : days != null && days <= 1
-            ? "Due within a day."
-            : `Due in ${days} days.`,
-      estMinutes: L === 20 ? 10 : L - warmMin,
-      href: withSessionFrom(`/homework/${encodeURIComponent(pick.id)}`),
-      done: isDone,
-      skill: null,
-    };
-  }
-  if (homework && overdue) steps.push(homework);
+  const homeworkDue = hw && Number.isFinite(hwDue) && hwDue - input.now <= HOMEWORK_SOON_DAYS * DAY_MS
+    ? { ...hw, href: `/homework/${encodeURIComponent(hw.id)}`, overdue: hwDue < input.now }
+    : null;
 
-  // 3. Focus — only when it fits beside the homework.
-  const used = () =>
-    steps.reduce((a, s) => a + s.estMinutes, 0) + (homework && !steps.includes(homework) ? homework.estMinutes : 0);
-  let focusSkill: SkillKey | null = null;
-  if (!homework || L === 20) {
-    const budget = maxTotal - used();
-    const order = focusOrder(input.skills, rot);
-    const top = order[0];
-    const days = examDaysLeft(input.examDate, input.dayKey);
-    const exam = days != null && days >= 0 && days <= EXAM_SOON_DAYS ? `Exam in ${days} day${days === 1 ? "" : "s"} · ` : "";
-    let chosen: { s: SkillFact; task: FocusTask } | null = null;
-    for (const s of order) {
-      const options = (input.tasks[s.skill] ?? []).filter((t) => t.minutes <= budget).sort((a, b) => a.minutes - b.minutes);
-      if (options.length) {
-        chosen = { s, task: options[options.length - 1] };
-        break;
-      }
-    }
-    if (!chosen) {
-      const speaking = input.skills.find((s) => s.skill === "SPEAKING") ?? { skill: "SPEAKING" as const, label: "Speaking", sessions: 0, recentAvg: 0, daysSince: null };
-      chosen = { s: speaking, task: SPEAKING_ITEM };
-    }
-    if (chosen) {
-      const { s, task } = chosen;
-      let why = `${exam}${focusWhy(s, input.targetBand)}`;
-      if (top && s.skill !== top.skill) {
-        const need = Math.min(...(input.tasks[top.skill] ?? []).map((t) => t.minutes), 99);
-        why = homework
-          ? `Homework first — ${top.label} needs ${need} min. ${focusWhy(s, input.targetBand)}`
-          : `${top.label} needs ${need} min — choose ${need <= 10 ? 10 : 20} min for it. ${focusWhy(s, input.targetBand)}`;
-      }
-      steps.push({
-        id: `focus-${s.skill.toLowerCase()}`,
-        kind: "focus",
-        title: task.title,
-        why,
-        estMinutes: task.minutes,
-        href: withSessionFrom(task.href),
-        done: skillDone(acts, s.skill),
-        skill: s.skill,
-      });
-      focusSkill = s.skill;
+  // 2. Focus — use only the time set aside for practice.
+  const used = () => steps.reduce((a, s) => a + s.estMinutes, 0);
+  const budget = maxTotal - used();
+  const order = focusOrder(input.skills, rot);
+  const top = order[0];
+  const days = examDaysLeft(input.examDate, input.dayKey);
+  const exam = days != null && days >= 0 && days <= EXAM_SOON_DAYS ? `Exam in ${days} day${days === 1 ? "" : "s"} · ` : "";
+  let chosen: { s: SkillFact; task: FocusTask } | null = null;
+  for (const s of order) {
+    const options = (input.tasks[s.skill] ?? []).filter((t) => t.minutes <= budget).sort((a, b) => a.minutes - b.minutes);
+    if (options.length) {
+      chosen = { s, task: options[options.length - 1] };
+      break;
     }
   }
-  if (homework && !overdue) steps.push(homework);
+  if (!chosen) {
+    const speaking = input.skills.find((s) => s.skill === "SPEAKING") ?? { skill: "SPEAKING" as const, label: "Speaking", sessions: 0, recentAvg: 0, daysSince: null };
+    chosen = { s: speaking, task: SPEAKING_ITEM };
+  }
+  const { s, task } = chosen;
+  let why = `${exam}${focusWhy(s, input.targetBand)}`;
+  if (top && s.skill !== top.skill) {
+    const need = Math.min(...(input.tasks[top.skill] ?? []).map((t) => t.minutes), 99);
+    why = `${top.label} needs ${need} min — choose ${need <= 10 ? 10 : 20} min for it. ${focusWhy(s, input.targetBand)}`;
+  }
+  steps.push({
+    id: `focus-${s.skill.toLowerCase()}`,
+    kind: "focus",
+    title: task.title,
+    why,
+    estMinutes: task.minutes,
+    href: withSessionFrom(task.href),
+    done: skillDone(acts, s.skill),
+    skill: s.skill,
+  });
 
-  // 4. Bonus — 20 min only, when there is room.
+  // 3. Bonus — 20 min only, when there is room.
   if (L === 20) {
-    const partner = focusSkill !== "SPEAKING";
+    const partner = s.skill !== "SPEAKING";
     const bonus: SessionStep = partner
       ? {
           id: "bonus-partner",
@@ -372,6 +335,7 @@ export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
     steps,
     totalMinutes: steps.reduce((a, s) => a + s.estMinutes, 0),
     doneCount,
+    homeworkDue,
     allDone: doneCount === steps.length,
     next: steps.find((s) => !s.done) ?? null,
   };
