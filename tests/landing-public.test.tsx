@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import HomePage from "@/app/page";
 import AboutPage from "@/app/about/page";
 import { LANDING_COPY, LANDING_LANGS } from "@/components/landing/copy";
+import { TRY_COPY } from "@/components/landing/try-copy";
 
 const choice = vi.hoisted(() => ({ lang: "uz" }));
 vi.mock("next/headers", () => ({
@@ -31,6 +32,8 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     choice.lang = lang;
     const { container } = render(page === "home" ? await HomePage() : await AboutPage());
     expect(container.firstElementChild?.getAttribute("lang")).toBe(lang);
+    const wordmark = within(screen.getByRole("link", { name: "Averna" })).getByText("Averna");
+    expect(wordmark.className).not.toMatch(/hidden|min-\[420px\]/);
     const main = screen.getByRole("main");
     const footer = screen.getByRole("contentinfo");
     for (const [area, urls] of [[main, contacts], [footer, networks]] as const) {
@@ -50,7 +53,7 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     if (page === "about") expect(main.querySelector('a[href="/#trial"]')).not.toBeNull();
   });
 
-  it("sends the primary link to the form before the explanatory steps", async () => {
+  it("takes visitors directly to the full test or the form while keeping a separate warmup", async () => {
     choice.lang = lang;
     const t = LANDING_COPY[lang];
     const { container } = render(await HomePage());
@@ -61,12 +64,13 @@ describe.each(LANDING_LANGS)("public pages in %s", (lang) => {
     const trial = container.querySelectorAll<HTMLElement>("#trial");
     expect(trial).toHaveLength(1);
     const warmup = container.querySelector("#reading-warmup");
-    expect(warmup?.querySelector('a[href="/try"]')).not.toBeNull();
+    expect(warmup?.querySelector('a[href="/try"]')).toBeNull();
     const hero = screen.getByRole("region", { name: t.hero.titleLead + " " + t.hero.titleAccent });
     expect(hero.querySelectorAll("a.bg-brand")).toHaveLength(1);
-    expect(hero.querySelector("a.bg-brand")?.getAttribute("href")).toBe("#reading-warmup");
+    expect(hero.querySelector("a.bg-brand")?.getAttribute("href")).toBe("#trial");
     expect(hero.querySelector("a.bg-brand")?.classList.contains("av-press")).toBe(true);
-    expect(hero.querySelector('a[href="#trial"]')?.classList.contains("av-press")).toBe(false);
+    expect(within(hero).getByRole("link", { name: TRY_COPY[lang].link }).getAttribute("href")).toBe("/try");
+    expect(hero.querySelector('a[href="#reading-warmup"]')).toBeNull();
     expect(within(warmup as HTMLElement).getByRole("status").textContent).toBe("");
     expect(warmup!.compareDocumentPosition(trial[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const name = within(trial[0]).getByLabelText(t.form.name);

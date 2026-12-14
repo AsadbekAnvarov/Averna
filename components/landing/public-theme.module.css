@@ -1,0 +1,5 @@
+/* A darker fill keeps white labels legible even on hover. The portal
+   keeps its own theme and tokens. */
+.page {
+  --c-averna-primary: 4 120 87;
+}

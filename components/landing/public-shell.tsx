@@ -28,14 +28,14 @@ const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 export function PublicHeader({ lang }: { lang: LandingLang }) {
   return (
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-      <Link href="/" className={`flex min-h-11 min-w-11 items-center gap-2 ${focus}`} aria-label="Averna">
-        <LogoMark size={36} />
-        <span className="hidden text-lg font-semibold tracking-tight text-ink min-[420px]:inline">Averna</span>
+    <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-[max(1rem,env(safe-area-inset-top))] min-[360px]:px-4 sm:px-6">
+      <Link href="/" className={`flex min-h-11 min-w-11 items-center gap-1.5 ${focus}`} aria-label="Averna">
+        <LogoMark size={28} />
+        <span className="text-base font-semibold tracking-tight text-ink sm:text-lg">Averna</span>
       </Link>
-      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-4">
         <LangSwitch current={lang} />
-        <Link href="/auth/signin" className={`av-press inline-flex min-h-11 items-center border border-line-strong px-3 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
+        <Link href="/auth/signin" className={`av-press inline-flex min-h-11 min-w-11 items-center justify-center border border-line-strong px-2 text-sm font-semibold text-ink hover:border-brand-ink/50 sm:px-5 ${focus}`}>
           {LANDING_COPY[lang].nav.signIn}
         </Link>
       </div>

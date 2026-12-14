@@ -8,26 +8,33 @@ afterEach(() => {
 });
 
 describe.each([
-  ["uz", "Javob: Not Given", "To‘g‘ri: Not Given", /kirish narxi/],
-  ["ru", "Ответ: Not Given", "Верно: Not Given", /о цене входа/],
-  ["en", "Answer: Not Given", "Correct: Not Given", /price of admission/],
-] as const)("Homepage example in %s", (lang, answer, corrected, explanation) => {
+  ["uz", "Toʻgʻri javob: Not Given", "Toʻgʻri: Not Given", /kim moliyalashtirgani/, /fikrni rad etishi/],
+  ["ru", "Правильный ответ: Not Given", "Верно: Not Given", /кто их оплатил/, /должен опровергать/],
+  ["en", "The correct answer is Not Given", "Correct: Not Given", /who paid/, /must contradict/],
+] as const)("Homepage example in %s", (lang, answer, corrected, explanation, contradiction) => {
   it("shows the missing fact and offers more Reading without an account or network write", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const { container } = render(<ReadingWarmup lang={lang} />);
     const card = within(screen.getByRole("region"));
     expect(card.queryByText(explanation)).toBeNull();
+    expect(card.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("region").classList.contains("bg-surface-raised")).toBe(true);
+    expect(card.getByText(/solar panels to supply/)).toBeTruthy();
     const falseAnswer = card.getByRole("button", { name: "False" });
     fireEvent.click(falseAnswer);
     expect(falseAnswer.getAttribute("aria-pressed")).toBe("true");
     expect(card.getByRole("status").textContent).toContain(answer);
     expect(card.getByText(explanation)).toBeTruthy();
-    expect(container.querySelector("mark")?.textContent).toMatch(/closes at 8 pm/);
+    expect(card.getByText(contradiction)).toBeTruthy();
+    expect(container.querySelector("mark")?.textContent).toMatch(/supply electricity/);
+    expect(falseAnswer.classList.contains("border-amber-400")).toBe(true);
+    expect(card.getByRole("button", { name: "Not Given" }).classList.contains("border-brand-ink")).toBe(true);
     expect(card.getByRole("link").getAttribute("href")).toBe("/try");
     fireEvent.click(card.getByRole("button", { name: "Not Given" }));
     expect(falseAnswer.getAttribute("aria-pressed")).toBe("false");
     expect(card.getByRole("status").textContent).toContain(corrected);
+    expect(card.queryByText(contradiction)).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

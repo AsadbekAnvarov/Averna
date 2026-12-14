@@ -2,8 +2,7 @@
 .stage {
   position: relative;
   isolation: isolate;
-  --studio-gold: rgb(var(--c-averna-primary));
-  --studio-line: rgb(var(--c-averna-neon));
+  --studio-gold: 214 181 108;
 }
 
 .stage::before {
@@ -12,8 +11,8 @@
   inset: 3% 0 4%;
   border-radius: 2.5rem;
   background:
-    radial-gradient(ellipse at 73% 56%, rgb(var(--c-averna-primary) / .14), transparent 62%),
-    radial-gradient(ellipse at 18% 68%, rgb(var(--c-averna-primary) / .075), transparent 53%);
+    radial-gradient(ellipse at 73% 56%, rgb(var(--studio-gold) / .10), transparent 62%),
+    radial-gradient(ellipse at 18% 68%, rgb(var(--studio-gold) / .035), transparent 53%);
   content: "";
   pointer-events: none;
 }
@@ -27,7 +26,7 @@
   height: 88%;
   overflow: hidden;
   pointer-events: none;
-  color: var(--studio-line);
+  color: rgb(var(--studio-gold));
   opacity: .65;
 }
 
@@ -43,7 +42,7 @@
 
 .accent {
   text-decoration-line: underline;
-  text-decoration-color: rgb(var(--c-averna-primary) / .43);
+  text-decoration-color: rgb(var(--studio-gold) / .70);
   text-decoration-thickness: .055em;
   text-underline-offset: .17em;
 }
@@ -54,8 +53,8 @@
   min-width: 0;
   padding: 1px;
   border-radius: 1.12rem;
-  background: linear-gradient(132deg, rgb(var(--c-averna-neon) / .52), transparent 32%, transparent 68%, rgb(var(--c-averna-primary) / .30));
-  box-shadow: 0 22px 48px -35px rgb(var(--c-averna-primary) / .63);
+  background: linear-gradient(132deg, rgb(var(--studio-gold) / .55), transparent 32%, transparent 68%, rgb(var(--studio-gold) / .22));
+  box-shadow: 0 22px 48px -35px rgb(var(--studio-gold) / .30);
 }
 
 .cardFrame > section { border-radius: 1.05rem; }
@@ -66,6 +65,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Animate the edge, not the text behind a bright overlay. */
+  :global(html:not([data-gfx="lite"])) .stage :global(.av-spotlight-cta)::after {
+    inset: auto .6rem 0;
+    height: 2px;
+  }
+
   :global(html:not([data-gfx="lite"])) .intro {
     animation: studio-in 560ms cubic-bezier(.2,.66,.24,1) both;
   }

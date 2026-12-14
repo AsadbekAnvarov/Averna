@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import publicTheme from "@/components/landing/public-theme.module.css";
+import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import {
   ArrowRight,
@@ -76,7 +78,7 @@ export default async function HomePage() {
   ].filter((s): s is { value: string; label: string } => s !== null);
 
   return (
-    <div lang={lang} className="min-h-screen">
+    <div lang={lang} className={publicTheme.page + " min-h-screen"}>
       <PublicHeader lang={lang} />
       <main>
         <section aria-labelledby="averna-home-title" className={studio.stage + " mx-auto grid max-w-6xl gap-6 px-4 pb-9 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-16 lg:py-16"}>
@@ -92,13 +94,13 @@ export default async function HomePage() {
               {t.hero.titleLead}{" "}<span className={studio.accent + " text-brand-ink"}>{t.hero.titleAccent}</span>
             </h1>
             <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{t.hero.subtitle}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <a href="#reading-warmup" className="av-press av-spotlight-cta inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
-                {TRY_COPY[lang].link}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <a href="#trial" className="av-press av-spotlight-cta inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                {t.hero.ctaPrimary}<ArrowRight data-av-arrow className="size-4 shrink-0" aria-hidden="true" />
               </a>
-              <a href="#trial" className="inline-flex min-h-11 items-center rounded-lg py-2 text-sm font-medium text-ink-muted underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
-                {t.hero.ctaPrimary}
-              </a>
+              <Link href="/try" className="av-press inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-brand-ink/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                {TRY_COPY[lang].link}
+              </Link>
             </div>
           </div>
 

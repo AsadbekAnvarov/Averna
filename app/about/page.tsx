@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import publicTheme from "@/components/landing/public-theme.module.css";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { ArrowRight, BookOpen, Brain, CalendarCheck, GraduationCap, Mic, Target, Trophy, Users } from "lucide-react";
@@ -33,7 +34,7 @@ export default async function AboutPage() {
   ];
 
   return (
-    <div lang={lang} className="min-h-screen">
+    <div lang={lang} className={publicTheme.page + " min-h-screen"}>
       <PublicHeader lang={lang} />
       <main className="mx-auto max-w-6xl space-y-14 px-4 py-12 sm:px-6 sm:py-16">
         <section aria-labelledby="about-title">
