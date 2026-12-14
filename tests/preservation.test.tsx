@@ -569,7 +569,7 @@ const ADMIN_PALETTE: [group: string, label: string][] = [
 /** components/layout/app-sidebar.tsx: ADMIN_NAV (section → [name, href]). */
 // Requested staff-navigation reorganization; Uzbek labels and unchanged mobile tabs remain protected.
 const ADMIN_SIDEBAR: [section: string, items: [name: string, href: string][]][] = [
-  ["Umumiy koʻrinish", [["Boshqaruv paneli", "/admin/dashboard"], ["Tahlil", "/admin/analytics"], ["Bildirishnomalar", "/notifications"]]],
+  ["Umumiy koʻrinish", [["Boshqaruv paneli", "/admin/dashboard"], ["Ish vositalari", "/admin/toolkit"], ["Tahlil", "/admin/analytics"], ["Bildirishnomalar", "/notifications"]]],
   ["Odamlar", [["Oʻquvchilar va qabul", "/admin/dashboard?tab=people"], ["Oʻqituvchilar", "/admin/teachers"], ["Guruhlar", "/admin/groups"]]],
   ["Markaz boshqaruvi", [["Kirish testi", "/admin/placement"], ["Mukofotlar", "/admin/rewards"], ["Eʼlonlar", "/admin/announcements"]]],
   ["Tizim va nazorat", [["Audit jurnali", "/admin/logs"], ["Tizim", "/admin/system"]]],
