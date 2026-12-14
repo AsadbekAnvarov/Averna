@@ -20,6 +20,7 @@ import { writingBand } from "@/lib/ielts/bands";
 import type { WritingPrompt } from "@/lib/writing-data";
 import { cn } from "@/lib/utils";
 import { useLeaveGuard } from "./use-exam";
+import { writingPaperKey } from "@/components/learning/writing-device";
 import { WritingExamRunner } from "./writing-exam-runner";
 import type { SubmitMeta, WritingEssays } from "./types";
 
@@ -53,8 +54,8 @@ const startedKey = (attemptId: string) => `averna-exam:writing-started:${attempt
 const resultKey = (attemptId: string) => `averna-exam:writing-result:${attemptId}`;
 
 /**
- * Messages end up in the runner's error box, which already says "Your essays
- * weren't submitted." and adds "Your text is safe — nothing has been lost.".
+ * Messages end up in the runner's error box; a lost response does not prove
+ * whether the server received the essays.
  * (Words like "abort" / "timed out" would be swapped for its generic network text.)
  */
 const MSG = {
@@ -92,6 +93,7 @@ export interface WritingExamResult {
 }
 
 export interface WritingExamClientProps {
+  ownerId: string;
   /** Prompts as sent in exam conditions (examPrompt: no model answer or tips). */
   task1: WritingPrompt;
   task2: WritingPrompt;
@@ -108,7 +110,7 @@ const isStr = (v: unknown): v is string => typeof v === "string";
 function parseTask(raw: unknown): WritingExamTaskResult | null {
   if (!raw || typeof raw !== "object") return null;
   const t = raw as Record<string, unknown>;
-  if (!isStr(t.testId) || !t.testId || !isNum(t.band)) return null;
+  if (!isStr(t.testId) || !/^[A-Za-z0-9_-]{1,160}$/.test(t.testId) || !isNum(t.band) || t.band < 0 || t.band > 9) return null;
   return {
     testId: t.testId,
     band: t.band,
@@ -347,7 +349,7 @@ function Intro({ onStart }: { onStart: () => void }) {
           <Rule icon={PenLine}>
             Move between Task 1 and Task 2 at any time. Spelling and grammar checks are off, as in the real test.
           </Rule>
-          <Rule icon={Save}>Your essays are saved automatically in this browser.</Rule>
+          <Rule icon={Save}>Drafts save in this browser only. Check the save status before leaving.</Rule>
           <Rule icon={Clock}>When the time is up, whatever you have written is submitted automatically.</Rule>
           <Rule icon={Sparkles}>Averna&apos;s AI examiner marks both tasks — your result is ready in under a minute.</Rule>
         </ul>
@@ -643,9 +645,12 @@ function NothingToMark() {
 
 type Phase = "intro" | "exam" | "result" | "empty";
 
-export function WritingExamClient({ task1, task2, attemptId, initialResult, homeworkId }: WritingExamClientProps) {
+export function WritingExamClient({ ownerId, task1, task2, attemptId, initialResult, homeworkId }: WritingExamClientProps) {
+  // This scoped local key is deliberately separate from the idempotency key sent to the server.
+  const scope = writingPaperKey(ownerId, task1.id, task2.id, attemptId, homeworkId);
   const [phase, setPhase] = useState<Phase>(initialResult ? "result" : "intro");
   const [result, setResult] = useState<WritingExamResult | null>(initialResult ?? null);
+  const [unmarked, setUnmarked] = useState<WritingEssays | null>(null);
   const [marking, setMarking] = useState<{ words1: number; words2: number } | null>(null);
   const mountedRef = useRef(false);
 
@@ -660,25 +665,25 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
   // into a test in progress (the runner restores the essays and the clock).
   useEffect(() => {
     if (initialResult) {
-      removeSession(startedKey(attemptId));
+      removeSession(startedKey(scope));
       return;
     }
-    const saved = readSavedResult(attemptId);
+    const saved = readSavedResult(scope);
     if (saved) {
       setResult(saved);
       setPhase("result");
-    } else if (readSession(startedKey(attemptId))) {
+    } else if (readSession(startedKey(scope))) {
       setPhase("exam");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attemptId]);
+  }, [scope]);
 
   useLeaveGuard(marking !== null);
 
   const start = useCallback(() => {
-    writeSession(startedKey(attemptId), "1");
+    writeSession(startedKey(scope), "1");
     setPhase("exam");
-  }, [attemptId]);
+  }, [scope]);
 
   // A rejected promise is shown by the runner, which keeps the essays and offers "Try again".
   const handleSubmit = useCallback(
@@ -687,8 +692,11 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
       const words2 = countWords(essays.task2);
       if (words1 + words2 < MIN_TOTAL_WORDS) {
         if (!meta.auto) throw new Error(MSG.empty);
-        removeSession(startedKey(attemptId));
-        if (mountedRef.current) setPhase("empty");
+        removeSession(startedKey(scope));
+        if (mountedRef.current) {
+          setUnmarked(essays);
+          setPhase("empty");
+        }
         return;
       }
 
@@ -702,8 +710,8 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
           submissionId: attemptId,
           ...(homeworkId ? { homeworkId } : {}),
         });
-        writeSession(resultKey(attemptId), JSON.stringify(r));
-        removeSession(startedKey(attemptId));
+        writeSession(resultKey(scope), JSON.stringify(r));
+        removeSession(startedKey(scope));
         if (!mountedRef.current) return;
         setResult(r);
         setPhase("result");
@@ -711,7 +719,7 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
         if (mountedRef.current) setMarking(null);
       }
     },
-    [attemptId, homeworkId, task1.id, task2.id]
+    [attemptId, homeworkId, task1.id, task2.id, scope]
   );
 
   if (phase === "result" && result) {
@@ -726,6 +734,14 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
     return (
       <Frame subtitle="Practice test · Task 1 + Task 2 · 60 minutes">
         <NothingToMark />
+        {unmarked && (unmarked.task1.trim() || unmarked.task2.trim()) && (
+          <section className="mt-4 rounded-xl border border-white/10 p-4 text-sm">
+            <h2 className="font-semibold">Not submitted · copy your text before leaving</h2>
+            {[unmarked.task1, unmarked.task2].map((text, index) => text.trim() ? (
+              <p key={index} className="mt-3 whitespace-pre-wrap break-words">{text}</p>
+            ) : null)}
+          </section>
+        )}
       </Frame>
     );
   }
@@ -734,11 +750,11 @@ export function WritingExamClient({ task1, task2, attemptId, initialResult, home
     return (
       <>
         <WritingExamRunner
-          key={attemptId}
+          key={scope}
           task1={task1}
           task2={task2}
           mode="practice"
-          attemptId={attemptId}
+          attemptId={scope}
           minutes={MINUTES}
           exitHref={WRITING_HREF}
           onSubmit={handleSubmit}

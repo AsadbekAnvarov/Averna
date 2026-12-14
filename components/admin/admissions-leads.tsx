@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Check, Copy, Phone, Search, Sparkles } from "lucide-react";
 import type { AdminLeads } from "@/lib/admin-leads";
+import { TrialConfirmation } from "./trial-confirmation";
 
 const STATES = ["NEW", "SCHEDULED", "TRIAL", "ENROLLED", "LOST"] as const;
 type FilterState = "ALL" | (typeof STATES)[number];
@@ -64,6 +65,8 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
       const x = await r.json();
       if (!r.ok) throw new Error(x.error || "Saqlash tasdiqlanmadi.");
       await refresh();
+      // Keep the newly confirmed card and its copy button within reach.
+      if (body.action === "CONFIRM_TRIAL" && filter === "NEW") setFilter("SCHEDULED");
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Qayta urinib koʻring.");
@@ -239,6 +242,7 @@ export function AdmissionsLeads({ initial }: { initial: AdminLeads }) {
                     ))}
                   </select>
                 </label>
+                <TrialConfirmation key={l.pass?.token ?? "pending"} lead={l} busy={busy} send={send} />
               </article>
             );
           })}

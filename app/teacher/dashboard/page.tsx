@@ -37,6 +37,7 @@ import { TodayPanel } from "@/components/teacher/today-panel";
 import { GradingInbox } from "@/components/teacher/grading-inbox";
 import { PendingReviewsCard } from "@/components/review/pending-reviews-card";
 import { GroupPulse } from "@/components/teacher/group-pulse";
+import { TopClassMistakes } from "@/components/teacher/top-class-mistakes";
 import { GroupBroadcast } from "@/components/teacher/group-broadcast";
 import { TeacherAttentionBar } from "@/components/teacher/attention-bar";
 import { NeedsHelpCard } from "@/components/teacher/needs-help-card";
@@ -392,6 +393,9 @@ export default async function TeacherDashboard({ searchParams }: {
               <>
                 <div>
                   <SectionHeader icon={LayoutGrid} title="Class Insights" subtitle="Attendance, grades and trends" accent="text-averna-purple" />
+                  <Suspense fallback={<WidgetSkeleton rows={2} />}>
+                    <TopClassMistakes teacherId={teacher.id} groups={groupOptions} />
+                  </Suspense>
                   <Suspense fallback={<WidgetSkeleton rows={2} />}>
                     <GroupPulse teacherId={teacher.id} />
                   </Suspense>

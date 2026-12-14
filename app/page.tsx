@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PublicHeader, PublicFooter, CentreContacts } from "@/components/landing/public-shell";
 import { LANDING_COPY, LANDING_LANG_COOKIE, pickLandingLang, type LandingLang } from "@/components/landing/copy";
+import { TRY_COPY } from "@/components/landing/try-copy";
 import { TrialForm } from "@/components/landing/trial-form";
 import { getLandingStats } from "@/lib/landing-stats";
 
@@ -93,8 +94,8 @@ export default async function HomePage() {
                 {t.hero.ctaPrimary}
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </a>
-              <Link href="/about" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
-                {t.hero.more}
+              <Link href="/try" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink">
+                {TRY_COPY[lang].link}
               </Link>
             </div>
           </div>
@@ -167,7 +168,7 @@ export default async function HomePage() {
             <div id="trial" tabIndex={-1} className="relative min-w-0 scroll-mt-6 rounded-2xl border border-line-strong bg-white/[0.025] p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-ink sm:p-7">
               <h2 id="trial-title" className="text-xl font-bold text-ink sm:text-2xl">{t.form.title}</h2>
               <p className="mb-6 mt-1.5 text-sm leading-relaxed text-ink-muted">{t.form.subtitle}</p>
-              <TrialForm copy={t.form} />
+              <TrialForm copy={t.form} lang={lang} />
               <CentreContacts lang={lang} />
             </div>
             <div>

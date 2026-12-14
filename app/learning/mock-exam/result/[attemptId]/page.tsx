@@ -201,6 +201,21 @@ export default async function MockResultPage(props: { params: Promise<{ attemptI
           </ul>
         </section>
 
+        {viewerIsOwner && (
+          <section className="av-panel mt-6 rounded-2xl p-5 sm:p-6" aria-labelledby="mock-rematch-title">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-averna-neon">Next practice · 12 minutes</p>
+                <h2 id="mock-rematch-title" className="mt-1 text-lg font-semibold text-white">Mock Rematch</h2>
+                <p className="mt-1 text-sm text-gray-300">Use new short exercises to practise what cost marks, without taking the whole exam again.</p>
+              </div>
+              <Link href={`/study/rematch/${encodeURIComponent(r.attemptId)}`} className={PRIMARY_BTN}>
+                Start rematch <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+          </section>
+        )}
+
         {/* What next */}
         <Reveal as="section" aria-labelledby="mock-focus-title" className="mt-6">
           <div className="av-panel rounded-2xl p-5 sm:p-6">

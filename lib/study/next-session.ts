@@ -1,4 +1,6 @@
 import type { LearningDnaProfile } from "@/lib/engine/learning-dna/types";
+export type FocusDuration = 5 | 15 | 30;
+
 export interface FocusStep {
   id: string;
   title: string;
@@ -30,6 +32,7 @@ const FOCUSED: Record<string, { title: string; href: string }> = {
 export function nextFocusPlan(
   profile: Pick<LearningDnaProfile, "confidence" | "weakest" | "dataPoints">,
   dueMistakes: number,
+  duration: FocusDuration = 15,
 ): FocusPlan {
   const measured =
     profile.confidence !== "insufficient" &&
@@ -38,8 +41,8 @@ export function nextFocusPlan(
       ? profile.weakest
       : null;
   const focus = measured ? FOCUSED[measured.key] : null;
-  return {
-    title: "Your next 15 minutes",
+  const plan: FocusPlan = {
+    title: `Your next ${duration} minutes`,
     personalised: Boolean(focus),
     basis:
       focus && measured
@@ -76,4 +79,18 @@ export function nextFocusPlan(
       },
     ],
   };
+  if (duration === 5) {
+    const task = plan.steps[1];
+    plan.steps = [{ ...task, minutes: 5, why: "Pick a single small example. Stop after one passage or prompt; you do not need to finish an exam." }];
+  }
+  if (duration === 30) {
+    const [recall, practice, apply] = plan.steps;
+    plan.steps = [
+      { ...recall, minutes: 5 },
+      { ...practice, minutes: 12, why: "Work through a short set in the same focus; write down the reason for at least one answer." },
+      { ...practice, id: "transfer", title: "Try a fresh example of the same skill", minutes: 8, why: "Choose a different question or prompt. Reuse the method, not the answer from the previous exercise." },
+      { ...apply, minutes: 5 },
+    ];
+  }
+  return plan;
 }

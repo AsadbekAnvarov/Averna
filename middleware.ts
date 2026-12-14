@@ -9,7 +9,7 @@ const { auth } = NextAuth(authConfig);
 
 function next(req: NextRequest) {
   const p = req.nextUrl.pathname;
-  if (p !== "/" && p !== "/about" && !p.startsWith("/auth/")) return NextResponse.next();
+  if (p !== "/" && p !== "/about" && p !== "/try" && !p.startsWith("/auth/")) return NextResponse.next();
   const headers = new Headers(req.headers);
   headers.set(HTML_LANG_HEADER, pickLandingLang(req.cookies.get(LANDING_LANG_COOKIE)?.value, req.headers.get("accept-language")));
   return NextResponse.next({ request: { headers } });

@@ -28,6 +28,7 @@ import { AdminHeader } from "@/components/admin/admin-header";
 import { Task1Chart } from "@/components/learning/task1-chart";
 import { WritingHeatmap } from "@/components/learning/writing-heatmap";
 import { ReviewForm } from "@/components/review/review-form";
+import { ReviewVoiceFeedback } from "@/components/review/voice-feedback";
 import { AiDraftReview } from "@/components/review/ai-draft-review";
 import { MiniTaskButton } from "@/components/teacher/mini-task-sheet";
 import { hasOpenAI } from "@/lib/ai";
@@ -163,6 +164,12 @@ export default async function ReviewAttemptPage(
           <div className="min-w-0 space-y-4 sm:space-y-5">
             {a.writing && <WritingWork attempt={a} w={a.writing} filters={filters} />}
             {a.speaking && <SpeakingWork s={a.speaking} />}
+            <ReviewVoiceFeedback
+              staff testId={a.testId} essay={a.writing?.essay}
+              questions={a.speaking?.parts.flatMap(part => part.answers.flatMap(answer =>
+                answer.voiceTarget && answer.key.startsWith("a") ? [answer.voiceTarget] : []
+              ))}
+            />
             <AiAssessment attempt={a} taskType={taskType} />
           </div>
 

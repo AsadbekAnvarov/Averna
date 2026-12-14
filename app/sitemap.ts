@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes: { path: string; priority: number }[] = [
     { path: "", priority: 1 },
     { path: "/about", priority: 0.8 },
+    { path: "/try", priority: 0.8 },
   ];
 
   return routes.map(({ path, priority }) => ({

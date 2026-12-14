@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { cleanupEnabled, cleanupReviewVoices } from "@/lib/review/voice-store";
 import { NextRequest, NextResponse } from "next/server";
 import { runOncePerDay } from "@/lib/cron/once";
 import { telegramReady } from "@/lib/telegram/config";
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const [writingRetry, accountCleanup, telegram, recordings, peerSpeaking] = await Promise.all([
+  const [writingRetry, accountCleanup, telegram, recordings, peerSpeaking, voiceCleanup] = await Promise.all([
     // Per-job leases deduplicate across deployments; do not claim the whole day.
     processWritingRetry().catch(() => "storage_unavailable"),
     runOncePerDay("account-security-cleanup", async () => {
@@ -47,7 +48,8 @@ export async function GET(req: NextRequest) {
       ]);
       return { oldSignals: signals.count, oldQueueRows: queue.count };
     }, { ready: () => true }),
+    cleanupEnabled() ? runOncePerDay("review-voice-cleanup", cleanupReviewVoices, { ready: cleanupEnabled }) : null,
   ]);
-  const ok = !telegram.error && !recordings.error && !accountCleanup.error && !peerSpeaking.error && writingRetry !== "storage_unavailable";
-  return NextResponse.json({ ok, telegram, recordings, accountCleanup, writingRetry, peerSpeaking }, { status: ok ? 200 : 500 });
+  const ok = !voiceCleanup?.error && !telegram.error && !recordings.error && !accountCleanup.error && !peerSpeaking.error && writingRetry !== "storage_unavailable";
+  return NextResponse.json({ ok, telegram, recordings, accountCleanup, writingRetry, peerSpeaking, ...(voiceCleanup ? { voiceCleanup } : {}) }, { status: ok ? 200 : 500 });
 }

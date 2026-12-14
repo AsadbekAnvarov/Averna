@@ -5,8 +5,8 @@ import { AccountNotice } from "@/components/account-notice";
 import { getLearningDna } from "@/lib/engine/learning-dna";
 import { db } from "@/lib/db";
 import { nextFocusPlan } from "@/lib/study/next-session";
-import { FocusSession } from "@/components/study/focus-session";
-export const metadata = { title: "Your next 15 minutes · Averna" };
+import { SessionDuration } from "@/components/study/session-duration";
+export const metadata = { title: "Choose your practice time · Averna" };
 export default async function NextSessionPage() {
   const { student } = await getPageStudent();
   if (!student)
@@ -39,7 +39,7 @@ export default async function NextSessionPage() {
         >
           ← Back to dashboard
         </Link>
-        <FocusSession plan={nextFocusPlan(profile, due)} />
+        <SessionDuration plans={{ 5: nextFocusPlan(profile, due, 5), 15: nextFocusPlan(profile, due), 30: nextFocusPlan(profile, due, 30) }} />
       </div>
     </main>
   );

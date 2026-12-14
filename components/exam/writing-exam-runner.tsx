@@ -8,6 +8,7 @@ import type { WritingEssays, WritingExamRunnerProps } from "./types";
 import { Task1Chart } from "@/components/learning/task1-chart";
 import type { WritingPrompt } from "@/lib/writing-data";
 import { cn } from "@/lib/utils";
+import { DEVICE_STATUS, useWritingConnection, type DeviceStatus } from "@/components/learning/writing-device";
 import { L1Hint } from "@/components/l1/l1-hint";
 import { writingInstructionText } from "@/lib/l1/hints";
 
@@ -44,7 +45,6 @@ const LOCAL_SAVE_MS = 400;
 const LOCAL_MAX_WAIT_MS = 3000;
 const REMOTE_SAVE_MS = 1500;
 const REMOTE_MAX_WAIT_MS = 10000;
-const SAVED_FLASH_MS = 1800;
 /** Generous cap (~3,000 words) so a runaway paste can't exhaust the storage quota. */
 const MAX_CHARS = 20000;
 
@@ -81,8 +81,9 @@ function readStorage(key: string): string | null {
 function writeStorage(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    /* storage full / private mode — the in-memory copy still exists */
+    return false;
   }
 }
 
@@ -458,8 +459,10 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
   const [submitted, setSubmitted] = useState(false);
   /** `seq` changes on every failure, so a repeated message is announced (and focused) again. */
   const [submitError, setSubmitError] = useState<{ message: string; seq: number } | null>(null);
-  /** When Ctrl/Cmd+S last saved (drives the brief "Saved"). */
-  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [device, setDevice] = useState<DeviceStatus>("ready");
+  const connection = useWritingConnection();
+  const lastCopy = useRef<string | null>(null);
+  const deadlineStored = useRef(true);
   const [announcement, setAnnouncement] = useState("");
 
   // The clock starts after mount: the server render and the first client render
@@ -491,7 +494,17 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
   const localSave = useDebounced(
     () => {
       if (!hydratedRef.current || submittedRef.current) return;
-      writeStorage(storageKey, JSON.stringify({ essays: essaysRef.current, active: activeRef.current, savedAt: Date.now() }));
+      if (mode === "practice" && readStorage(storageKey) !== lastCopy.current) {
+        setDevice("conflict");
+        return;
+      }
+      if (!deadlineStored.current && ownsDeadlineKeyRef.current && deadlineRef.current) {
+        deadlineStored.current = writeStorage(timerKey, String(deadlineRef.current));
+      }
+      const raw = JSON.stringify({ essays: essaysRef.current, active: activeRef.current, savedAt: Date.now() });
+      const saved = writeStorage(storageKey, raw);
+      if (saved) lastCopy.current = raw;
+      setDevice(saved && deadlineStored.current ? "saved" : "unavailable");
     },
     LOCAL_SAVE_MS,
     LOCAL_MAX_WAIT_MS
@@ -508,6 +521,7 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
 
   // Restore this attempt (server-provided text wins) and start / resume its clock.
   useEffect(() => {
+    lastCopy.current = readStorage(storageKey);
     const saved = readSaved(storageKey);
     const fromServer = normalizeEssays(initial);
     const restore = !props.preferInitial && !!saved && !hasText(fromServer) && hasText(saved.essays);
@@ -515,6 +529,7 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
     essaysRef.current = start;
     setEssays(start);
     setActive(saved?.active ?? 1);
+    if (restore) setDevice("restored");
     if (restore) remoteSave.schedule(); // mirror the recovered copy to the server
 
     if (deadlineProp && deadlineProp > 0) {
@@ -527,7 +542,8 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
       if (dl != null && dl > now + totalMs) dl = now + totalMs; // never more than one full session away
       if (dl != null && dl <= now && !hasText(start)) dl = null; // abandoned blank attempt: fresh clock
       if (dl == null) dl = now + totalMs;
-      if (dl !== stored) writeStorage(timerKey, String(dl));
+      if (dl !== stored) deadlineStored.current = writeStorage(timerKey, String(dl));
+      if (!deadlineStored.current) setDevice("unavailable");
       setLocalDeadline(dl);
     }
 
@@ -560,8 +576,10 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
         await onSubmitRef.current(snapshot, { timeSpent, auto });
         submittedRef.current = true;
         localSave.cancel();
-        removeStorage(storageKey);
-        if (ownsDeadlineKeyRef.current) removeStorage(timerKey);
+        if (mode !== "practice" || readStorage(storageKey) === lastCopy.current) {
+          removeStorage(storageKey);
+          if (ownsDeadlineKeyRef.current) removeStorage(timerKey);
+        }
         setSubmitError(null);
         setSubmitted(true);
       } catch (err) {
@@ -573,7 +591,7 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
         setSubmitting(false);
       }
     },
-    [storageKey, timerKey, totalMs, localSave, remoteSave]
+    [storageKey, timerKey, totalMs, localSave, remoteSave, mode]
   );
 
   const handleExpire = useCallback(() => {
@@ -606,6 +624,7 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
       const next: WritingEssays = n === 1 ? { ...prev, task1: value } : { ...prev, task2: value };
       essaysRef.current = next;
       setEssays(next);
+      setDevice("saving");
       localSave.schedule();
       if (props.preferInitial) onAutosaveRef.current?.({ ...next });
       else remoteSave.schedule();
@@ -662,7 +681,7 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
     return () => window.removeEventListener("online", onOnline);
   }, [submitError, submit]);
 
-  // Ctrl/Cmd+S: save now and say so, instead of the browser's "Save page" dialog.
+  // Ctrl/Cmd+S: show the actual outcome, including blocked storage.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -672,18 +691,10 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
       if (submittedRef.current) return;
       localSave.run();
       remoteSave.flush();
-      setSavedAt(Date.now());
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [localSave, remoteSave]);
-
-  // Each save restarts the "Saved" window.
-  useEffect(() => {
-    if (savedAt == null) return;
-    const t = window.setTimeout(() => setSavedAt(null), SAVED_FLASH_MS);
-    return () => window.clearTimeout(t);
-  }, [savedAt]);
 
   // Don't lose the last keystrokes when the tab is hidden, closed or refreshed.
   useEffect(() => {
@@ -764,13 +775,16 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
     <span className="inline-flex items-center gap-1.5 text-gray-300">
       <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> Submitting…
     </span>
-  ) : savedAt != null ? (
-    <span className="inline-flex items-center gap-1.5 text-averna-neon">
-      <Check className="h-3.5 w-3.5" aria-hidden /> Saved
-    </span>
+  ) : device === "unavailable" || device === "conflict" ? (
+    <span className="text-amber-200">{DEVICE_STATUS[device]}</span>
   ) : expired ? (
     <span className="inline-flex items-center gap-1.5 text-amber-200">
       <Clock className="h-3.5 w-3.5" aria-hidden /> Time is up
+    </span>
+  ) : mode === "practice" || device === "saved" ? (
+    <span className={cn(device === "saved" || device === "restored" ? "text-averna-neon" : "text-gray-300")}>
+      {connection === "offline" ? "Offline · " : connection === "reconnected" ? "Back online · " : ""}
+      {DEVICE_STATUS[device]}
     </span>
   ) : null;
 
@@ -781,10 +795,12 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" aria-hidden />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-red-200">Your essays weren&apos;t submitted.</p>
+              <p className="text-sm font-semibold text-red-200">Submission not confirmed.</p>
               {/* Re-keyed per failure so a repeated message is announced again. */}
               <p key={submitError.seq} className="mt-0.5 text-xs leading-relaxed text-red-100/80">
-                {submitError.message} Your text is safe — nothing has been lost.
+                {connection === "reconnected" && !lastAutoRef.current && /offline|internet connection/i.test(submitError.message)
+                  ? "Back online. Press Try again to submit."
+                  : submitError.message} Your text is still in this tab.
               </p>
             </div>
           </div>
@@ -820,12 +836,12 @@ export function WritingExamRunner(props: WritingExamRunnerProps) {
           </div>
         </div>
       )}
-      <div data-cdi-writing-tally className="flex min-h-[1.75rem] items-center justify-between gap-3 text-xs sm:text-[0.8125rem]">
+      <div data-cdi-writing-tally className="flex min-h-[1.75rem] flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs sm:text-[0.8125rem]">
         <p className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-0.5 tabular-nums">
           <Tally n={1} words={words1} active={active === 1} />
           <Tally n={2} words={words2} active={active === 2} />
         </p>
-        <p role="status" className="shrink-0">
+        <p role="status" aria-atomic="true" className="min-w-0">
           {status}
         </p>
       </div>

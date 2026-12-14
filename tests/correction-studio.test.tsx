@@ -57,6 +57,32 @@ describe("correction studio account isolation", () => {
     fireEvent.click(screen.getByRole("button", { name: "My bank · 0" }));
     expect(screen.queryByText(card.wrong)).toBeNull();
   });
+  it("uses a fresh sentence without displaying the original answer and refreshes the saved result", async () => {
+    let passed = false;
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => ({
+      ok: true,
+      json: async () => {
+        if (url.includes("/srs/")) return { items: {} };
+        if (init?.method === "POST") {
+          const request = JSON.parse(String(init.body));
+          passed = request.action === "transfer" && request.id === card.id && request.answer === "They are here.";
+          return { matched: passed };
+        }
+        return { items: [{ ...card, transfer: passed
+          ? { state: "passed", passedAt: new Date().toISOString() }
+          : { state: "ready", prompt: "They is here." } }] };
+      },
+    }));
+    vi.stubGlobal("fetch", fetcher);
+    render(<MistakeBank userId="u1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "New context · 1" }));
+    expect(screen.getByText("They is here.")).toBeTruthy();
+    expect(screen.queryByText(card.right)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Rewrite the whole sentence/), { target: { value: "They are here." } });
+    fireEvent.click(screen.getByRole("button", { name: "Check new sentence" }));
+    await screen.findByText(/1 check closed/);
+    expect(screen.queryByText("They is here.")).toBeNull();
+  });
   it("keeps the owner's cached content visible when sync fails", async () => {
     localStorage.setItem("averna_mistakes_v2:u1", JSON.stringify([card]));
     vi.stubGlobal(

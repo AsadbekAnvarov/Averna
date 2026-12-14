@@ -1,4 +1,5 @@
 import { trustedMutation } from "@/lib/security/same-origin";
+import { checkTransfer, transferReceipt, transferView, TRANSFER_ACTION } from "@/lib/mistakes/transfer";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -30,7 +31,15 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: MAX_MISTAKES,
     });
-    return json({ items });
+    const receipts = items.length ? await db.activityLog.findMany({
+      where: { studentId: student.id, action: TRANSFER_ACTION, id: { in: items.map(transferReceipt) } },
+      select: { id: true, createdAt: true },
+    }) : [];
+    const passed = new Map(receipts.map((r) => [r.id, r.createdAt]));
+    return json({ items: items.map((card) => ({
+      ...card,
+      transfer: transferView(card, passed.get(transferReceipt(card))),
+    })) });
   } catch {
     return json(
       {
@@ -57,6 +66,27 @@ export async function POST(req: NextRequest) {
         limit.unavailable ? 503 : 429,
       );
     const body = await req.json().catch(() => null);
+    if (body?.action === "transfer") {
+      if (typeof body.id !== "string" || body.id.length > 100 ||
+          typeof body.answer !== "string" || !body.answer.trim() || body.answer.length > 300)
+        return json({ error: "Enter your revised sentence." }, 400);
+      const card = await db.mistakeEntry.findFirst({
+        where: { id: body.id, studentId: student.id },
+      });
+      if (!card) return json({ error: "Correction not found." }, 404);
+      // Neither the client nor a recall rating can supply a due date or verdict.
+      const matched = checkTransfer(card, body.answer);
+      if (matched === null) return json({ error: "No new example is due yet." }, 409);
+      if (matched) {
+        const id = transferReceipt(card);
+        await db.activityLog.upsert({
+          where: { id },
+          create: { id, studentId: student.id, action: TRANSFER_ACTION, points: 0 },
+          update: {},
+        });
+      }
+      return json({ matched });
+    }
     if (body?.action === "practice") {
       if (typeof body.id !== "string")
         return json({ error: "Choose a correction first." }, 400);
@@ -87,7 +117,7 @@ export async function POST(req: NextRequest) {
       );
     if (card.sourceTestId) {
       const test = await db.iELTSTest.findFirst({
-        where: { id: card.sourceTestId, studentId: student.id },
+        where: { id: card.sourceTestId, studentId: student.id, module: "WRITING" },
         select: { id: true },
       });
       if (!test)

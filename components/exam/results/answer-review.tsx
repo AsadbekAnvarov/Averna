@@ -16,6 +16,8 @@ import type { ObjectiveSkill } from "./attempt";
 import { EvidenceActions, EvidenceScope, ResultRecording } from "./evidence";
 import { ExplainInL1 } from "@/components/l1/explain-in-l1";
 import { docHasText, evidenceDoc } from "./evidence-doc";
+import { decoderCue, readingExercise } from "@/lib/review/practice-rescue";
+import { ListeningDecoder, ReadingProof } from "./practice-lab";
 
 /**
  * Full answer review for an exam-v2 attempt: a question map to jump around,
@@ -193,7 +195,9 @@ function PartReview({
   items,
   audio,
   windows,
+  practice,
 }: {
+  practice: boolean;
   part: AnyPart;
   index: number;
   skill: ObjectiveSkill;
@@ -206,6 +210,7 @@ function PartReview({
   const doc = evidenceDoc(part);
   const evidence = partEvidence(part, items);
   const reading = "paragraphs" in part;
+  const exercise = practice && reading ? readingExercise(part, items) : null;
   const seconds = (n: number): number | null => {
     if (!audio || reading) return null;
     const w = windows?.[String(n)];
@@ -221,6 +226,8 @@ function PartReview({
   };
 
   return (
+    <>
+    {exercise && <ReadingProof exercise={exercise} />}
     <EvidenceScope
       no={no}
       doc={doc}
@@ -238,7 +245,10 @@ function PartReview({
                 <>
                   {/* "Explain in Oʻzbekcha / по-русски" (native-language hints on; nothing otherwise). */}
                   <ExplainInL1 text={items.get(n)?.explanation} />
-                  <EvidenceActions n={n} span={evidence[n] ?? null} seconds={seconds(n)} until={until(n)} />
+                  <EvidenceActions n={n} span={evidence[n] ?? null} seconds={practice ? null : seconds(n)} until={until(n)} />
+                  {practice && !reading && items.has(n) && (
+                    <ListeningDecoder n={n} cue={decoderCue(part, items.get(n)!, evidence[n], audio, windows)} />
+                  )}
                 </>
               )
             }
@@ -246,6 +256,7 @@ function PartReview({
         </div>
       ))}
     </EvidenceScope>
+    </>
   );
 }
 
@@ -256,7 +267,9 @@ export function AnswerReview({
   items,
   audio,
   windows,
+  practice = false,
 }: {
+  practice?: boolean;
   skill: ObjectiveSkill;
   test: ExamReadingTest | ExamListeningTest | null;
   /** Practised part, or null for the whole paper. */
@@ -337,7 +350,7 @@ export function AnswerReview({
                 </p>
               </header>
 
-              <PartReview part={s.part} index={s.index} skill={skill} items={byNumber} audio={audio?.[s.index]} windows={windows} />
+              <PartReview part={s.part} index={s.index} skill={skill} practice={practice} items={byNumber} audio={audio?.[s.index]} windows={windows} />
             </section>
           );
         })}

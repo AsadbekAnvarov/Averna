@@ -9,6 +9,7 @@ import type { HomeworkNotice } from "@/lib/homework/exam-homework";
 import { HomeworkNoticeCard } from "@/components/homework/homework-notice";
 import { DashRow } from "@/components/ui/dash-row";
 import { AnswerReview } from "./answer-review";
+import { canPractiseReview } from "@/lib/review/practice-rescue";
 import { KindBreakdown } from "./kind-breakdown";
 import { MistakesByTypeSection } from "./mistakes-by-type";
 import { NextBand } from "./next-band";
@@ -157,7 +158,15 @@ export function ObjectiveResult({
           </Reveal>
         )}
 
-        <AnswerReview skill={skill} test={test} part={part} items={attempt.items} audio={audio} windows={windows} />
+        <AnswerReview
+          skill={skill}
+          test={test}
+          part={part}
+          items={attempt.items}
+          audio={audio}
+          windows={windows}
+          practice={canPractiseReview(viewerIsOwner, attempt)}
+        />
 
         {viewerIsOwner && (
           <Reveal>

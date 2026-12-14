@@ -3,7 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { LandingCopy } from "./copy";
+import type { LandingCopy, LandingLang } from "./copy";
+import { TrialChoices } from "./trial-choices";
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string; field?: "name" | "phone" };
 type Time = "" | "morning" | "afternoon" | "evening";
@@ -13,7 +14,7 @@ const fieldClass =
   "transition-colors focus:border-brand-ink/60 focus:outline-none focus:ring-2 focus:ring-brand-ink/25 aria-[invalid=true]:border-red-400";
 
 /** Free trial lesson request → POST /api/public/trial. */
-export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
+export function TrialForm({ copy, lang = "uz" }: { copy: LandingCopy["form"]; lang?: LandingLang }) {
   const id = useId();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [time, setTime] = useState<Time>("");
@@ -27,6 +28,10 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
       name: String(data.get("name") ?? ""),
       phone: String(data.get("phone") ?? ""),
       ...(time ? { time } : {}),
+      ...(data.get("level") ? { level: data.get("level") } : {}),
+      ...(data.has("days") ? { days: data.getAll("days").map(Number) } : {}),
+      ...(data.get("groupCode") ? { groupCode: data.get("groupCode") } : {}),
+      ...(data.has("waitlist") ? { waitlist: true } : {}),
       website: String(data.get("website") ?? ""),
     };
     sending.current = true;
@@ -129,6 +134,8 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
           ))}
         </div>
       </fieldset>
+
+      <TrialChoices lang={lang} time={time} />
 
       {/* Honeypot — hidden from people and assistive tech; bots fill it in. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">

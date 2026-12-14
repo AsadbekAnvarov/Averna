@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     deleteMany: vi.fn(),
   },
   reviews: { deleteMany: vi.fn() },
+  log: { findMany: vi.fn(), upsert: vi.fn() },
   raw: vi.fn(),
   transaction: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/db", () => ({
     student: mocks.student,
     mistakeEntry: mocks.cards,
     reviewItem: mocks.reviews,
+    activityLog: mocks.log,
     $queryRaw: mocks.raw,
     $transaction: mocks.transaction,
   },
@@ -112,6 +114,29 @@ describe("correction API ownership and persistence", () => {
     );
     expect((await response.json()).matched).toBe(true);
     expect(mocks.cards.update).toHaveBeenCalledOnce();
+  });
+  it("checks new contexts on the server, never crediting an early, missing or incorrect answer", async () => {
+    const request = (answer: string) => req({ action: "transfer", id: "c1", answer, matched: true });
+    mocks.cards.findFirst.mockResolvedValueOnce(null);
+    expect((await POST(request("x"))).status).toBe(404);
+    expect(mocks.cards.findFirst).toHaveBeenCalledWith({ where: { id: "c1", studentId: "s1" } });
+    const card = { id: "c1", studentId: "s1", wrong: "People is happy", right: "People are happy" };
+    mocks.cards.findFirst.mockResolvedValueOnce({ ...card, createdAt: new Date() });
+    const answer = "People are moving to smaller towns.";
+    expect((await POST(request(answer))).status).toBe(409);
+    const old = { ...card, createdAt: new Date("2020-01-02") };
+    mocks.cards.findFirst.mockResolvedValue(old);
+    expect(await (await POST(request(card.right))).json()).toEqual({ matched: false });
+    expect(mocks.log.upsert).not.toHaveBeenCalled();
+    expect(await (await POST(request(answer))).json()).toEqual({ matched: true });
+    const { create, update } = mocks.log.upsert.mock.calls[0][0];
+    expect(create).toEqual({ id: expect.stringMatching(/^tr_/), action: "WRITING_TRANSFER_MATCH", studentId: "s1", points: 0 });
+    expect(update).toEqual({});
+    mocks.cards.findMany.mockResolvedValue([old]);
+    mocks.log.findMany.mockResolvedValue([{ id: create.id, createdAt: new Date() }]);
+    expect((await (await GET()).json()).items[0].transfer.state).toBe("passed");
+    expect(mocks.log.findMany.mock.calls[0][0].where.studentId).toEqual("s1");
+    expect(mocks.cards.update).not.toHaveBeenCalled();
   });
   it("filters deletion by owner", async () => {
     mocks.cards.deleteMany.mockResolvedValue({ count: 0 });

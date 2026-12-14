@@ -17,8 +17,10 @@ export async function POST(request:Request){
   const limit=await reserveLimits([{key:`admin:leads:${user.id}`,limit:80,seconds:900}]);if(!limit.ok)return reply({error:"Keyinroq qayta urinib koʻring."},limit.unavailable?503:429);
   let raw:unknown;try{raw=await boundedJson(request,10000);}catch{return reply({error:"Invalid request"},400);}
   const command=leadCommand.safeParse(raw);if(!command.success)return reply({error:"Qabul maʼlumotlarini tekshiring."},400);
-  if(!await mutateAdminLead(command.data))return reply({error:"Lid topilmadi."},404);
-  await recordAudit(user,command.data.action==="ADD_LEAD"?"Added admissions lead":"Updated admissions lead",`leadId=${command.data.id}`);
+  if(!await mutateAdminLead(command.data))return command.data.action==="CONFIRM_TRIAL"
+    ? reply({error:"Kelajakdagi sanani tanlang (bir yil ichida) va ariza holatini tekshiring."},409)
+    : reply({error:"Lid topilmadi."},404);
+  await recordAudit(user,command.data.action==="ADD_LEAD"?"Added admissions lead":command.data.action==="CONFIRM_TRIAL"?"Confirmed trial lesson":"Updated admissions lead",`leadId=${command.data.id}`);
   return reply({ok:true});
  }catch{return reply({error:"Saqlash tasdiqlanmadi. Xuddi shu soʻrovni qayta yuboring."},503);}
 }

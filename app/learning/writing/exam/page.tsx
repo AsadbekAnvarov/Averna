@@ -169,7 +169,8 @@ export default async function WritingExamPage(props: { searchParams?: Promise<Se
 
   return (
     <WritingExamClient
-      key={attempt}
+      key={JSON.stringify([session.user.id, given1.id, given2.id, attempt, homework?.homeworkId])}
+      ownerId={session.user.id}
       task1={examPrompt(given1)}
       task2={examPrompt(given2)}
       attemptId={attempt}

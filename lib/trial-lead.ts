@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { notifyUsers } from "@/lib/notifications";
+import { matchesTrialGroup, trialLevels } from "./trial-options";
+import { publicTrialGroups } from "./trial-groups";
 
 /**
  * Public "free trial lesson" request from the home page. It becomes a NEW row
@@ -38,6 +40,10 @@ export const trialRequestSchema = z
       .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s.'ʻʼ‘’-]*$/u),
     phone: z.string().trim().max(24),
     time: z.enum(TRIAL_TIMES).optional(),
+    level: z.enum(trialLevels).optional(),
+    days: z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(d => new Set(d).size === d.length).optional(),
+    groupCode: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+    waitlist: z.literal(true).optional(),
     /** Honeypot: a field people never see. Bots fill it in. */
     website: z.string().max(200).optional(),
   })
@@ -68,8 +74,23 @@ export async function createTrialLead(req: TrialRequest & { phone: string }): Pr
   if (duplicate) return; // the admin already has it; the visitor still sees "received"
 
   const when = req.time ? TIME_LABEL_UZ[req.time] : null;
-  const note = ["Manba: bosh sahifa (bepul sinov darsi)", when ? `Qulay vaqt: ${when}` : null].filter(Boolean).join(" · ");
-  await db.financeLead.create({ data: { fullName: req.name, phone: req.phone, note } });
+  const group = req.groupCode ? (await publicTrialGroups()).find(g =>
+    g.code === req.groupCode && matchesTrialGroup(g, req.level, req.days, req.time)
+  ) : undefined;
+  const dayNames = ["", "Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
+  const days = (d: number[]) => [...d].sort((a, b) => a - b).map(n => dayNames[n]).join(", ");
+  const waiting = req.waitlist || (req.groupCode && !group) || group?.availability === "waitlist";
+  const note = [
+    "Manba: bosh sahifa (bepul sinov darsi)",
+    when ? `Qulay vaqt: ${when}` : null,
+    req.level ? `Daraja: ${req.level}` : null,
+    req.days ? `Qulay kunlar: ${days(req.days)}` : null,
+    group ? `Tanlov: ${group.name}, ${group.level}, ${days(group.days)} ${group.time}, ${group.teacher}` : null,
+    waiting ? "Kutish roʻyxati: jadvalni kelishish kerak" : null,
+  ].filter(Boolean).join(" · ");
+  await db.financeLead.create({ data: {
+    fullName: req.name, phone: req.phone, note, ...(group ? { groupName: group.name } : {}),
+  } });
 
   const admins = await db.user.findMany({ where: { role: "ADMIN" }, select: { id: true } });
   await notifyUsers(

@@ -62,6 +62,7 @@ import { wordCount } from "@/lib/ielts/format";
 import type { SpeakingExamSet } from "@/lib/ielts/types";
 import { tashkentDateKey, tashkentDayStart } from "@/lib/utils";
 import { sniffAudio, type AudioFormat } from "./audio-format";
+import { makeAlignment } from "./playback";
 import { cleanTranscription, clipToSeconds, computeSpeechMetrics, type SpeechMetrics } from "./metrics";
 import {
   MAX_ANSWER_SECONDS,
@@ -825,6 +826,7 @@ async function saveTake(o: {
     }
   }
   const expiresAt = audioUrl ? new Date(Date.now() + retentionDays() * DAY_MS) : null;
+  const wordTimes = audioUrl ? makeAlignment(transcript, clean.words, Math.round(durationSec * 1000)) : null;
 
   const data = {
     setId: o.set.id,
@@ -846,7 +848,7 @@ async function saveTake(o: {
       data,
       // The speech metrics, the file's hash (the same bytes again return this answer) and why no audio was kept;
       // writeTake adds the take counters.
-      metrics: { ...metrics, sha256, ...(audioNotKept ? { audioNotKept } : {}) },
+      metrics: { ...metrics, sha256, ...(wordTimes ? { wordTimes } : {}), ...(audioNotKept ? { audioNotKept } : {}) },
       stored: !!audioUrl,
     });
   } catch (e) {

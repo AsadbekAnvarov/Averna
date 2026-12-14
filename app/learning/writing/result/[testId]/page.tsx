@@ -19,6 +19,10 @@ import { TeacherReviewCard } from "@/components/review/teacher-review-card";
 import { HomeworkNoticeCard } from "@/components/homework/homework-notice";
 import { canViewStudent } from "@/lib/access";
 import { homeworkNoticeFor } from "@/lib/homework/exam-homework";
+import { answersOf, taskTypeOf } from "@/lib/review/answers";
+import { comparison } from "@/lib/mistakes/writing-evidence";
+import { WritingBeforeAfter, WritingReviewComparison } from "@/components/learning/writing-evidence";
+import { ReviewVoiceFeedback } from "@/components/review/voice-feedback";
 
 export default async function WritingResultPage(
   props: {
@@ -34,15 +38,15 @@ export default async function WritingResultPage(
     include: {
       student: {
         include: {
-          user: true,
+          user: { select: { name: true } },
         },
       },
-      review: { select: { band: true } },
+      review: { select: { band: true, aiBand: true, criteria: true, comment: true } },
       assessmentJob: { select: { status: true } },
     },
   });
 
-  if (!test) redirect("/learning/writing");
+  if (!test || test.module !== "WRITING") redirect("/learning/writing");
   // The student, a teacher of their group, or an admin.
   const viewerIsOwner = test.student.userId === session.user.id;
   if (!viewerIsOwner && !(await canViewStudent(session.user, test.studentId))) {
@@ -56,12 +60,15 @@ export default async function WritingResultPage(
   // Open homework for this prompt (or prompt pair) that this attempt didn't complete (owner only).
   const homeworkNotice = viewerIsOwner ? await homeworkNoticeFor(student.id, test) : null;
 
-  const assessment = test.aiAnalysis as any;
+  const assessment = (test.aiAnalysis ?? {}) as any;
+  const task = taskTypeOf(answersOf(test.answers));
+  const hasBreakdown = [assessment.taskAchievement, assessment.coherenceCohesion, assessment.lexicalResource, assessment.grammarAccuracy].every(Number.isFinite);
+  const paired = comparison(test.aiAnalysis, test.review, task);
   const answers = test.answers as any;
   // After a teacher's review their band is the attempt's band (IELTSTest.score);
   // the criterion scores below stay the AI examiner's.
   const teacherBand: number | null = typeof test.review?.band === "number" ? test.review.band : null;
-  const shownBand: number = teacherBand ?? assessment.overallBand;
+  const shownBand: number = teacherBand ?? (Number.isFinite(assessment.overallBand) ? assessment.overallBand : test.score);
   const studentName: string = student.user?.name?.trim() || "Student";
 
   const getBandColor = (band: number) => {
@@ -149,14 +156,21 @@ export default async function WritingResultPage(
           </Suspense>
           )}
           <TeacherReviewCard testId={test.id} viewerIsOwner={viewerIsOwner} />
+          {viewerIsOwner && <ReviewVoiceFeedback testId={test.id} />}
+          {viewerIsOwner && <WritingReviewComparison result={paired} />}
+          {viewerIsOwner && task && (
+            <Suspense fallback={null}>
+              <WritingBeforeAfter studentId={student.id} task={task} />
+            </Suspense>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
+        {hasBreakdown && <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
           {/* Criterion Scores */}
           <Card className="glass border-purple-500/30 animate-fade-in">
             <CardHeader>
               <CardTitle className="text-purple-400">Criterion Scores</CardTitle>
-              <CardDescription>Breakdown by IELTS assessment criteria</CardDescription>
+              <CardDescription>{assessment.source === "ai" ? "Original AI estimates" : assessment.source === "heuristic" ? "Provisional text-metric estimates" : "Original practice estimates"} · teacher ratings are shown separately when available</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 sm:space-y-5">
               {/* Task Achievement */}
@@ -218,9 +232,10 @@ export default async function WritingResultPage(
           </Card>
 
           <Card className="glass border-white/15"><CardHeader><CardTitle className="text-white">A note on originality</CardTitle></CardHeader><CardContent><p className="text-sm text-gray-300">Automated text patterns cannot prove who wrote an essay. Your teacher can discuss your process and ask you to explain or revise your work.</p></CardContent></Card>
-        </div>
+        </div>}
 
         {/* Strengths */}
+        {Array.isArray(assessment.strengths) && assessment.strengths.length > 0 && (
         <Card className="glass border-green-500/30 mt-6 animate-fade-in">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-green-400">
@@ -239,9 +254,10 @@ export default async function WritingResultPage(
               ))}
             </ul>
           </CardContent>
-        </Card>
+        </Card>)}
 
         {/* Weaknesses */}
+        {Array.isArray(assessment.weaknesses) && assessment.weaknesses.length > 0 && (
         <Card className="glass border-orange-500/30 mt-6 animate-fade-in">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-orange-400">
@@ -260,9 +276,10 @@ export default async function WritingResultPage(
               ))}
             </ul>
           </CardContent>
-        </Card>
+        </Card>)}
 
         {/* Recommendations */}
+        {Array.isArray(assessment.recommendations) && assessment.recommendations.length > 0 && (
         <Card className="glass border-blue-500/30 mt-6 animate-fade-in">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-blue-400">
@@ -281,9 +298,10 @@ export default async function WritingResultPage(
               ))}
             </ul>
           </CardContent>
-        </Card>
+        </Card>)}
 
         {/* Detailed Feedback */}
+        {typeof assessment.detailedFeedback === "string" && assessment.detailedFeedback && !(viewerIsOwner && paired?.differs) && (
         <Card className="glass border-averna-primary/30 mt-6 animate-fade-in">
           <CardHeader>
             <CardTitle>Detailed Feedback</CardTitle>
@@ -294,12 +312,12 @@ export default async function WritingResultPage(
               {assessment.detailedFeedback}
             </p>
           </CardContent>
-        </Card>
+        </Card>)}
 
         <div className="mt-6 rounded-xl border border-white/15 bg-white/5 p-4 text-sm text-gray-300">
           <p className="font-medium text-white">{teacherBand !== null ? "Reviewed by your teacher" : assessment.source === "heuristic" ? "Automatic text-metric estimate" : assessment.source === "ai" ? "AI-assisted practice estimate" : "Earlier assessment — source not recorded"}</p>
           <p className="mt-2">{assessment.source === "heuristic" ? "This estimate uses text length and language patterns. It is not a full examiner assessment." : "Practice feedback is guidance, not an official IELTS score. Teacher feedback is shown separately when available."}</p>
-          {viewerIsOwner && <p className="mt-2">Next: choose one issue below, write your correction, then practise recalling it.</p>}
+          {viewerIsOwner && <p className="mt-2">Rewrite a sentence in <Link href="/studio/mistakes" className="underline">Correction Studio</Link>. For supported edits, a different example unlocks after 48 hours.</p>}
         </div>
         {/* Writing Heatmap — essay with issues highlighted inline */}
         {answers?.essay && Array.isArray(assessment.issues) && assessment.issues.length > 0 && (

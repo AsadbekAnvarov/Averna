@@ -39,7 +39,11 @@ export function useAccountDraft({ enabled, taskType, promptId, essay, attemptId,
         if (mounted.current && activeGeneration === generation.current && [401, 403, 404].includes(response.status)) { setRemote(null); setBlocked(true); }
         throw Object.assign(new Error(data.error || "Account saving unavailable. Keep your local copy and retry."), { status: response.status });
       }
+      if (!data || typeof data !== "object" || !("draft" in data)) throw new Error("Account copy not confirmed. Reload it before trying again.");
       const draft = data.draft == null ? null : parseSnapshot(data.draft);
+      if (method === "PUT" && (!draft || !payload || draft.attemptId !== payload.attemptId || draft.essay !== payload.essay || draft.timeLeft !== payload.timeLeft)) {
+        throw new Error("Account save not confirmed. Reload the account copy before trying again.");
+      }
       if (data.draft != null && !draft) throw new Error("The account copy could not be read. Your device text is unchanged.");
       return draft;
     } finally { window.clearTimeout(timer); controllers.current.delete(controller); }

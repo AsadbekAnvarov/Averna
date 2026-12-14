@@ -40,7 +40,7 @@ export const PROTECTED_PREFIXES = [
 ] as const;
 
 /** Top-level app/ folders that are public (or not pages). */
-export const PUBLIC_APP_FOLDERS = ["about", "auth", "api"] as const;
+export const PUBLIC_APP_FOLDERS = ["about", "auth", "api", "try"] as const;
 
 const matches = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 

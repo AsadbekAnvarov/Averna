@@ -19,6 +19,12 @@ import { parseMistake, type MistakeCard } from "@/lib/mistakes/rules";
 import { isDue, type Rating, type SrsCardState } from "@/lib/srs";
 
 type Seed = { wrong: string; note: string; sourceTestId: string };
+type StudioCard = MistakeCard & {
+  transfer?: { state: "ready"; prompt: string } | { state: "waiting"; dueAt: string } | { state: "passed"; passedAt: string } | null;
+};
+const when = (iso: string) => new Date(iso).toLocaleString("en-GB", {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
 type Pending = Pick<
   MistakeCard,
   "id" | "wrong" | "right" | "note" | "sourceTestId"
@@ -35,7 +41,7 @@ async function api(url: string, options?: RequestInit) {
 export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
   const key = `averna_mistakes_v2:${userId}`;
   const pendingKey = `${key}:pending`;
-  const [items, setItems] = useState<MistakeCard[]>([]);
+  const [items, setItems] = useState<StudioCard[]>([]);
   const [ledger, setLedger] = useState<Record<string, SrsCardState>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -43,7 +49,10 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
   const [pending, setPending] = useState<Pending[]>([]);
   const pendingRef = useRef<Pending[]>([]);
   const [legacy, setLegacy] = useState<Pending[]>([]);
-  const [tab, setTab] = useState<"review" | "add" | "bank">(
+  const [draft, setDraft] = useState({ id: "", answer: "" });
+  const [transferMessage, setTransferMessage] = useState("");
+  const [source, setSource] = useState(seed);
+  const [tab, setTab] = useState<"review" | "add" | "bank" | "transfer">(
     seed ? "add" : "review",
   );
   const [wrong, setWrong] = useState(seed?.wrong ?? "");
@@ -142,6 +151,22 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
     (item) => isDue(ledger[item.id]) && !reviewed.includes(item.id),
   );
   const current = due[0];
+  const challenges = items.filter((item) => item.transfer?.state === "ready");
+  const challenge = challenges[0];
+  const transferAnswer = challenge?.id === draft.id ? draft.answer : "";
+  const scheduled = items
+    .flatMap((item) => item.transfer?.state === "waiting" ? [item.transfer.dueAt] : [])
+    .sort();
+  const passed = items.filter((item) => item.transfer?.state === "passed").length;
+
+  const firstDue = scheduled[0];
+  // The server remains authoritative if a device clock is ahead or a tab was asleep.
+  useEffect(() => {
+    if (!firstDue) return;
+    const remaining = Date.parse(firstDue) - Date.now();
+    const handle = window.setTimeout(() => void refresh(), Math.min(2_000_000_000, Math.max(60_000, remaining + 500)));
+    return () => window.clearTimeout(handle);
+  }, [firstDue, refresh]);
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -160,19 +185,38 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
         wrong,
         right,
         note,
-        sourceTestId: seed?.sourceTestId ?? null,
+        sourceTestId: source?.sourceTestId ?? null,
       });
       if (!card)
         throw new Error(
           "Write the original phrase and a different correction (up to 2,000 characters each).",
         );
       storePending([...pendingRef.current, card]);
+      setSource(undefined);
       setWrong("");
       setRight("");
       setNote("");
       setTab("bank");
       await refresh();
     });
+  const checkTransfer = () => {
+    if (!challenge || busy) return;
+    setTransferMessage("");
+    void run(async () => {
+      const result = await api("/api/mistakes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "transfer", id: challenge.id, answer: transferAnswer }),
+      });
+      if (!result.matched) {
+        setTransferMessage("Not the target edit yet. Change only the error and keep the rest of the sentence.");
+        return;
+      }
+      setDraft({ id: "", answer: "" });
+      setTransferMessage("New example matched. This closes that check, not an IELTS skill or band.");
+      await refresh();
+    });
+  };
   const importLegacy = () =>
     void run(async () => {
       if (!navigator.onLine)
@@ -288,6 +332,7 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
         {(
           [
             ["review", `Practice · ${due.length}`],
+            ["transfer", `New context · ${challenges.length}`],
             ["add", "Add correction"],
             ["bank", `My bank · ${items.length}`],
           ] as const
@@ -302,9 +347,37 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
           </button>
         ))}
       </div>
-      {tab === "add" ? (
+      {tab === "review" && challenge && (
+        <button type="button" onClick={() => setTab("transfer")} className="mb-5 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-brand-ink/40 bg-brand-ink/5 p-4 text-left text-sm font-medium text-brand-ink">
+          Ready for a different topic? Try a new sentence without the saved answer.
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
+      )}
+      {tab === "transfer" ? (
         <div className="space-y-4">
-          {seed && (
+          <h3 className="text-lg font-semibold text-ink">Same pattern, new sentence</h3>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            Two days after you save a supported correction, try it on a different example. Recall practice alone does not close a check.
+          </p>
+          {transferMessage && <p role="status" className="rounded-xl border border-line-strong p-3 text-sm text-ink">{transferMessage}</p>}
+          {challenge?.transfer?.state === "ready" ? (
+            <form onSubmit={(e) => { e.preventDefault(); checkTransfer(); }} className="space-y-3">
+              <p className="rounded-xl border border-line-strong bg-surface-raised p-4 text-lg font-medium text-ink">{challenge.transfer.prompt}</p>
+              <label className="block text-sm text-ink" htmlFor="transfer-rewrite">Rewrite the whole sentence. Fix only the error.</label>
+              <Textarea id="transfer-rewrite" maxLength={300} disabled={busy} autoComplete="off" value={transferAnswer} onChange={(e) => { setDraft({ id: challenge.id, answer: e.target.value }); setTransferMessage(""); }} />
+              <Button disabled={busy || !transferAnswer.trim()} className="min-h-11" type="submit">{busy ? "Checking…" : "Check new sentence"}</Button>
+              <p className="text-xs leading-relaxed text-ink-muted">This checks one specific edit. Alternative phrasings may also be valid. No grades or points.</p>
+            </form>
+          ) : scheduled.length ? (
+            <p className="text-sm text-ink">Next new example: <time dateTime={scheduled[0]}>{when(scheduled[0])}</time> (your local time).</p>
+          ) : (
+            <p className="text-sm text-ink">Nothing due. You can still practise saved corrections. Only edits with a matching exercise get a new example.</p>
+          )}
+          <p className="text-sm text-ink-muted">{passed} {passed === 1 ? "check" : "checks"} closed · {scheduled.length} scheduled · {challenges.length} ready</p>
+        </div>
+      ) : tab === "add" ? (
+        <div className="space-y-4">
+          {source && (
             <p className="text-sm text-gray-300">
               From your Writing feedback. Write the corrected version yourself;
               the feedback tip is not automatically treated as an answer.
@@ -386,6 +459,12 @@ export function MistakeBank({ userId, seed }: { userId: string; seed?: Seed }) {
                   <p className="mt-1 text-white">{item.wrong}</p>
                   <p className="mt-3 text-sm text-study-ink">After</p>
                   <p className="mt-1 text-white">{item.right}</p>
+                  <p className="mt-3 text-sm text-ink-muted">
+                    {item.transfer?.state === "passed" ? `New example matched · ${when(item.transfer.passedAt)}`
+                      : item.transfer?.state === "waiting" ? `New example unlocks ${when(item.transfer.dueAt)} (local time)`
+                      : item.transfer?.state === "ready" ? "A new example is ready in New context."
+                      : "Recall practice only · no matching new example yet."}
+                  </p>
                   {item.note && (
                     <p className="mt-3 text-sm text-gray-300">{item.note}</p>
                   )}

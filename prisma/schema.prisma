@@ -69,6 +69,7 @@ model User {
   receivedMessages Message[]      @relation("ReceivedMessages")
   telegramLinks    TelegramLink[] @relation("TelegramUser")
   adventureWorkshopReviews AdventureWorkshop[] @relation("AdventureReviewer")
+  reviewVoiceNotes ReviewVoiceNote[]
 
   @@map("users")
 }
@@ -321,6 +322,7 @@ model IELTSTest {
   // Relations
   student       Student          @relation(fields: [studentId], references: [id])
   review        TestReview?
+  voiceNote     ReviewVoiceNote?
   assessmentJob AiAssessmentJob?
 
   @@index([studentId, completedAt])
@@ -1217,6 +1219,26 @@ model TestReview {
   @@index([studentId])
   @@index([reviewerId, createdAt])
   @@map("test_reviews")
+}
+
+/// Optional, short-lived private audio. Provision separately via prisma/sql/review_voice_notes.sql.
+model ReviewVoiceNote {
+  id         String   @id @default(uuid())
+  testId     String   @unique
+  studentId  String
+  reviewerId String
+  anchor     Json
+  audio      Bytes
+  mimeType   String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+
+  test     IELTSTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  reviewer User      @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([reviewerId])
+  @@map("review_voice_notes")
 }
 
 /// Entry (placement) test sittings.

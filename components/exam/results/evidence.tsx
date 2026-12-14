@@ -43,7 +43,7 @@ interface Active {
 
 interface Player {
   /** Play from `seconds`; with `until`, stop there (seconds from the start of the file). */
-  playFrom(seconds: number, until?: number | null): void;
+  playFrom(seconds: number, until?: number | null, rate?: number): void;
   pause(): void;
 }
 
@@ -59,7 +59,7 @@ interface ScopeValue {
   markRef: MutableRefObject<HTMLElement | null>;
   registerPlayer(player: Player | null): void;
   hasPlayer: boolean;
-  hear(n: number, seconds: number, until?: number | null): void;
+  hear(n: number, seconds: number, until?: number | null, exactRate?: number): void;
   stop(): void;
   playing: number | null;
   setPlaying(n: number | null): void;
@@ -133,12 +133,13 @@ export function EvidenceScope({
     setHasPlayer(!!p);
   }, []);
 
-  const hear = useCallback((n: number, seconds: number, until?: number | null) => {
+  const hear = useCallback((n: number, seconds: number, until?: number | null, exactRate?: number) => {
     const p = playerRef.current;
     if (!p) return;
-    const from = hearFrom(seconds);
-    p.playFrom(from, until);
+    // Decoder clips start on the original media boundary; standard Hear it retains its lead-in.
+    const from = exactRate == null ? hearFrom(seconds) : seconds;
     setPlaying(n);
+    p.playFrom(from, until, exactRate);
     setMessage(`Playing question ${n} from ${clock(from)}`);
   }, []);
 
@@ -206,6 +207,12 @@ export function EvidenceScope({
       {sheet && active && <EvidenceSheet />}
     </Ctx.Provider>
   );
+}
+
+/** The decoder controls the existing recording instead of loading one player per question. */
+export function useReviewClip() {
+  const { playing, hear, stop, hasPlayer } = useScope();
+  return { playing, hear, stop, hasPlayer };
 }
 
 function useScope(): ScopeValue {
@@ -498,19 +505,31 @@ export function ResultRecording({
   const { registerPlayer, setPlaying } = useScope();
   const ref = useRef<HTMLAudioElement | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const [playbackError, setPlaybackError] = useState(false);
 
   useEffect(() => {
+    let generation = 0;
     const player: Player = {
-      playFrom(seconds: number, until?: number | null) {
+      playFrom(seconds: number, until?: number | null, rate = 1) {
         const a = ref.current;
         if (!a) return;
         stopRef.current?.();
         stopRef.current = null;
+        setPlaybackError(false);
+        const playId = ++generation;
+        const fail = () => {
+          // A late rejection from a skipped clip must not cancel a newer replay.
+          if (playId !== generation) return;
+          stopRef.current?.();
+          setPlaybackError(true);
+          setPlaying(null);
+        };
         if (until != null && until > seconds) {
           // Stop within 0.5 s after the window: timeupdate, plus a timer for the last stretch.
           let timer: number | null = null;
           const end = () => {
             a.pause();
+            setPlaying(null);
             cleanup();
           };
           const check = () => {
@@ -521,27 +540,41 @@ export function ResultRecording({
           };
           const cleanup = () => {
             a.removeEventListener("timeupdate", check);
+            a.removeEventListener("pause", cleanup);
+            a.removeEventListener("ended", cleanup);
+            a.playbackRate = 1;
             if (timer != null) window.clearTimeout(timer);
             timer = null;
             if (stopRef.current === cleanup) stopRef.current = null;
           };
           a.addEventListener("timeupdate", check);
+          a.addEventListener("pause", cleanup);
+          a.addEventListener("ended", cleanup);
           stopRef.current = cleanup;
         }
         try {
+          a.playbackRate = rate;
           a.currentTime = seconds;
+          const p = a.play() as Promise<void> | undefined;
+          if (p && typeof p.catch === "function") p.catch(fail);
         } catch {
-          /* not seekable yet: plays from the start */
+          // A failed seek must never silently play the start of the whole recording.
+          a.pause();
+          fail();
         }
-        const p = a.play() as Promise<void> | undefined;
-        if (p && typeof p.catch === "function") p.catch(() => setPlaying(null));
       },
       pause() {
+        generation++;
         ref.current?.pause();
+        stopRef.current?.();
       },
     };
     registerPlayer(player);
-    return () => registerPlayer(null);
+    return () => {
+      generation++;
+      stopRef.current?.();
+      registerPlayer(null);
+    };
   }, [registerPlayer, setPlaying]);
 
   return (
@@ -562,7 +595,9 @@ export function ResultRecording({
         className="mt-2 w-full"
         onPause={() => setPlaying(null)}
         onEnded={() => setPlaying(null)}
+        onError={() => { stopRef.current?.(); setPlaying(null); setPlaybackError(true); }}
       />
+      {playbackError && <p role="alert" className="mt-2 text-sm text-amber-300">Audio could not play. Try again or use the transcript.</p>}
     </div>
   );
 }

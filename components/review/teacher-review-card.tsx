@@ -107,7 +107,7 @@ export async function TeacherReviewCard({
           </p>
           {typeof review.aiBand === "number" && (
             <p className="text-xs text-gray-400">
-              AI estimate {formatBand(review.aiBand)}
+              Initial estimate {formatBand(review.aiBand)}
               {delta && delta !== "±0" && <span className="text-gray-500"> · {delta}</span>}
             </p>
           )}
@@ -117,9 +117,9 @@ export async function TeacherReviewCard({
       <p className="mt-4 text-sm leading-relaxed text-gray-300">
         {viewerIsOwner
           ? `Your teacher's band is now the band for this attempt${
-              typeof review.aiBand === "number" ? ` (the AI's estimate was ${formatBand(review.aiBand)})` : ""
+              typeof review.aiBand === "number" ? ` (the initial estimate was ${formatBand(review.aiBand)})` : ""
             }.`
-          : "The reviewed band replaces the AI estimate as this attempt's band (XP is not recalculated)."}
+          : "The reviewed band replaces the initial estimate as this attempt's band (XP is not recalculated)."}
       </p>
 
       {rated && (

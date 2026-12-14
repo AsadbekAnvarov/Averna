@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canViewStudent } from "@/lib/access";
 import { TeacherReviewCard } from "@/components/review/teacher-review-card";
+import { ReviewVoiceFeedback } from "@/components/review/voice-feedback";
 import { HomeworkNoticeCard } from "@/components/homework/homework-notice";
 import { homeworkNoticeFor } from "@/lib/homework/exam-homework";
 import { SessionOutcomeSection } from "@/components/progression/session-outcome-section";
@@ -18,6 +19,7 @@ import { audioNotKeptReason, recordingsForTest, type SpeakingRecordingRow } from
 import { parseSpeechMetrics, parseSpeechMetricsTotal, type SpeechMetrics } from "@/lib/speaking/metrics";
 import { daysLabel, normQuestion } from "@/lib/speaking/shared";
 import { RecordingPlayer } from "./recording-player";
+import { alignedTokens, type TimedToken } from "@/lib/speaking/playback";
 
 export const metadata = { title: "Speaking results" };
 
@@ -56,6 +58,8 @@ interface AnswerView {
   /** Why there's no player for a recorded answer ("Audio deleted after 30 days."). */
   audioNote: string | null;
   metrics: SpeechMetrics | null;
+  tokens: TimedToken[];
+  recordingIndex?: number;
 }
 
 /** The saved answers: exam-v2 Parts 1–3, or an older single-question practice answer. */
@@ -166,7 +170,9 @@ export default async function SpeakingResultPage(props: { params: Promise<{ test
   const homeworkNoticeP = viewerIsOwner ? homeworkNoticeFor(row.studentId, row) : Promise.resolve(null);
 
   const [recordings, review, xp, homeworkNotice] = await Promise.all([
-    recordingsForTest(row),
+    recordingsForTest(mock && mockAttemptId && !answersJson.recordingKey
+      ? { studentId: row.studentId, answers: { recordingKey: mockAttemptId + "-S" } }
+      : row),
     db.testReview.findUnique({ where: { testId: row.id } }).catch(() => null) as Promise<{ criteria: unknown } | null>,
     xpForTest(row.studentId, row.id),
     homeworkNoticeP,
@@ -182,17 +188,21 @@ export default async function SpeakingResultPage(props: { params: Promise<{ test
     const atIndex = a.questionIndex != null ? byIndex.get(a.questionIndex) : undefined;
     const sameQuestion = !!atIndex && normQuestion(atIndex.question) === normQuestion(a.question);
     const rec = a.typed ? undefined : (sameQuestion ? atIndex : undefined) ?? byQuestion.get(normQuestion(a.question));
+    const transcript = a.transcript || rec?.transcript?.trim() || "";
+    const audioUrl = playableUrl(rec, now);
     return {
       key: `${a.questionIndex ?? "q"}-${i}`,
       part: a.part,
       number: a.questionIndex != null ? a.questionIndex + 1 : null,
       question: a.question,
-      transcript: a.transcript,
+      transcript,
       seconds: a.seconds,
       typed: a.typed,
-      audioUrl: playableUrl(rec, now),
+      audioUrl,
       audioNote: audioNoteFor(rec, now),
       metrics: rec ? parseSpeechMetrics(rec.metrics) : null,
+      tokens: audioUrl ? alignedTokens(transcript, rec) : [],
+      recordingIndex: rec?.questionIndex,
     };
   });
   const keptUntil = mine
@@ -266,6 +276,10 @@ export default async function SpeakingResultPage(props: { params: Promise<{ test
         <div className="mt-2">
           <RecordingPlayer
             src={a.audioUrl}
+            transcript={a.transcript}
+            tokens={a.tokens}
+            recordingIndex={a.recordingIndex}
+            practice={viewerIsOwner}
             label={`Recording of the answer to question ${a.number ?? ""}`.trim()}
             durationLabel={a.seconds > 0 ? clock(a.seconds) : undefined}
           />
@@ -273,9 +287,9 @@ export default async function SpeakingResultPage(props: { params: Promise<{ test
       ) : (
         a.audioNote && <p className="mt-2 text-xs italic text-gray-500">{a.audioNote}</p>
       )}
-      <p className={cn("mt-2 whitespace-pre-wrap text-sm leading-relaxed", a.transcript ? "text-gray-300" : "italic text-gray-500")}>
+      {!a.audioUrl && <p className={cn("mt-2 whitespace-pre-wrap text-sm leading-relaxed", a.transcript ? "text-gray-300" : "italic text-gray-500")}>
         {a.transcript || "No answer recorded."}
-      </p>
+      </p>}
       {metricsLine(a.metrics) && <p className="mt-1 text-xs text-gray-500">{metricsLine(a.metrics)}</p>}
     </li>
   );
@@ -382,6 +396,7 @@ export default async function SpeakingResultPage(props: { params: Promise<{ test
         )}
 
         <TeacherReviewCard testId={row.id} viewerIsOwner={viewerIsOwner} />
+        {viewerIsOwner && <ReviewVoiceFeedback testId={row.id} />}
 
         <section aria-labelledby="speaking-criteria-title" className="av-panel rounded-2xl p-5 sm:p-6">
           <h2 id="speaking-criteria-title" className="text-sm font-semibold text-white">

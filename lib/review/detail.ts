@@ -80,6 +80,8 @@ export interface SpeakingAnswerView {
   transcript: string;
   seconds: number;
   words: number;
+  /** Verified recording identity and duration for timed feedback. */
+  voiceTarget?: { index: number; question: string; durationMs: number };
   /** Playable recording (https, not expired). */
   audioUrl: string | null;
   mimeType: string | null;
@@ -373,6 +375,8 @@ async function speakingDetail(t: Row, a: Record<string, unknown>, ai: Record<str
       transcript: text,
       seconds: rec && rec.durationMs > 0 ? Math.round(rec.durationMs / 1000) : Math.max(0, Math.round(seconds)),
       words: countWords(text),
+      voiceTarget: rec && playable(rec) && rec.durationMs > 0 && normQ(rec.question) === normQ(question)
+        ? { index: rec.questionIndex, question: rec.question, durationMs: rec.durationMs } : undefined,
       audioUrl: playable(rec) ? rec!.audioUrl : null,
       mimeType: rec?.mimeType ?? null,
       // Stored once (it had an expiry), gone now.
@@ -383,13 +387,13 @@ async function speakingDetail(t: Row, a: Record<string, unknown>, ai: Record<str
   };
 
   if (fullTest) {
-    (a.answers as unknown[]).slice(0, 60).forEach((raw, i) => {
+    (Array.isArray(a.answers) ? a.answers : []).slice(0, 60).forEach((raw, i) => {
       const x = asRec(raw);
       if (!x) return;
       const part = x.part === 1 || x.part === 2 || x.part === 3 ? x.part : null;
       const question = str(x.question);
       const qi = num(x.questionIndex);
-      const rec = (qi != null ? byIndex.get(qi) : undefined) ?? byQuestion.get(normQ(question));
+      const rec = x.typed === true ? undefined : (qi != null ? byIndex.get(qi) : undefined) ?? byQuestion.get(normQ(question));
       if (rec) used.add(rec.id);
       items.push({ part, view: view(`a${i}`, question, str(x.transcript), num(x.seconds) ?? 0, rec) });
     });
