@@ -1444,3 +1444,39 @@ html[data-gfx="lite"] .aurora-bg::after { animation: none; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,.3); border-radius: 8px; }
 .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.5); }
 .av-card-grid .glass:hover { transform: none; }
+
+/* Opt in action buttons, not cards, navigation tabs or answer controls.
+   Keep the original colours, outlines and shadows; no idle animation. */
+html .av-action.neon-button:hover {
+  animation: none;
+  transform: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-gfx="lite"]) body:not(.focus-mode)
+  .av-action:not(:disabled, [disabled], [aria-disabled="true"], [aria-busy="true"], [draggable="true"], [role="tab"], .exam-shell *, .mock-cdi *) {
+    transition: translate 170ms cubic-bezier(.2,.8,.25,1), background-color 150ms,
+                border-color 150ms, color 150ms, filter 150ms;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:active) { translate: 0 -1px; }
+      & > .lucide-arrow-right { transition: translate 180ms ease-out; }
+      &:hover:not(:active) > .lucide-arrow-right { translate: 3px 0; }
+
+      /* Relative to the padding box: cover 1px of travel plus a 1px border
+         so the pointer stays over the control at either horizontal edge. */
+      &:hover::after, &:hover::before {
+        content: "";
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 2px;
+      }
+      &:hover::before { top: -2px; }
+    }
+
+    &:active {
+      translate: 0 1px;
+      transition-duration: 75ms;
+    }
+  }
+}

@@ -261,7 +261,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
               href={next.href}
               onClick={() => rememberStep(plan, next)}
               aria-label={`${cta}: ${next.title}`}
-              className="glow-cta inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-6 text-base font-semibold text-white transition hover:bg-averna-light sm:w-auto sm:self-start"
+              className="av-action glow-cta inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-6 text-base font-semibold text-white transition hover:bg-averna-light sm:w-auto sm:self-start"
             >
               {cta} <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
@@ -287,7 +287,7 @@ export function TodaySession({ facts: initialFacts, firstName, streak, greeting 
             href={next.href}
             onClick={() => rememberStep(plan, next)}
             data-testid="session-sticky"
-            className="glow-cta flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white shadow-lg"
+            className="av-action glow-cta flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white shadow-lg"
           >
             {cta} · step {nextIndex + 1} of {plan.steps.length} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>

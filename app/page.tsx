@@ -90,7 +90,7 @@ export default async function HomePage() {
             <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">{t.hero.subtitle}</p>
             <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
               <a href="#trial"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
+                className="av-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-center text-base font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-ink">
                 {t.hero.ctaPrimary}
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </a>
@@ -225,14 +225,14 @@ export default async function HomePage() {
             <div className="flex min-w-0 flex-wrap items-center gap-3 lg:max-w-sm">
               <a
                 href={DESKTOP_WIN_URL}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-[filter] hover:brightness-110"
+                className="av-action inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-[filter] hover:brightness-110"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {t.desktop.winBtn}
               </a>
               <a
                 href={DESKTOP_MAC_URL}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-ink/50"
+                className="av-action inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-ink/50"
               >
                 <Download className="h-4 w-4 text-brand-ink" aria-hidden="true" />
                 {t.desktop.macBtn}

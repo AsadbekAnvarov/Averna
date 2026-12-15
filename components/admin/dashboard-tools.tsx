@@ -11,7 +11,7 @@ export function AdminQuickActions(){
                       {href:"/admin/teachers",label:"Oʻqituvchilar",icon:GraduationCap},
                       {href:"/admin/groups",label:"Guruhlar",icon:Layers},
                       {href:"/messages",label:"Xabarlar",icon:MessageSquare},
-                    ].map(action=><Link key={action.href} href={action.href} className="flex items-center gap-2 min-h-11 rounded-xl border border-averna-neon/20 bg-averna-neon/5 px-3 py-2 sm:py-3 text-sm font-medium text-white hover:bg-averna-neon/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon"><action.icon className="h-5 w-5 shrink-0 text-averna-neon"/>{action.label}</Link>)}
+                    ].map(action=><Link key={action.href} href={action.href} className="av-action flex items-center gap-2 min-h-11 rounded-xl border border-averna-neon/20 bg-averna-neon/5 px-3 py-2 sm:py-3 text-sm font-medium text-white hover:bg-averna-neon/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-averna-neon"><action.icon className="h-5 w-5 shrink-0 text-averna-neon"/>{action.label}</Link>)}
                   </div>
                 </div>;
 }

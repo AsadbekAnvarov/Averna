@@ -92,13 +92,13 @@ export async function TodayPanel({ teacherId }: { teacherId: string }) {
               <div className="flex gap-2 shrink-0">
                 <Link
                   href={`/teacher/attendance?group=${next.groupId}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-averna-primary/80 hover:bg-averna-primary text-white text-sm font-medium transition-colors"
+                  className="av-action inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-averna-primary/80 hover:bg-averna-primary text-white text-sm font-medium transition-colors"
                 >
                   <ClipboardCheck className="h-4 w-4" /> Attendance
                 </Link>
                 <Link
                   href="/teacher/lessons"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-averna-dark/50 border border-white/10 hover:border-averna-cyan/40 text-gray-200 text-sm font-medium transition-colors"
+                  className="av-action inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-averna-dark/50 border border-white/10 hover:border-averna-cyan/40 text-gray-200 text-sm font-medium transition-colors"
                 >
                   <BookOpen className="h-4 w-4" /> Log
                 </Link>

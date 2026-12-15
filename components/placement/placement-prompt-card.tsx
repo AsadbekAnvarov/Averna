@@ -76,7 +76,7 @@ export function PlacementPromptCard({ activeAttemptId }: { activeAttemptId: stri
           </button>
           <Link
             href={href}
-            className="glow-cta inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-averna-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/70 motion-reduce:transition-none"
+            className="av-action glow-cta inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-averna-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-averna-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-averna-neon/70 motion-reduce:transition-none"
           >
             {resume ? "Continue the test" : "Take the placement test"}
             <ArrowRight className="h-4 w-4" aria-hidden />

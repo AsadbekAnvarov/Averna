@@ -149,7 +149,7 @@ export function TrialForm({ copy }: { copy: LandingCopy["form"] }) {
         disabled={status.kind === "sending"}
         className={cn(
           "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 py-3 text-base font-semibold text-white",
-          "transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:opacity-70",
+          "av-action transition-[filter] hover:brightness-110 disabled:opacity-70",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ink/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         )}
       >
