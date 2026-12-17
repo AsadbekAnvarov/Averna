@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Bot, Sparkles, Users } from "lucide-react";
+import { Suspense } from "react";
+import { ArrowRight, Bot, Clapperboard, Mic, PenTool, Users, type LucideIcon } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tutoringAvailableFor } from "@/lib/tutoring-availability";
@@ -8,10 +9,19 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DashRow, DASH_CARD } from "@/components/ui/dash-row";
-import { COACH_TOOLS, type CoachTool } from "@/components/coach/coach-tools";
+import { COACH_GROUPS, COACH_TOOLS, type CoachGroup, type CoachTool } from "@/components/coach/coach-tools";
+import { AvernaAiSection } from "@/components/dashboard/averna-ai-section";
+import { WidgetSkeleton } from "@/components/ui/widget-skeleton";
 import { navBadge } from "@/components/layout/portal-navigation";
 
-export const metadata = { title: "AI Coach" };
+export const metadata = { title: "Averna AI" };
+
+const GROUP_STYLE: Record<CoachGroup, { icon: LucideIcon; accent: string }> = {
+  speaking: { icon: Mic, accent: "text-averna-cyan" },
+  writing: { icon: PenTool, accent: "text-averna-purple" },
+  conversation: { icon: Clapperboard, accent: "text-amber-400" },
+  people: { icon: Users, accent: "text-averna-neon" },
+};
 
 function CoachCard({ tool, now }: { tool: CoachTool; now: Date }) {
   const Icon = tool.icon;
@@ -47,9 +57,11 @@ function CoachCard({ tool, now }: { tool: CoachTool; now: Date }) {
 }
 
 /**
- * AI Coach hub: the single front door to every AI helper (examiner, mentor,
- * Averna AI, Essay X-Ray, roleplay, Learning DNA) and the people who coach
- * you (speaking partner, 1-on-1 tutoring). Each tool keeps its own page.
+ * Averna AI (/coach): ONE general chat on top — it answers from the student's
+ * own data and replaced the separate "AI Mentor" (/mentor redirects here) —
+ * then the specialised trainers grouped by skill (Speaking Examiner and Live
+ * Speaking Partner, Essay X-Ray, Roleplay) and the people who coach you.
+ * Each trainer keeps its own page.
  */
 export default async function CoachPage() {
   const session = await auth();
@@ -58,40 +70,47 @@ export default async function CoachPage() {
   if (session.user.role === "ADMIN") redirect("/admin/dashboard");
 
   const now = new Date();
-  const ai = COACH_TOOLS.filter((t) => t.group === "ai");
   // Tutoring appears only when a slot can really be booked (or the student holds one).
   const student = await db.student.findUnique({ where: { userId: session.user.id }, select: { id: true } }).catch(() => null);
   const tutoring = student ? await tutoringAvailableFor(student.id) : false;
-  const people = COACH_TOOLS.filter((t) => t.group === "people" && (t.onlyWhenAvailable !== "tutoring" || tutoring));
+  const visible = COACH_TOOLS.filter((t) => t.onlyWhenAvailable !== "tutoring" || tutoring);
+  const firstName = (session.user.name ?? "there").split(" ")[0];
 
   return (
     <div className="min-h-screen premium-gradient">
       <div className="container mx-auto max-w-5xl px-4 py-4 pb-10 sm:py-6">
         <PageHeader
-          back={{ href: "/dashboard", label: "Back to Dashboard" }}
+          back={{ href: "/dashboard", label: "Back to Today" }}
           icon={Bot}
           iconClassName="text-averna-neon"
-          title={<>AI <span className="neon-text-cyan">Coach</span></>}
-          subtitle="Every helper in one place. Pick the one that fits what you need right now."
+          title={<>Averna <span className="neon-text-cyan">AI</span></>}
+          subtitle="One chat for any question, and a trainer for each skill."
         />
 
-        <section aria-label="AI helpers" className="mb-8">
-          <SectionHeader icon={Sparkles} title="AI helpers" subtitle="Instant feedback, any time of day" accent="text-averna-neon" />
-          <DashRow cols={3} className="md:grid-cols-2">
-            {ai.map((t) => (
-              <CoachCard key={t.href} tool={t} now={now} />
-            ))}
-          </DashRow>
-        </section>
+        {student && (
+          <section id="averna-ai" aria-label="Averna AI chat" className="mb-8 scroll-mt-[calc(var(--app-bar-h,0px)+1rem)]">
+            <Suspense fallback={<WidgetSkeleton rows={4} />}>
+              <AvernaAiSection studentId={student.id} firstName={firstName} tall />
+            </Suspense>
+          </section>
+        )}
 
-        <section aria-label="People">
-          <SectionHeader icon={Users} title="People" subtitle={tutoring ? "Practise with a classmate or a teacher" : "Practise with a classmate"} accent="text-averna-cyan" />
-          <DashRow cols={2} at="md" className={people.length === 1 ? "md:grid-cols-1" : undefined}>
-            {people.map((t) => (
-              <CoachCard key={t.href} tool={t} now={now} />
-            ))}
-          </DashRow>
-        </section>
+        {COACH_GROUPS.map((g) => {
+          const tools = visible.filter((t) => t.group === g.key);
+          if (tools.length === 0) return null;
+          const style = GROUP_STYLE[g.key];
+          const subtitle = g.key === "people" && !tutoring ? "Practise with a classmate" : g.subtitle;
+          return (
+            <section key={g.key} aria-label={g.title} className="mb-8 last:mb-0">
+              <SectionHeader icon={style.icon} title={g.title} subtitle={subtitle} accent={style.accent} />
+              <DashRow cols={2} at="md" className={tools.length === 1 ? "md:grid-cols-1" : undefined}>
+                {tools.map((t) => (
+                  <CoachCard key={t.href} tool={t} now={now} />
+                ))}
+              </DashRow>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

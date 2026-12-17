@@ -63,7 +63,7 @@ export default function NotFound() {
               <Link href="/rankings">Rankings</Link>
             </Button>
               <Button asChild size="sm" variant="ghost" className="text-pink-400 hover:bg-pink-500/20">
-              <Link href="/mentor">AI Mentor</Link>
+              <Link href="/coach">Averna AI</Link>
             </Button>
             </div>
           </div>

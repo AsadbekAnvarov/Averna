@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PenTool, FileText, Clock, Target, ArrowRight, Scale, Shuffle, Timer } from "lucide-react";
 import Link from "next/link";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
+import { SkillTrainers } from "@/components/coach/skill-trainers";
 
 export default async function WritingPage() {
   const session = await auth();
@@ -109,6 +110,9 @@ export default async function WritingPage() {
             </Link>
           </div>
         </SpotlightCard>
+
+        {/* Direct entry to the Writing trainers (Essay X-Ray) and the Averna AI chat. */}
+        <SkillTrainers skill="writing" className="mb-6" />
 
         {/* Overview Card */}
         <Card className="glass border-purple-500/30 mb-6 animate-fade-in">

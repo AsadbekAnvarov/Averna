@@ -10,7 +10,7 @@ import {
   GraduationCap, ClipboardCheck, NotebookPen, PlusCircle, Megaphone, BarChart3,
   Activity, ScrollText, Users, Command as CommandIcon, Settings, LogOut,
   Sun, Moon, SpellCheck, Sparkles, CornerDownLeft, ArrowUpDown,
-  Library, Newspaper, Award, Bot, Dna, Compass, ListChecks, Send, Dumbbell, AudioLines, HardDrive, Glasses, type LucideIcon,
+  Library, Newspaper, Award, Bot, Dna, Compass, ListChecks, Send, Dumbbell, AudioLines, HardDrive, Glasses, Gamepad2, type LucideIcon,
 } from "lucide-react";
 import { STUDIO_TOOLS } from "@/components/studio/studio-tools";
 import { COACH_TOOLS } from "@/components/coach/coach-tools";
@@ -28,10 +28,15 @@ interface Cmd {
   searchOnly?: boolean;
 }
 
-// Same five sections as the student sidebar (Home · Skills · Practice · Coach ·
-// Me). The palette also lists the hub sub-pages, every Practice Studio tool and
-// every AI Coach tool, so anything that is not in the sidebar is one search
-// away by its name or a common synonym ("mentor", "duel", "flashcards"…).
+// Same five sections as the student sidebar. The palette also lists the hub
+// sub-pages, every Practice Studio tool, every game and every AI trainer, so
+// anything that is not in the sidebar is one search away by its name or a
+// common synonym ("mentor", "duel", "flashcards"…).
+const T = "Today";
+const S = "IELTS Skills";
+const P = "AI & Practice";
+const C = "Progress & Class";
+const A = "Arcade & Rewards";
 const COACH_HREFS = new Set(COACH_TOOLS.map((t) => t.href));
 const STUDIO_EXTRA_KEYWORDS: Record<string, string> = {
   adventures: "adventures story detective debate rescue workshop voice capsule",
@@ -42,54 +47,60 @@ const STUDIO_EXTRA_KEYWORDS: Record<string, string> = {
   "ghost-race": "words vocabulary sprint",
 };
 
+const studioCmd = (group: string) => (t: (typeof STUDIO_TOOLS)[number]): Cmd => ({
+  group,
+  label: t.title,
+  href: `/studio/${t.slug}`,
+  icon: t.icon,
+  keywords: `${t.group === "games" ? "game games " : ""}studio ${STUDIO_EXTRA_KEYWORDS[t.slug] ?? ""} ${t.blurb.toLowerCase()}`,
+  searchOnly: true,
+});
+
 export const STUDENT_COMMANDS: Cmd[] = [
-  { group: "Home", label: "Today", href: "/dashboard", icon: LayoutDashboard, keywords: "dashboard home main today start" },
-  { group: "Home", label: "Homework", href: "/homework", icon: NotebookPen, keywords: "assignments due tasks" },
-  { group: "Home", label: "Calendar", href: "/calendar", icon: CalendarDays, keywords: "month deadlines dates events" },
-  { group: "Home", label: "My Schedule", href: "/schedule", icon: CalendarClock, keywords: "schedule attendance grades lessons timetable class", searchOnly: true },
-  { group: "Home", label: "Inbox", href: "/messages", icon: MessageSquare, keywords: "messages chat teacher inbox" },
-  { group: "Home", label: "Notifications", href: "/notifications", icon: Bell, keywords: "alerts notifications inbox bell", searchOnly: true },
+  { group: T, label: "Today", href: "/dashboard", icon: LayoutDashboard, keywords: "dashboard home main today start session" },
+  { group: T, label: "Notifications", href: "/notifications", icon: Bell, keywords: "alerts notifications inbox bell", searchOnly: true },
 
-  { group: "Skills", label: "Learning Center", href: "/learning", icon: GraduationCap, keywords: "skills hub all modules learn practice" },
-  { group: "Skills", label: "Reading", href: "/learning/reading", icon: BookOpen, keywords: "passage test" },
-  { group: "Skills", label: "Listening", href: "/learning/listening", icon: Headphones, keywords: "audio test" },
-  { group: "Skills", label: "Writing", href: "/learning/writing", icon: PenTool, keywords: "essay task" },
-  { group: "Skills", label: "Speaking", href: "/learning/speaking", icon: Mic, keywords: "speaking partner peer talk conversation" },
-  { group: "Skills", label: "Grammar", href: "/grammar", icon: SpellCheck, keywords: "rules tenses language" },
-  { group: "Skills", label: "Vocabulary", href: "/flashcards", icon: Layers, keywords: "vocab flashcards words deck language" },
-  { group: "Skills", label: "Pronunciation", href: "/learning/pronunciation", icon: AudioLines, keywords: "record voice sounds accent language", searchOnly: true },
-  { group: "Skills", label: "Articles", href: "/article", icon: Newspaper, keywords: "reading news read lessons language" },
-  { group: "Skills", label: "Materials", href: "/materials", icon: Library, keywords: "resources guides bank study word lists", searchOnly: true },
+  { group: S, label: "Learning Center", href: "/learning", icon: GraduationCap, keywords: "skills hub all modules learn practice" },
+  { group: S, label: "Reading", href: "/learning/reading", icon: BookOpen, keywords: "passage test" },
+  { group: S, label: "Listening", href: "/learning/listening", icon: Headphones, keywords: "audio test" },
+  { group: S, label: "Writing", href: "/learning/writing", icon: PenTool, keywords: "essay task" },
+  { group: S, label: "Speaking", href: "/learning/speaking", icon: Mic, keywords: "speaking partner peer talk conversation lobby" },
+  { group: S, label: "Pronunciation", href: "/learning/pronunciation", icon: AudioLines, keywords: "record voice sounds accent language", searchOnly: true },
+  { group: S, label: "Mock exams", href: "/learning/mock-exam", icon: Trophy, keywords: "mock exam test band full" },
+  { group: S, label: "Placement Test", href: "/learning/placement", icon: Compass, keywords: "level entry cefr test", searchOnly: true },
 
-  { group: "Practice", label: "Mock exams", href: "/learning/mock-exam", icon: Trophy, keywords: "mock exam test band full" },
-  { group: "Practice", label: "Practice Studio", href: "/studio", icon: Dumbbell, keywords: "studio tools games warm-up adventures roleplay mistakes podcast focus" },
-  { group: "Practice", label: "Placement Test", href: "/learning/placement", icon: Compass, keywords: "level entry cefr test", searchOnly: true },
-  { group: "Practice", label: "Daily Challenge", href: "/challenge", icon: Zap, keywords: "quiz daily", searchOnly: true },
-  ...STUDIO_TOOLS.filter((t) => !COACH_HREFS.has(`/studio/${t.slug}`)).map((t): Cmd => ({
-    group: "Practice",
-    label: t.title,
-    href: `/studio/${t.slug}`,
-    icon: t.icon,
-    keywords: `${t.group === "games" ? "game games " : ""}studio ${STUDIO_EXTRA_KEYWORDS[t.slug] ?? ""} ${t.blurb.toLowerCase()}`,
-    searchOnly: true,
-  })),
-  { group: "Practice", label: "Rewards", href: "/rewards", icon: Gift, keywords: "points store prizes shop", searchOnly: true },
+  { group: P, label: "Averna AI", href: "/coach", icon: Bot, keywords: "averna ai chat assistant coach mentor ai mentor helpers tools hub examiner question tutor" },
+  ...COACH_TOOLS.filter((t) => !t.onlyWhenAvailable).map((t): Cmd => ({ group: P, label: t.name, href: t.href, icon: t.icon, keywords: t.keywords, searchOnly: true })),
+  { group: P, label: "Vocabulary", href: "/flashcards", icon: Layers, keywords: "vocab flashcards words deck language" },
+  { group: P, label: "Grammar", href: "/grammar", icon: SpellCheck, keywords: "rules tenses language" },
+  { group: P, label: "Articles", href: "/article", icon: Newspaper, keywords: "reading news read lessons language" },
+  { group: P, label: "Practice Studio", href: "/studio", icon: Dumbbell, keywords: "studio tools warm-up adventures roleplay mistakes podcast focus" },
+  { group: P, label: "Materials", href: "/materials", icon: Library, keywords: "resources guides bank study word lists", searchOnly: true },
+  ...STUDIO_TOOLS.filter((t) => t.group !== "games" && !COACH_HREFS.has(`/studio/${t.slug}`)).map(studioCmd(P)),
 
-  { group: "Coach", label: "AI Coach", href: "/coach", icon: Bot, keywords: "coach ai helpers assistant tools hub mentor examiner" },
-  ...COACH_TOOLS.filter((t) => !t.onlyWhenAvailable).map((t): Cmd => ({ group: "Coach", label: t.name, href: t.href, icon: t.icon, keywords: t.keywords, searchOnly: true })),
+  { group: C, label: "Progress", href: "/progress", icon: BarChart3, keywords: "my progress overview band analytics 30 days tests" },
+  { group: C, label: "Learning DNA", href: "/learning-dna", icon: Dna, keywords: "how i learn style focus retention motivation profile", searchOnly: true },
+  { group: C, label: "Skills deep-dive", href: "/progress/skills", icon: Sparkles, keywords: "skill radar predicted band memory writing growth", searchOnly: true },
+  { group: C, label: "Streaks & journal", href: "/progress/streaks", icon: Zap, keywords: "streak heatmap commitment recap journal", searchOnly: true },
+  { group: C, label: "Achievements", href: "/progress/achievements", icon: Award, keywords: "badges medals milestones", searchOnly: true },
+  { group: C, label: "Certificate", href: "/certificate", icon: Award, keywords: "diploma award download", searchOnly: true },
+  { group: C, label: "Homework", href: "/homework", icon: NotebookPen, keywords: "assignments due tasks" },
+  { group: C, label: "Calendar", href: "/calendar", icon: CalendarDays, keywords: "month deadlines dates events" },
+  { group: C, label: "My Schedule", href: "/schedule", icon: CalendarClock, keywords: "schedule attendance grades lessons timetable class", searchOnly: true },
+  { group: C, label: "Inbox", href: "/messages", icon: MessageSquare, keywords: "messages chat teacher inbox" },
+  { group: C, label: "Rankings", href: "/rankings", icon: Trophy, keywords: "leaderboard rankings top global group" },
+  { group: C, label: "Leagues", href: "/rankings/leagues", icon: Trophy, keywords: "rank division weekly", searchOnly: true },
+  { group: C, label: "Team race", href: "/rankings/teams", icon: Users, keywords: "team challenge group goal", searchOnly: true },
+  { group: C, label: "My class", href: "/class", icon: Users, keywords: "class group teacher squad classmates feed community" },
+  { group: C, label: "Profile", href: "/profile", icon: User, keywords: "my profile account avatar", searchOnly: true },
+  { group: C, label: "Settings", href: "/settings", icon: Settings, keywords: "preferences theme sound comfort", searchOnly: true },
+  { group: C, label: "Reading comfort", href: "/settings#reading-comfort", icon: Glasses, keywords: "readable font dyslexia line spacing contrast reading ruler accessibility eyes", searchOnly: true },
+  { group: C, label: "Offline library", href: "/offline", icon: HardDrive, keywords: "offline saved downloads device no internet connection packs save", searchOnly: true },
 
-  { group: "Me", label: "Progress", href: "/progress", icon: BarChart3, keywords: "my progress overview band analytics 30 days tests" },
-  { group: "Me", label: "Skills deep-dive", href: "/progress/skills", icon: Sparkles, keywords: "skill radar predicted band memory writing growth", searchOnly: true },
-  { group: "Me", label: "Streaks & journal", href: "/progress/streaks", icon: Zap, keywords: "streak heatmap commitment recap journal", searchOnly: true },
-  { group: "Me", label: "Achievements", href: "/progress/achievements", icon: Award, keywords: "badges medals milestones", searchOnly: true },
-  { group: "Me", label: "Certificate", href: "/certificate", icon: Award, keywords: "diploma award download", searchOnly: true },
-  { group: "Me", label: "Rankings", href: "/rankings", icon: Trophy, keywords: "leaderboard rankings top global group" },
-  { group: "Me", label: "Leagues", href: "/rankings/leagues", icon: Trophy, keywords: "rank division weekly", searchOnly: true },
-  { group: "Me", label: "Team race", href: "/rankings/teams", icon: Users, keywords: "team challenge group goal", searchOnly: true },
-  { group: "Me", label: "Profile", href: "/profile", icon: User, keywords: "my profile account avatar" },
-  { group: "Me", label: "Settings", href: "/settings", icon: Settings, keywords: "preferences theme sound comfort" },
-  { group: "Me", label: "Reading comfort", href: "/settings#reading-comfort", icon: Glasses, keywords: "readable font dyslexia line spacing contrast reading ruler accessibility eyes", searchOnly: true },
-  { group: "Me", label: "Offline library", href: "/offline", icon: HardDrive, keywords: "offline saved downloads device no internet connection packs save", searchOnly: true },
+  { group: A, label: "Arcade", href: "/arcade", icon: Gamepad2, keywords: "arcade games play fun spin mystery box study buddy pet quests" },
+  { group: A, label: "Daily Challenge", href: "/challenge", icon: Zap, keywords: "quiz daily", searchOnly: true },
+  { group: A, label: "Rewards", href: "/rewards", icon: Gift, keywords: "points store prizes shop rewards" },
+  ...STUDIO_TOOLS.filter((t) => t.group === "games").map(studioCmd(A)),
 ];
 
 const TEACHER_COMMANDS: Cmd[] = [
@@ -168,7 +179,7 @@ function useVisualViewport(enabled = true): { height: number; offsetTop: number 
 
 // Group render order per role
 const GROUP_ORDER: Record<string, string[]> = {
-  student: ["Home", "Skills", "Practice", "Coach", "Me", "Actions"],
+  student: [T, S, P, C, A, "Actions"],
   teacher: ["Overview", "Students", "Teaching", "Communication", "Actions"],
   admin: ["Umumiy koʻrinish", "Odamlar", "Oʻqitish", "Kontent", "Operatsiyalar", "Amallar"],
 };

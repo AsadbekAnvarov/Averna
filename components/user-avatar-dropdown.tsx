@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { initialsOf } from "@/lib/utils";
 import { avatarSrc } from "@/lib/avatars";
@@ -60,7 +61,8 @@ export function UserAvatarDropdown({ user: rawUser, role }: Props) {
     setOpen(false);
     const form = document.getElementById("signout-form") as HTMLFormElement | null;
     // Offline packs and waiting grades leave the device with the account (idea 7).
-    void wipeOfflineData().finally(() => form?.requestSubmit());
+    // The portal header renders the server-action form; without it, sign out on the client.
+    void wipeOfflineData().finally(() => (form ? form.requestSubmit() : void signOut({ callbackUrl: "/" })));
   };
 
   return (

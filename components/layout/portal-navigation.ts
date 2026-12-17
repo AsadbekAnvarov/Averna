@@ -1,4 +1,4 @@
-import { LayoutDashboard, CalendarDays, Bell, Users, ClipboardCheck, BookOpen, Notebook, ListChecks, BarChart3, GraduationCap, UserCheck, Sparkles, Headphones, Megaphone, MessageSquare, User, Settings, BarChart, Compass, Gift, Activity, Send, Mic, PenTool, SpellCheck, Layers, Dumbbell, Bot, TrendingUp, Trophy, LayoutGrid, Newspaper, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Bell, Users, ClipboardCheck, BookOpen, Notebook, ListChecks, BarChart3, GraduationCap, UserCheck, Sparkles, Headphones, Megaphone, MessageSquare, User, Settings, BarChart, Compass, Gift, Activity, Send, Mic, PenTool, SpellCheck, Layers, Dumbbell, Bot, TrendingUp, Trophy, LayoutGrid, Newspaper, Gamepad2, Sun, type LucideIcon } from "lucide-react";
 
 export type PortalNavItem = {
   name: string;
@@ -61,63 +61,69 @@ export function activeNavHref(pathname: string, items: Pick<PortalNavItem, "href
 }
 
 /**
- * Student sidebar: five calm sections, 17 items. Rarely used pages live in
- * their hub instead (Coach → /coach, Practice Studio → /studio, Skills →
- * /learning, Speaking → /learning/speaking, Calendar → /schedule) and stay
- * findable in the ⌘K palette.
+ * Student sidebar: five sections that follow how a student thinks about the
+ * day — what to do today, the four IELTS skills, AI help and extra practice,
+ * how I'm doing with my class, and the fun part. Rarely used pages live in
+ * their hub (/coach, /studio, /learning, /learning/speaking, /calendar,
+ * /arcade) and stay findable in the ⌘K palette.
  */
 export const STUDENT_NAV: PortalNavSection[] = [
   {
-    label: "Home",
+    label: "Today",
     items: [
-      { name: "Today", href: "/dashboard", icon: LayoutDashboard, also: ["/study", "/checkin"] },
-      { name: "Homework", href: "/homework", icon: Notebook },
-      { name: "Calendar", href: "/calendar", icon: CalendarDays, also: ["/schedule"] },
-      { name: "Inbox", href: "/messages", icon: MessageSquare, also: ["/notifications"] },
+      { name: "Today", href: "/dashboard", icon: Sun, also: ["/study", "/checkin"] },
     ],
   },
   {
-    label: "Skills",
+    label: "IELTS Skills",
     items: [
       { name: "Reading", href: "/learning/reading", icon: BookOpen },
-      { name: "Articles", href: "/article", icon: Newspaper },
       { name: "Listening", href: "/learning/listening", icon: Headphones },
       { name: "Writing", href: "/learning/writing", icon: PenTool },
       { name: "Speaking", href: "/learning/speaking", icon: Mic, fresh: true, also: ["/learning/speaking-test", "/learning/pronunciation"] },
-      { name: "Grammar", href: "/grammar", icon: SpellCheck, subgroup: "Language" },
-      { name: "Vocabulary", href: "/flashcards", icon: Layers },
-    ],
-  },
-  {
-    label: "Practice",
-    items: [
       { name: "Mock exams", href: "/learning/mock-exam", icon: GraduationCap, also: ["/learning/placement"] },
-      { name: "Practice Studio", href: "/studio", icon: Dumbbell, also: ["/challenge", "/rewards"] },
     ],
   },
   {
-    label: "Coach",
+    label: "AI & Practice",
     items: [
-      { name: "AI Coach", href: "/coach", icon: Bot, fresh: true, also: ["/mentor", "/learning/examiner", "/studio/essay-xray", "/studio/roleplay", "/learning-dna", "/tutoring"] },
+      { name: "Averna AI", href: "/coach", icon: Bot, fresh: true, also: ["/mentor", "/learning/examiner", "/studio/essay-xray", "/studio/roleplay", "/tutoring"] },
+      { name: "Vocabulary", href: "/flashcards", icon: Layers },
+      { name: "Grammar", href: "/grammar", icon: SpellCheck },
+      { name: "Articles", href: "/article", icon: Newspaper },
+      { name: "Practice Studio", href: "/studio", icon: Dumbbell },
     ],
   },
   {
-    label: "Me",
+    label: "Progress & Class",
     items: [
-      { name: "Progress", href: "/progress", icon: TrendingUp, also: ["/certificate"] },
+      { name: "Progress", href: "/progress", icon: TrendingUp, also: ["/certificate", "/learning-dna"] },
+      { name: "Homework", href: "/homework", icon: Notebook },
+      { name: "Calendar", href: "/calendar", icon: CalendarDays, also: ["/schedule"] },
+      { name: "Inbox", href: "/messages", icon: MessageSquare, also: ["/notifications"] },
       { name: "Rankings", href: "/rankings", icon: Trophy },
-      { name: "Profile", href: "/profile", icon: User, also: ["/settings", "/offline"] },
+      { name: "My class", href: "/class", icon: Users },
+    ],
+  },
+  {
+    label: "Arcade & Rewards",
+    items: [
+      { name: "Arcade", href: "/arcade", icon: Gamepad2, also: ["/studio/word-duel", "/studio/boss-battle", "/studio/ghost-race", "/studio/confidence", "/studio/memory-match", "/studio/word-rescue", "/studio/word-scramble", "/challenge"] },
+      { name: "Rewards", href: "/rewards", icon: Gift },
     ],
   },
 ];
 
-/** Student phone bottom tab bar: one tab per sidebar section. */
+/**
+ * Student phone bottom tab bar: five tabs. Profile and settings sit behind
+ * the avatar in the top bar, so they belong to no tab.
+ */
 export const STUDENT_TABS: PortalNavItem[] = [
-  { name: "Home", href: "/dashboard", icon: LayoutDashboard, also: ["/homework", "/calendar", "/schedule", "/messages", "/notifications", "/study", "/checkin"] },
-  { name: "Skills", href: "/learning", icon: LayoutGrid, also: ["/grammar", "/flashcards", "/article", "/materials"] },
-  { name: "Practice", href: "/studio", icon: Dumbbell, also: ["/learning/mock-exam", "/learning/placement", "/challenge", "/rewards"] },
-  { name: "Coach", href: "/coach", icon: Bot, also: ["/mentor", "/learning/examiner", "/studio/essay-xray", "/studio/roleplay", "/learning-dna", "/tutoring"] },
-  { name: "Me", href: "/progress", icon: TrendingUp, also: ["/rankings", "/profile", "/settings", "/certificate", "/offline"] },
+  { name: "Today", href: "/dashboard", icon: Sun, also: ["/study", "/checkin", "/notifications"] },
+  { name: "Skills", href: "/learning", icon: LayoutGrid },
+  { name: "Practice", href: "/coach", icon: Bot, also: ["/mentor", "/learning/examiner", "/studio", "/flashcards", "/grammar", "/article", "/materials", "/tutoring"] },
+  { name: "Progress", href: "/progress", icon: TrendingUp, also: ["/learning-dna", "/certificate", "/homework", "/calendar", "/schedule", "/messages", "/rankings", "/class"] },
+  { name: "Arcade", href: "/arcade", icon: Gamepad2, also: ["/studio/word-duel", "/studio/boss-battle", "/studio/ghost-race", "/studio/confidence", "/studio/memory-match", "/studio/word-rescue", "/studio/word-scramble", "/challenge", "/rewards"] },
 ];
 
 export const TEACHER_NAV: PortalNavSection[] = [

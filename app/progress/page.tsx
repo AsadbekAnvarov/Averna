@@ -11,15 +11,33 @@ import { BandForecastSection } from "@/components/forecast/forecast-sections";
 import { PersonalBests } from "@/components/dashboard/personal-bests";
 import { TestHistory } from "@/components/dashboard/test-history";
 import { AdaptivePractice } from "@/components/dashboard/adaptive-practice";
+import { BUDGETED_ACTIONS } from "@/lib/engine/xp-engine";
+import { tashkentWeekStart } from "@/lib/utils";
+import { ProgressionLevel } from "@/components/progression/progression-home";
+import { WeeklyGoal } from "@/components/dashboard/weekly-goal";
+import { LearningDnaCard } from "@/components/dashboard/learning-dna-card";
 
-/** Progress → Overview: the band forecast, the last 30 days, personal bests and recent tests. */
+/** Progress → Overview: the band forecast, the last 30 days, level & weekly goal, Learning DNA, personal bests and recent tests. */
 export default async function ProgressOverviewPage() {
   const { session, student } = await getPageStudent();
   if (!student) {
     return <AccountNotice title="No student profile found" message="Sign in with a student account to see your progress." />;
   }
 
-  const testsCount = await db.iELTSTest.count({ where: { studentId: student.id } });
+  const [testsCount, weeklyCompleted] = await Promise.all([
+    db.iELTSTest.count({ where: { studentId: student.id } }),
+    // Real study sessions this week, Monday–Sunday in Tashkent (not reward spends or logins).
+    db.activityLog
+      .count({
+        where: {
+          studentId: student.id,
+          createdAt: { gte: tashkentWeekStart() },
+          action: { in: BUDGETED_ACTIONS },
+          points: { gt: 0 },
+        },
+      })
+      .catch(() => 0),
+  ]);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -34,6 +52,21 @@ export default async function ProgressOverviewPage() {
       <Suspense fallback={<WidgetSkeleton rows={3} />}>
         <ThirtyDaySummary studentId={student.id} />
       </Suspense>
+
+      {/* Level, this week's goal and Learning DNA (moved here from the old dashboard Progress tab). */}
+      <div className="av-card-grid grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-2">
+        <div className="space-y-4 lg:space-y-5">
+          <div data-gamified>
+            <Suspense fallback={<WidgetSkeleton rows={2} />}>
+              <ProgressionLevel studentId={student.id} />
+            </Suspense>
+          </div>
+          <WeeklyGoal completed={weeklyCompleted} />
+        </div>
+        <Suspense fallback={<WidgetSkeleton rows={3} />}>
+          <LearningDnaCard studentId={student.id} />
+        </Suspense>
+      </div>
 
       {testsCount > 0 && (
         <>

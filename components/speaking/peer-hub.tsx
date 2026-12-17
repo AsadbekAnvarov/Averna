@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Loader2, Radio, Search, ShieldCheck, Users, X } from "lucide-react";
+import { Bot, Loader2, Search, ShieldCheck, Users, X } from "lucide-react";
+import { LobbyStatus } from "@/components/speaking/lobby-status";
 import { MicCheck, type MicState } from "@/components/speaking/mic-check";
 import { FORMAT_INFO } from "@/lib/speaking/formats";
 import { PEER_FORMATS, type PeerFormat } from "@/lib/speaking/matching";
@@ -150,20 +151,17 @@ export function PeerSpeakingHub({ mode, levelLabel, paused, pausedMessage, initi
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-averna-pink">
           <Users className="h-4 w-4" aria-hidden /> 1-on-1 speaking
         </p>
-        {speakingTimeLive && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
-            <Radio className="h-3 w-3" aria-hidden /> Speaking Time is live
-          </span>
-        )}
+        <LobbyStatus initialOpen={speakingTimeLive} />
         <span className="ml-auto text-xs text-gray-300" aria-live="polite">
           {looking === 1 ? "1 student looking right now" : `${looking} students looking right now`}
         </span>
       </div>
-      <h1 id="peer-hero-title" className="mt-2 text-2xl font-semibold text-white sm:text-3xl">
-        Speak with a partner
-      </h1>
+      <h2 id="peer-hero-title" className="mt-2 text-xl font-semibold text-white sm:text-2xl">
+        Daily Speaking Lobby
+      </h2>
       <p className="mt-1 text-sm text-gray-300">
-        Get paired with another Averna student near your level and practise out loud, with clear roles and timers.
+        Speak with a partner: get paired with another Averna student near your level and practise out loud, with
+        clear roles and timers. Most classmates join 19:00–21:00 Fergana time — you can look for a partner any time.
       </p>
       {levelLabel && mode === "student" && (
         <p className="mt-2 text-sm text-averna-cyan">

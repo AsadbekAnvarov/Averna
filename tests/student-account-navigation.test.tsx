@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { id: "demo", role: m.role, name: "Demo user", email: "demo@example.test" } } }), signOut: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/db", () => ({ db: { student: { findUnique: async () => ({ id: "student-1" }) } } }));
+// The Averna AI chat on /coach loads the student's own data; the hub test only needs its frame.
+vi.mock("@/components/dashboard/averna-ai-section", () => ({ AvernaAiSection: () => <section aria-label="Averna AI">Averna AI chat</section> }));
 vi.mock("@/components/theme/theme-provider", () => ({ useTheme: () => ({ mode: "dark", toggleMode: vi.fn() }) }));
 vi.mock("@/components/settings/settings-panel", () => ({ SettingsPanel: ({ account }: { account?: ReactNode }) => <>{account}<p>Display settings</p></> }));
 vi.mock("@/components/settings/telegram-connect", () => ({ TelegramConnect: () => <p>Telegram settings</p> }));
@@ -35,7 +37,7 @@ describe("student account without Billing", () => {
     const { container } = render(<AppSidebar />);
     expect(container.querySelector('a[href="/billing"]')).toBeNull();
     expect(screen.queryByText("Billing")).toBeNull();
-    // Settings moved into Profile (idea 9, simpler navigation); the sidebar keeps Profile.
+    // Settings moved into Profile (idea 9, simpler navigation); the sidebar's user strip links Profile.
     expect(container.querySelector('aside a[href="/profile"]')).toBeTruthy();
     expect(container.querySelector('aside a[href="/settings"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
@@ -100,7 +102,7 @@ describe("discoverable student Adventures", () => {
     const { container } = render(<AppSidebar />);
     expect(container.querySelector('aside a[href="/studio"]')?.getAttribute("aria-current")).toBe("page");
   });
-  it("highlights AI Coach, not Practice Studio, on a coach tool inside /studio", () => {
+  it("highlights Averna AI, not Practice Studio, on a coach tool inside /studio", () => {
     m.pathname = "/studio/essay-xray";
     const { container } = render(<AppSidebar />);
     expect(container.querySelector('aside a[href="/coach"]')?.getAttribute("aria-current")).toBe("page");
@@ -114,11 +116,15 @@ describe("discoverable student Adventures", () => {
   });
 });
 
-describe("AI Coach hub (/coach)", () => {
-  it("shows every coach tool as a card with its purpose and one primary link", async () => {
+describe("Averna AI hub (/coach)", () => {
+  it("leads with the one Averna AI chat, then every trainer as a card with its purpose and one primary link", async () => {
     m.tutoring = true;
-    render(await CoachPage());
-    expect(screen.getByRole("heading", { level: 1, name: /AI\s*Coach/ })).toBeTruthy();
+    const { container } = render(await CoachPage());
+    expect(screen.getByRole("heading", { level: 1, name: /Averna\s*AI/ })).toBeTruthy();
+    expect(container.querySelector("#averna-ai")?.textContent).toContain("Averna AI chat");
+    for (const group of ["Speaking trainers", "Writing trainers", "Real-life conversation", "People"]) {
+      expect(screen.getByRole("heading", { name: group })).toBeTruthy();
+    }
     for (const tool of COACH_TOOLS) {
       const card = screen.getByRole("article", { name: new RegExp(tool.name.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")) });
       expect(within(card).getByText(tool.useWhen)).toBeTruthy();
@@ -137,8 +143,8 @@ describe("AI Coach hub (/coach)", () => {
   });
   it("is linked from the student sidebar and the phone tab bar", () => {
     const { container } = render(<AppSidebar />);
-    expect(container.querySelector('aside a[href="/coach"]')?.textContent).toContain("AI Coach");
-    expect(container.querySelector('nav[aria-label="Primary"] a[href="/coach"]')?.textContent).toBe("Coach");
+    expect(container.querySelector('aside a[href="/coach"]')?.textContent).toContain("Averna AI");
+    expect(container.querySelector('nav[aria-label="Primary"] a[href="/coach"]')?.textContent).toBe("Practice");
   });
   it.each([["TEACHER", "/teacher/dashboard"], ["ADMIN", "/admin/dashboard"]])("sends %s to their own dashboard", async (role, destination) => {
     m.auth.mockResolvedValue({ user: { id: "demo", role } });

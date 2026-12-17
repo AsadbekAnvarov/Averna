@@ -16,6 +16,7 @@ const QUICK = [
   "Why am I stuck?",
   "Which topics do I forget most?",
   "My fastest path to my goal",
+  "Explain a grammar point",
 ];
 
 /**
@@ -24,7 +25,7 @@ const QUICK = [
  * opens with a proactive, personalised suggestion. GPT-4o with a data-grounded
  * rule-based fallback, so it always helps.
  */
-export function AvernaAi({ greeting }: { greeting: string }) {
+export function AvernaAi({ greeting, tall = false }: { greeting: string; /** The /coach page gives the chat more room. */ tall?: boolean }) {
   const [messages, setMessages] = useState<Msg[]>([{ role: "assistant", content: greeting }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,10 +65,10 @@ export function AvernaAi({ greeting }: { greeting: string }) {
         <CardTitle className="flex items-center gap-2 text-averna-neon">
           <Sparkles className="h-5 w-5" /> Averna AI
         </CardTitle>
-        <p className="text-sm text-gray-300">Practice guidance based on your available learning data</p>
+        <p className="text-sm text-gray-300">Ask anything — grammar, words, IELTS tips — or what to study next. Answers use your own scores and streak.</p>
       </CardHeader>
       <CardContent className="space-y-3 relative">
-        <div className="max-h-64 overflow-y-auto space-y-2.5 pr-1">
+        <div className={`${tall ? "max-h-[min(24rem,50dvh)]" : "max-h-64"} overflow-y-auto space-y-2.5 pr-1`} aria-live="polite">
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div

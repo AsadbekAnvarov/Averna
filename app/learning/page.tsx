@@ -20,6 +20,9 @@ import { PathToTargetSection } from "@/components/forecast/forecast-sections";
 import { SkillRadar } from "@/components/dashboard/skill-radar";
 import { SkillJourney } from "@/components/learning/skill-journey";
 import { FirstRunGuide } from "@/components/learning/first-run-guide";
+import { LivingCampusSection } from "@/components/dashboard/living-campus-section";
+import { DailyArticle } from "@/components/dashboard/daily-article";
+import { WordOfTheDay } from "@/components/dashboard/word-of-the-day";
 import { Aurora } from "@/components/motion/aurora";
 import { Reveal, RevealGroup } from "@/components/motion/reveal";
 import { kindLabels } from "@/components/library/badges";
@@ -269,6 +272,20 @@ export default async function LearningCenterPage() {
             </li>
           ))}
         </RevealGroup>
+
+        {/* Moved here from the old dashboard "Learn" tab: the skill map and the daily reading. */}
+        <div className="mt-6 space-y-4 sm:mt-10 sm:space-y-6">
+          <Suspense fallback={<WidgetSkeleton rows={4} />}>
+            <LivingCampusSection studentId={student.id} />
+          </Suspense>
+          <section aria-labelledby="learning-daily-title">
+            <h2 id="learning-daily-title" className="mb-3 text-lg font-semibold text-white">Reading &amp; vocabulary of the day</h2>
+            <div className="av-card-grid grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:gap-5">
+              <DailyArticle />
+              <WordOfTheDay />
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

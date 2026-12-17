@@ -31,9 +31,16 @@ const FORMER_STUDENT_HREFS = [
   "/notifications", "/profile", "/settings",
 ];
 
+/** Former destinations that are now redirects to a page that replaced them. */
+const REDIRECTED: Record<string, string> = { "/mentor": "/coach" };
+
 /** Hub pages whose links take over the items that left the sidebar. */
 const HUB_FILES = [
   "app/coach/page.tsx",
+  "app/arcade/page.tsx",
+  "components/coach/skill-trainers.tsx",
+  "components/dashboard/learning-dna-card.tsx",
+  "components/layout/app-sidebar.tsx", // the sidebar's user strip links Profile
   "app/studio/page.tsx",
   "app/learning/page.tsx",
   "app/learning/speaking/page.tsx",
@@ -59,9 +66,9 @@ const paletteHrefs = new Set(STUDENT_COMMANDS.map((c) => c.href && pathOf(c.href
 const search = (q: string) => STUDENT_COMMANDS.filter((c) => commandMatches(c, q.trim().toLowerCase())).map((c) => c.href && pathOf(c.href));
 
 describe("student sidebar structure", () => {
-  it("has at most 5 sections and 16 items, each with a short label", () => {
-    expect(STUDENT_NAV.map((s) => s.label)).toEqual(["Home", "Skills", "Practice", "Coach", "Me"]);
-    expect(sidebar.length).toBeLessThanOrEqual(17);
+  it("has 5 sections and at most 20 items, each with a short label", () => {
+    expect(STUDENT_NAV.map((s) => s.label)).toEqual(["Today", "IELTS Skills", "AI & Practice", "Progress & Class", "Arcade & Rewards"]);
+    expect(sidebar.length).toBeLessThanOrEqual(20);
     for (const item of sidebar) expect(item.name.split(" ").length).toBeLessThanOrEqual(2);
   });
 
@@ -76,13 +83,18 @@ describe("student sidebar structure", () => {
   });
 
   it("keeps every former student nav destination reachable from the sidebar, a hub page or the palette", () => {
-    for (const href of FORMER_STUDENT_HREFS) {
+    for (const former of FORMER_STUDENT_HREFS) {
+      const href = REDIRECTED[former] ?? former;
       expect(sidebarHrefs.includes(href) || hubHrefs.has(href) || paletteHrefs.has(href), href).toBe(true);
     }
   });
 
+  it("redirects the retired AI Mentor page to the one Averna AI chat", () => {
+    expect(readFileSync("app/mentor/page.tsx", "utf8")).toContain('redirect("/coach#averna-ai")');
+  });
+
   it("gives every destination that left the sidebar both a hub and a palette entry", () => {
-    for (const href of FORMER_STUDENT_HREFS.filter((h) => !sidebarHrefs.includes(h))) {
+    for (const href of FORMER_STUDENT_HREFS.map((h) => REDIRECTED[h] ?? h).filter((h) => !sidebarHrefs.includes(h))) {
       expect(hubHrefs.has(href), `hub link for ${href}`).toBe(true);
       expect(paletteHrefs.has(href), `palette entry for ${href}`).toBe(true);
     }
@@ -92,12 +104,13 @@ describe("student sidebar structure", () => {
     // Old sidebar names…
     ["Learning Center", "/learning"], ["Pronunciation", "/learning/pronunciation"], ["Placement Test", "/learning/placement"],
     ["Daily Challenge", "/challenge"], ["Adventures", "/studio/adventures"], ["AI Examiner", "/learning/examiner"],
-    ["AI Mentor", "/mentor"], ["Articles", "/article"], ["Learning DNA", "/learning-dna"],
+    ["AI Mentor", "/coach"], ["Articles", "/article"], ["Learning DNA", "/learning-dna"],
     ["Rewards", "/rewards"], ["My Schedule", "/schedule"], ["Materials", "/materials"],
     ["Notifications", "/notifications"], ["Settings", "/settings"], ["My Progress", "/progress"], ["Dashboard", "/dashboard"],
     ["Messages", "/messages"],
     // …and common synonyms.
-    ["mentor", "/mentor"], ["examiner", "/learning/examiner"], ["duel", "/studio/word-duel"], ["games", "/studio/memory-match"],
+    ["mentor", "/coach"], ["examiner", "/learning/examiner"], ["duel", "/studio/word-duel"], ["games", "/studio/memory-match"],
+    ["arcade", "/arcade"], ["class", "/class"], ["averna ai", "/coach"],
     ["words", "/flashcards"], ["flashcards", "/flashcards"], ["leaderboard", "/rankings"],
     ["inbox", "/messages"], ["partner", "/learning/speaking"], ["essay", "/studio/essay-xray"], ["coach", "/coach"],
   ])("finds %s in the command palette", (query, href) => {
@@ -126,17 +139,18 @@ describe("retired and conditional destinations", () => {
 });
 
 describe("student phone tab bar", () => {
-  it("has exactly 5 tabs, one per section, on existing routes", () => {
+  it("has exactly 5 tabs on existing routes", () => {
     expect(STUDENT_TABS.map((t) => [t.name, t.href])).toEqual([
-      ["Home", "/dashboard"], ["Skills", "/learning"], ["Practice", "/studio"], ["Coach", "/coach"], ["Me", "/progress"],
+      ["Today", "/dashboard"], ["Skills", "/learning"], ["Practice", "/coach"], ["Progress", "/progress"], ["Arcade", "/arcade"],
     ]);
     for (const t of STUDENT_TABS) expect(routeExists(t.href), t.href).toBe(true);
   });
 
   it.each([
-    ["/learning/reading/abc", "/learning"], ["/learning/mock-exam/result/1", "/studio"], ["/studio/word-duel", "/studio"],
-    ["/studio/essay-xray", "/coach"], ["/mentor", "/coach"], ["/learning/examiner", "/coach"], ["/rankings/leagues", "/progress"],
-    ["/notifications", "/dashboard"], ["/settings", "/progress"],
+    ["/learning/reading/abc", "/learning"], ["/learning/mock-exam/result/1", "/learning"], ["/studio/word-duel", "/arcade"],
+    ["/studio/essay-xray", "/coach"], ["/studio/podcast", "/coach"], ["/mentor", "/coach"], ["/learning/examiner", "/coach"],
+    ["/rankings/leagues", "/progress"], ["/homework/1", "/progress"], ["/class", "/progress"], ["/rewards", "/arcade"],
+    ["/notifications", "/dashboard"], ["/settings", null],
   ])("highlights the right tab on %s", (path, tab) => {
     expect(activeNavHref(path, STUDENT_TABS)).toBe(tab);
   });
@@ -145,10 +159,11 @@ describe("student phone tab bar", () => {
 describe("active item: longest matching prefix wins", () => {
   it.each([
     ["/dashboard", "/dashboard"], ["/learning", null], ["/learning/speaking/room/r1", "/learning/speaking"],
-    ["/learning/pronunciation", "/learning/speaking"], ["/learning-dna", "/coach"], ["/studio", "/studio"],
-    ["/studio/adventures/series", "/studio"], ["/studio/roleplay", "/coach"], ["/coach", "/coach"],
+    ["/learning/pronunciation", "/learning/speaking"], ["/learning-dna", "/progress"], ["/studio", "/studio"],
+    ["/studio/adventures/series", "/studio"], ["/studio/roleplay", "/coach"], ["/coach", "/coach"], ["/coach/live", "/coach"],
     ["/notifications", "/messages"], ["/schedule", "/calendar"], ["/article/food", "/article"],
-    ["/learning/placement/result/1", "/learning/mock-exam"], ["/progress/skills", "/progress"], ["/settings", "/profile"],
+    ["/learning/placement/result/1", "/learning/mock-exam"], ["/progress/skills", "/progress"], ["/settings", null],
+    ["/studio/word-duel", "/arcade"], ["/challenge", "/arcade"], ["/rewards", "/rewards"], ["/class", "/class"],
     ["/dashboardx", null], ["/coaching", null],
   ])("sidebar on %s → %s", (path, href) => {
     expect(activeNavHref(path, sidebar)).toBe(href);

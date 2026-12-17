@@ -10,6 +10,7 @@ import { PwaInstaller } from "@/components/pwa-installer";
 import { CommandPalette } from "@/components/command-palette";
 import { LiveNotifications } from "@/components/live-notifications";
 import { AppShell } from "@/components/layout/app-sidebar";
+import { StudentTopbarExtras } from "@/components/layout/student-topbar-extras";
 import { GFX_TIER_SCRIPT } from "@/components/motion/gfx-tier";
 import { THEME_COLORS, THEME_SCRIPT } from "@/components/theme/theme-script";
 import { COMFORT_SCRIPT } from "@/components/comfort/comfort-script";
@@ -101,7 +102,7 @@ export default async function RootLayout({
       </head>
       <body className={inter.className}>
         <Providers>
-          <MockNavigationGuard><AppShell>{children}</AppShell>
+          <MockNavigationGuard><AppShell topbarExtras={<StudentTopbarExtras />}>{children}</AppShell>
           <CommandPalette /></MockNavigationGuard>
         </Providers>
         <PwaInstaller />

@@ -1,6 +1,14 @@
-import { Sparkles, MessageSquare, Bot, ScanLine, Clapperboard, Dna, Users, UserCheck, AudioLines, type LucideIcon } from "lucide-react";
+import { Bot, ScanLine, Clapperboard, Users, UserCheck, AudioLines, type LucideIcon } from "lucide-react";
 
-export type CoachGroup = "ai" | "people";
+/** Which skill a trainer works on (the /coach page groups them like this), or "people". */
+export type CoachGroup = "speaking" | "writing" | "conversation" | "people";
+
+export const COACH_GROUPS: { key: CoachGroup; title: string; subtitle: string }[] = [
+  { key: "speaking", title: "Speaking trainers", subtitle: "Speak out loud and get feedback" },
+  { key: "writing", title: "Writing trainers", subtitle: "Examiner-style notes on your essays" },
+  { key: "conversation", title: "Real-life conversation", subtitle: "Practise English in character" },
+  { key: "people", title: "People", subtitle: "Practise with a classmate or a teacher" },
+];
 
 export interface CoachTool {
   name: string;
@@ -25,48 +33,29 @@ export interface CoachTool {
 }
 
 /**
- * The AI Coach hub (/coach): every AI helper and the people who coach you,
- * each with one clear purpose. The tools keep their own pages; this is the
- * single front door the sidebar and the phone tab bar point to.
+ * The specialised trainers on /coach, each with one clear purpose and grouped
+ * by skill. The one general chat — Averna AI — sits above them on the same
+ * page (it replaced the separate "AI Mentor"; /mentor redirects there). The
+ * tools keep their own pages; Speaking and Writing link to theirs directly.
  */
 export const COACH_TOOLS: CoachTool[] = [
   {
-    name: "Averna AI",
-    href: "/dashboard?tab=learn",
-    icon: Sparkles,
-    useWhen: "Use it when you want advice based on your own scores, streak and weakest skill.",
-    cta: "Ask Averna AI",
-    group: "ai",
-    keywords: "averna ai chat assistant personal plan advice tutor",
-    tone: "bg-averna-neon/15 text-averna-neon",
-  },
-  {
-    name: "AI Mentor",
-    href: "/mentor",
-    icon: MessageSquare,
-    useWhen: "Use it when you have a quick question about grammar, words or IELTS tips.",
-    cta: "Ask the mentor",
-    group: "ai",
-    keywords: "mentor ask help chatbot assistant question grammar tips",
-    tone: "bg-averna-pink/15 text-averna-pink",
-  },
-  {
-    name: "AI Examiner",
+    name: "AI Speaking Examiner",
     href: "/learning/examiner",
     icon: Bot,
     useWhen: "Use it when you want a band estimate for an answer you speak out loud.",
     cta: "Start speaking",
-    group: "ai",
-    keywords: "examiner speaking band score assess feedback test",
+    group: "speaking",
+    keywords: "ai examiner speaking band score assess feedback test",
     tone: "bg-averna-cyan/15 text-averna-cyan",
   },
   {
-    name: "Live speaking partner",
+    name: "Live Speaking Partner",
     href: "/coach/live",
     icon: AudioLines,
     useWhen: "Use it when you want a short live voice chat with an AI partner, then words to practise.",
     cta: "Start a call",
-    group: "ai",
+    group: "speaking",
     keywords: "live speaking partner voice call talk conversation realtime real-time chat speak pronunciation ai partner",
     tone: "bg-averna-neon/15 text-averna-neon",
   },
@@ -76,7 +65,7 @@ export const COACH_TOOLS: CoachTool[] = [
     icon: ScanLine,
     useWhen: "Use it when you have written an essay and want examiner-style notes on it.",
     cta: "Check an essay",
-    group: "ai",
+    group: "writing",
     keywords: "essay xray x-ray writing check feedback diagnosis task 2",
     tone: "bg-averna-purple/15 text-averna-purple",
   },
@@ -86,28 +75,18 @@ export const COACH_TOOLS: CoachTool[] = [
     icon: Clapperboard,
     useWhen: "Use it when you want to practise a real-life conversation in character.",
     cta: "Pick a scene",
-    group: "ai",
+    group: "conversation",
     keywords: "roleplay role play conversation chat airport interview restaurant",
     tone: "bg-amber-400/15 text-amber-400",
-  },
-  {
-    name: "Learning DNA",
-    href: "/learning-dna",
-    icon: Dna,
-    useWhen: "Use it when you want study tips that fit the way you learn best.",
-    cta: "See my DNA",
-    group: "ai",
-    keywords: "learning dna how i learn style focus retention motivation profile",
-    tone: "bg-averna-cyan/15 text-averna-cyan",
   },
   {
     name: "Speaking partner",
     href: "/learning/speaking",
     icon: Users,
-    useWhen: "Use it when you want to talk with a classmate and swap feedback.",
-    cta: "Find a partner",
+    useWhen: "Use it when you want to talk with a classmate in the evening speaking lobby.",
+    cta: "Open the lobby",
     group: "people",
-    keywords: "speaking partner peer classmate talk conversation practice",
+    keywords: "speaking partner peer classmate talk conversation practice lobby",
     fresh: true,
     tone: "bg-averna-neon/15 text-averna-neon",
   },
@@ -123,3 +102,8 @@ export const COACH_TOOLS: CoachTool[] = [
     onlyWhenAvailable: "tutoring",
   },
 ];
+
+/** The AI trainers for one skill (used by the Speaking and Writing pages). */
+export function trainersFor(group: Exclude<CoachGroup, "people">): CoachTool[] {
+  return COACH_TOOLS.filter((t) => t.group === group);
+}

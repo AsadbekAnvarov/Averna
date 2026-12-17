@@ -61,7 +61,7 @@ export function DashboardPreferences() {
           className="inline-flex min-h-[44px] lg:min-h-9 items-center gap-1.5 text-[11px] text-gray-400 hover:text-white transition-colors"
           title="Comfort settings"
         >
-          <Settings className="h-4 w-4" /> Customize
+          <Settings className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Customize</span>
         </button>
       </Dialog.Trigger>
       {/* Portalled above the app chrome (top bar, tab bar, sidebar); Radix handles focus, Esc and outside clicks. */}

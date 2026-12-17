@@ -36,6 +36,8 @@ export const PROTECTED_PREFIXES = [
   "/schedule",
   "/study",
   "/tutoring",
+  "/class",
+  "/arcade",
 ] as const;
 
 /** Top-level app/ folders that are public (or not pages). */

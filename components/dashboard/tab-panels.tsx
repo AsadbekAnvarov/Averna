@@ -1,15 +1,11 @@
 /**
- * The five student dashboard tabs as server components. app/dashboard/page.tsx
- * renders only the one the `?tab=` param selects, so a request fetches just
- * that tab's data. Each panel reads what it needs in parallel; the student row
- * and the homework list come from React cache (shared with the layout).
+ * Student panels as server components: Today (app/dashboard/page.tsx), My
+ * class (app/class/page.tsx) and the Arcade (app/arcade/page.tsx). Each panel
+ * reads what it needs in parallel; the student row and the homework list come
+ * from React cache (shared with the dashboard layout).
  */
 import { Suspense } from "react";
-import { Dumbbell, Gamepad2, Newspaper } from "lucide-react";
-import { db } from "@/lib/db";
-import { getGlobalRank } from "@/lib/db-helpers";
-import { BUDGETED_ACTIONS } from "@/lib/engine/xp-engine";
-import { tashkentWeekStart } from "@/lib/utils";
+import { Gamepad2 } from "lucide-react";
 import { getDashboardHomework, type DashboardStudent } from "@/lib/dashboard/data";
 import { SectionHeader } from "@/components/ui/section-header";
 import { WidgetSkeleton } from "@/components/ui/widget-skeleton";
@@ -20,20 +16,7 @@ import { PlacementPrompt } from "@/components/placement/placement-prompt";
 import { ProgressionHome, ProgressionLevel, ProgressionStreak } from "@/components/progression/progression-home";
 import { ProgressionSkeleton } from "@/components/progression/progression-skeleton";
 import { UpcomingHomework } from "@/components/dashboard/upcoming-homework";
-import { BandForecastSection, PathToTargetSection } from "@/components/forecast/forecast-sections";
-// Learn
-import { AvernaAiSection } from "@/components/dashboard/averna-ai-section";
-import { LivingCampusSection } from "@/components/dashboard/living-campus-section";
-import { StudioShelf } from "@/components/studio/studio-shelf";
-import { DailyArticle } from "@/components/dashboard/daily-article";
-import { WordOfTheDay } from "@/components/dashboard/word-of-the-day";
-// Progress
-import { SkillRadar } from "@/components/dashboard/skill-radar";
-import { WeeklyGoal } from "@/components/dashboard/weekly-goal";
-import { LearningDnaCard } from "@/components/dashboard/learning-dna-card";
-import { AchievementsProgress } from "@/components/dashboard/achievements-progress";
-import { StreakHeatmap } from "@/components/dashboard/streak-heatmap";
-import { ProgressLinks } from "@/components/progress/progress-links";
+import { PathToTargetSection } from "@/components/forecast/forecast-sections";
 // Class
 import { TeacherCard } from "@/components/dashboard/teacher-card";
 import { MessagePreview } from "@/components/dashboard/message-preview";
@@ -42,6 +25,7 @@ import { LeaderboardWidget } from "@/components/dashboard/leaderboard-widget";
 import { GroupFeed } from "@/components/dashboard/group-feed";
 import { CommunityChallenge } from "@/components/dashboard/community-challenge";
 // Play
+import { StudioShelf } from "@/components/studio/studio-shelf";
 import { MoodCheckin } from "@/components/dashboard/mood-checkin";
 import { DailySpin } from "@/components/dashboard/daily-spin";
 import { DailyQuests } from "@/components/dashboard/daily-quests";
@@ -78,6 +62,12 @@ export async function HomeTab({ student }: TabPanelProps) {
           <Suspense fallback={null}>
             <ProgressionStreak studentId={student.id} />
           </Suspense>
+          {/* Level and today's XP (gamified: hidden by Focus mode). */}
+          <div data-gamified>
+            <Suspense fallback={null}>
+              <ProgressionLevel studentId={student.id} />
+            </Suspense>
+          </div>
           <Suspense fallback={<WidgetSkeleton rows={2} />}>
             <PathToTargetSection studentId={student.id} targetBand={student.targetBand} />
           </Suspense>
@@ -90,87 +80,6 @@ export async function HomeTab({ student }: TabPanelProps) {
       <Suspense fallback={<ProgressionSkeleton rows={3} />}>
         <ProgressionHome studentId={student.id} homework={<UpcomingHomework homework={hw.shown} counts={hw.counts} />} />
       </Suspense>
-    </>
-  );
-}
-
-/** Learn: AI tutor, the skill map, Practice Studio shelf, daily reading. */
-export async function LearnTab({ student }: TabPanelProps) {
-  const firstName = (student.user.name ?? "there").split(" ")[0];
-
-  return (
-    <>
-      <Suspense fallback={<WidgetSkeleton rows={3} />}>
-        <AvernaAiSection studentId={student.id} firstName={firstName} />
-      </Suspense>
-      <Suspense fallback={<WidgetSkeleton rows={4} />}>
-        <LivingCampusSection studentId={student.id} />
-      </Suspense>
-      <section>
-        <SectionHeader
-          icon={Dumbbell}
-          title="Practice Studio"
-          subtitle="Quick tools — each opens on its own page"
-          accent="text-averna-purple"
-          action={{ label: "All tools", href: "/studio" }}
-        />
-        <StudioShelf group="practice" />
-      </section>
-      <section>
-        <SectionHeader icon={Newspaper} title="Reading & vocabulary" subtitle="Choose a lesson and build your vocabulary" accent="text-averna-cyan" />
-        <DashRow at="md">
-          <DailyArticle />
-          <WordOfTheDay />
-        </DashRow>
-      </section>
-    </>
-  );
-}
-
-/**
- * Progress: the band forecast hero (it replaced "Practice evidence"), skills &
- * level, DNA & achievements, weekly goal, heatmap.
- */
-export async function ProgressTab({ student }: TabPanelProps) {
-  const [globalRank, weeklyCompleted] = await Promise.all([
-    getGlobalRank(student.totalPoints),
-    // Real study sessions this week, Monday–Sunday in Tashkent (not reward spends or logins).
-    db.activityLog.count({
-      where: {
-        studentId: student.id,
-        createdAt: { gte: tashkentWeekStart() },
-        action: { in: BUDGETED_ACTIONS },
-        points: { gt: 0 },
-      },
-    }),
-  ]);
-
-  return (
-    <>
-      <Suspense fallback={<WidgetSkeleton rows={5} />}>
-        <BandForecastSection studentId={student.id} targetBand={student.targetBand} />
-      </Suspense>
-      <DashRow>
-        <Suspense fallback={<WidgetSkeleton rows={3} />}>
-          <SkillRadar studentId={student.id} />
-        </Suspense>
-        <Suspense fallback={<WidgetSkeleton rows={3} />}>
-          <ProgressionLevel studentId={student.id} />
-        </Suspense>
-      </DashRow>
-      <DashRow>
-        <Suspense fallback={<WidgetSkeleton rows={3} />}>
-          <LearningDnaCard studentId={student.id} />
-        </Suspense>
-        <Suspense fallback={<WidgetSkeleton rows={4} />}>
-          <AchievementsProgress studentId={student.id} longestStreak={student.longestStreak} globalRank={globalRank} />
-        </Suspense>
-      </DashRow>
-      <WeeklyGoal completed={weeklyCompleted} />
-      <Suspense fallback={<WidgetSkeleton rows={4} />}>
-        <StreakHeatmap studentId={student.id} />
-      </Suspense>
-      <ProgressLinks />
     </>
   );
 }
@@ -226,7 +135,7 @@ export async function PlayTab({ student }: TabPanelProps) {
           title="Word games"
           subtitle="Beat your own best — every day"
           accent="text-averna-pink"
-          action={{ label: "Practice Studio", href: "/studio#games" }}
+          action={{ label: "All games", href: "/studio#games" }}
         />
         <StudioShelf group="games" />
       </section>

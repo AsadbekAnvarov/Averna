@@ -3,30 +3,22 @@ export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getDashboardStudent } from "@/lib/dashboard/data";
-import { parseDashboardTab, type DashboardTabKey } from "@/lib/dashboard/tabs";
-import { ClassTab, HomeTab, LearnTab, PlayTab, ProgressTab, type TabPanelProps } from "@/components/dashboard/tab-panels";
+import { formerTabRedirect } from "@/lib/dashboard/tabs";
+import { HomeTab } from "@/components/dashboard/tab-panels";
 
 /**
- * Student dashboard — five calm tabs, each with a handful of blocks and no
- * repeats. The active tab is the `?tab=` param and only that tab is rendered
- * (the shell lives in ./layout.tsx):
- *   Today    (/dashboard)               today's session (one Continue button), streak, what's due, skills, challenges
- *   Learn    (/dashboard?tab=learn)     AI tutor, the skill map, Practice Studio shelf, daily reading
- *   Progress (/dashboard?tab=progress)  bands & skills, level & weekly goal, DNA & achievements, heatmap
- *   Class    (/dashboard?tab=class)     teacher & messages, squad goal, rivals & class feed, community
- *   Play     (/dashboard?tab=fun)       mood, daily rewards, word games, study buddy
- * Deep-dives live on their own pages: /progress/*, /rankings/*, /studio/*.
+ * Student dashboard — one focused Today screen (the shell lives in
+ * ./layout.tsx): today's session (5 / 10 / 20 min), streak and XP, the path to
+ * the target band, what's due, a short skills summary that links to /progress,
+ * and the daily challenge. The former sub-tabs have their own pages now:
+ *   Learn → /learning · Progress → /progress · Class → /class · Play → /arcade
+ * and old `/dashboard?tab=…` links are redirected there.
  */
-const PANELS: Record<DashboardTabKey, (props: TabPanelProps) => Promise<JSX.Element>> = {
-  home: HomeTab,
-  learn: LearnTab,
-  progress: ProgressTab,
-  class: ClassTab,
-  fun: PlayTab,
-};
-
 export default async function DashboardPage(props: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const searchParams = (await props.searchParams) ?? {};
+  const moved = formerTabRedirect(searchParams.tab);
+  if (moved) redirect(moved);
+
   const session = await auth();
   if (!session?.user) redirect("/auth/signin");
   // The layout redirects teachers / admins and shows the notice for a missing profile.
@@ -35,6 +27,5 @@ export default async function DashboardPage(props: { searchParams: Promise<{ tab
   const student = await getDashboardStudent(session.user.id);
   if (!student) return null;
 
-  const Panel = PANELS[parseDashboardTab(searchParams.tab)];
-  return <Panel student={student} userId={session.user.id} />;
+  return <HomeTab student={student} userId={session.user.id} />;
 }

@@ -2,7 +2,7 @@ import { getExamReadiness } from "@/lib/student-intel";
 import { AvernaAi } from "@/components/dashboard/averna-ai";
 
 /** Server wrapper: computes a proactive opening suggestion from real data. */
-export async function AvernaAiSection({ studentId, firstName }: { studentId: string; firstName: string }) {
+export async function AvernaAiSection({ studentId, firstName, tall }: { studentId: string; firstName: string; tall?: boolean }) {
   const r = await getExamReadiness(studentId);
   let greeting: string;
   if (r.overall == null) {
@@ -12,5 +12,5 @@ export async function AvernaAiSection({ studentId, firstName }: { studentId: str
   } else {
     greeting = `Hi ${firstName}! Your recent four-skill practice summary is ${r.overall.toFixed(1)}, not a forecast. Ask me what to study, why you're stuck, or your fastest path to your goal.`;
   }
-  return <AvernaAi greeting={greeting} />;
+  return <AvernaAi greeting={greeting} tall={tall} />;
 }

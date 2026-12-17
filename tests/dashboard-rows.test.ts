@@ -12,8 +12,8 @@ function classStrings(src: string): string[] {
 /** The side-by-side widget rows: one DashRow per row, so their frames line up. */
 const ROW_FILES: Record<string, number> = {
   // Today: the Daily Session hero row (hero 2/3 + streak / path to target 1/3) lives in HomeTab.
-  // Progress: the band forecast is a full-width hero, so that tab has two rows.
-  "components/dashboard/tab-panels.tsx": 9,
+  // Class (/class) has two rows and Play (/arcade) three.
+  "components/dashboard/tab-panels.tsx": 6,
   "components/progression/progression-home.tsx": 1,
   "app/teacher/dashboard/page.tsx": 3,
   "app/admin/dashboard/page.tsx": 4,
@@ -41,16 +41,15 @@ describe("even dashboard rows", () => {
 describe("Adventures leaves Today but stays in Practice Studio", () => {
   it("HomeTab no longer renders the Adventures entry", () => {
     const src = source("components/dashboard/tab-panels.tsx");
-    const home = src.slice(src.indexOf("export async function HomeTab"), src.indexOf("export async function LearnTab"));
+    const home = src.slice(src.indexOf("export async function HomeTab"), src.indexOf("export async function ClassTab"));
     expect(home.length).toBeGreaterThan(0);
     expect(home).not.toMatch(/Adventures/);
     expect(src).not.toContain("adventures-entry");
     expect(existsSync("components/dashboard/adventures-entry.tsx")).toBe(false);
   });
 
-  it("/studio/adventures is still a Practice Studio tool (shown on the Learn tab's shelf)", () => {
+  it("/studio/adventures is still a Practice Studio tool", () => {
     const tool = STUDIO_TOOLS.find((t) => `/studio/${t.slug}` === "/studio/adventures");
     expect(tool?.group).toBe("practice");
-    expect(source("components/dashboard/tab-panels.tsx")).toContain('<StudioShelf group="practice" />');
   });
 });

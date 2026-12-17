@@ -39,10 +39,10 @@ describe("permanent article library", () => {
       expect(readFileSync(file, "utf8")).toContain('if (!session?.user) redirect("/auth/signin")');
     }
     expect(readFileSync("app/article/[slug]/page.tsx", "utf8")).toContain("if (!article) notFound()");
-    // Articles is back in the student sidebar: Skills, right after Reading.
-    const skills = STUDENT_NAV.find((s) => s.label === "Skills")!.items;
-    const reading = skills.findIndex((i) => i.href === "/learning/reading");
-    expect(skills[reading + 1]).toMatchObject({ name: "Articles", href: "/article" });
+    // Articles is in the student sidebar: AI & Practice, right after Grammar.
+    const practice = STUDENT_NAV.find((s) => s.label === "AI & Practice")!.items;
+    const grammar = practice.findIndex((i) => i.href === "/grammar");
+    expect(practice[grammar + 1]).toMatchObject({ name: "Articles", href: "/article" });
     for (const file of ["components/command-palette.tsx", "app/learning/page.tsx", "components/dashboard/daily-article.tsx"]) {
       const source = readFileSync(file, "utf8");
       expect(source).not.toContain('"Daily Article"');

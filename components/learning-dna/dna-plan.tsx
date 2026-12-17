@@ -19,7 +19,7 @@ const KIND_LABEL: Record<RecommendationKind, string> = {
   difficulty: "Difficulty",
   homework: "Practice",
   revision: "Revision",
-  mentor: "AI Mentor",
+  mentor: "Averna AI",
   motivation: "Motivation",
   weak_skill: "Weak skill",
   exam_prep: "Exam prep",

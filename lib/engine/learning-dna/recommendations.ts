@@ -277,9 +277,9 @@ export function buildRecommendations(base: DnaBase): DnaRecommendation[] {
     recs.push({
       id: "mentor",
       kind: "mentor",
-      title: `Ask your AI Mentor about ${subject}`,
-      detail: `Your mentor already has your Learning DNA, so it can explain ${subject} the way you learn best instead of starting from scratch.`,
-      href: "/mentor",
+      title: `Ask Averna AI about ${subject}`,
+      detail: `Averna AI already knows your scores and weakest skill, so it can explain ${subject} and plan your next step instead of starting from scratch.`,
+      href: "/coach#averna-ai",
       priority: 55,
       basis: weak ? `weakest skill: ${weak.label}` : `most frequent mistake: ${topMistake!.label}`,
       confidence: "low",

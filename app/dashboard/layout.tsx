@@ -5,8 +5,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getDashboardHomework, getDashboardStudent } from "@/lib/dashboard/data";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
+import { TopbarTools } from "@/components/layout/topbar-tools";
 import { DashboardPreferences } from "@/components/dashboard/dashboard-preferences";
 import { StudentAttentionBar } from "@/components/dashboard/student-attention-bar";
 import { DaypartAmbiance } from "@/components/dashboard/daypart-ambiance";
@@ -18,9 +17,9 @@ import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { LevelUpCelebration } from "@/components/dashboard/level-up-celebration";
 
 /**
- * Student dashboard shell: header, what-needs-you bar, blacklist banner, the
- * tab bar, onboarding and level-up. It stays mounted while the student switches
- * tabs; only the page (the active tab, see ./page.tsx) is re-rendered.
+ * Student dashboard shell: the page tools (put into the app top bar, so there
+ * is a single header row), the what-needs-you bar, the blacklist banner,
+ * onboarding and level-up. The page itself is the focused Today screen.
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await auth();
@@ -49,16 +48,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <DaypartAmbiance />
       <SeasonalDecor />
       <div className="container relative z-10 mx-auto px-4 py-3 sm:py-5 max-w-7xl pb-8 lg:pb-6">
-        <h1 className="sr-only">Student dashboard</h1>
-        <DashboardHeader
-          user={student.user}
-          tools={
-            <>
-              <DashboardPreferences />
-              <LiveRefresh />
-            </>
-          }
-        />
+        <h1 className="sr-only">Today</h1>
+        <TopbarTools>
+          <DashboardPreferences />
+          <LiveRefresh />
+        </TopbarTools>
 
         {/* What needs you today (swipes sideways on phones) */}
         <div className="mb-3">
@@ -83,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           </div>
         )}
 
-        <DashboardTabs>{children}</DashboardTabs>
+        {children}
       </div>
       <OnboardingWizard />
       <OnboardingTour />
